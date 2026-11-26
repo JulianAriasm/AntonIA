@@ -65,6 +65,7 @@
       cursor: pointer;
     }
     button:hover { border-color: var(--accent); }
+    .acciones { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
     #contador { display: block; margin-top: 16px; color: var(--muted); }
   </style>
 </head>
@@ -73,15 +74,31 @@
     <span class="badge">✓ Conectado</span>
     <h1>¡Hola, GitHub!</h1>
     <p>Esta es una página de prueba subida desde mi Mac al repositorio <strong>JulianAriasm/Prueba</strong> usando SSH.</p>
-    <button id="boton" type="button">Haz clic aquí</button>
+    <div class="acciones">
+      <button id="boton" type="button">Haz clic aquí</button>
+      <button id="restar" type="button">Restar clic</button>
+    </div>
     <span id="contador">Clics: 0</span>
   </main>
 
   <script>
     let clics = 0;
+    const contador = document.getElementById('contador');
+
+    function actualizar() {
+      contador.textContent = 'Clics: ' + clics;
+    }
+
     document.getElementById('boton').addEventListener('click', () => {
       clics++;
-      document.getElementById('contador').textContent = 'Clics: ' + clics;
+      actualizar();
+    });
+
+    document.getElementById('restar').addEventListener('click', () => {
+      if (clics > 0) {
+        clics--;
+        actualizar();
+      }
     });
   </script>
 </body>
