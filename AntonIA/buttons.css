@@ -1,0 +1,103 @@
+/* Botones CAOS · 9044:7650.
+   Aurora monocromática interior: las capas quedan recortadas por cada botón.
+   Los comboboxes y las opciones pertenecen al componente Input y conservan sus estados. */
+:root {
+  --background-button-primary-hover: #5e6165;
+  --background-button-primary-press: #2e3033;
+  --border-button-primary-hover: #7e8187;
+  --border-button-primary-focus-press: #adb0b4;
+  --text-button-hover: #fefefe;
+  --button-state-transition: 300ms ease-out;
+}
+@property --button-aurora-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@property --button-aurora-orbit { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+/* :where permite conservar el posicionamiento absoluto de botones como Enviar. */
+:where(button:not([role="combobox"]):not([role="option"])) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --button-aurora-strength: .25;
+}
+:where(button:not([role="combobox"]):not([role="option"]))::before,
+:where(button:not([role="combobox"]):not([role="option"]))::after {
+  content: '';
+  position: absolute;
+  inset: -35% -12%;
+  z-index: -1;
+  border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--button-state-transition);
+  animation-play-state: paused;
+}
+:where(button:not([role="combobox"]):not([role="option"]))::before {
+  background: radial-gradient(ellipse at 20% 80%, #ffffff80, transparent 62%), conic-gradient(from calc(var(--button-aurora-angle) + var(--button-aurora-orbit)) at 43% 64%, #00000000 0deg, #111111b3 55deg, #999999cc 115deg, #ddddddcc 165deg, #ffffffcc 195deg, #77777799 265deg, #00000000 360deg);
+  background-size: 145% 180%, 100% 100%;
+  mask-image: radial-gradient(ellipse, #000, #0009 40%, transparent 72%), radial-gradient(ellipse, #000 0%, #0008 35%, transparent 74%), radial-gradient(ellipse, #000b 0%, transparent 70%);
+  mask-repeat: no-repeat;
+  mask-size: 48% 210%, 34% 150%, 65% 180%;
+  mask-position: -8% 95%, 110% -55%, 48% 60%;
+  filter: blur(8px);
+  animation: button-aurora-turn 4000ms linear infinite, button-aurora-orbit 20000ms linear infinite, button-aurora-morph 5700ms linear infinite;
+  animation-play-state: paused;
+}
+:where(button:not([role="combobox"]):not([role="option"]))::after {
+  background: radial-gradient(ellipse at 78% 110%, #ffffffb3, transparent 60%), radial-gradient(ellipse at 15% 15%, #ffffff66, transparent 62%), radial-gradient(ellipse at 50% 48%, #00000080, transparent 72%);
+  filter: blur(10px);
+  animation: button-aurora-drift 5700ms linear infinite;
+  animation-play-state: paused;
+}
+/* El hover solo anima en dispositivos que lo admiten; foco y pulsación también lo activan. */
+@media (hover: hover) {
+  :where(button:not([role="combobox"]):not([role="option"])):hover:not(:disabled):not([aria-disabled="true"])::before { opacity: var(--button-aurora-strength); animation-play-state: running; }
+  :where(button:not([role="combobox"]):not([role="option"])):hover:not(:disabled):not([aria-disabled="true"])::after { opacity: calc(var(--button-aurora-strength) * .65); animation-play-state: running; }
+}
+:where(button:not([role="combobox"]):not([role="option"])):is(:focus-visible, :active):not(:disabled):not([aria-disabled="true"])::before { opacity: var(--button-aurora-strength); animation-play-state: running; }
+:where(button:not([role="combobox"]):not([role="option"])):is(:focus-visible, :active):not(:disabled):not([aria-disabled="true"])::after { opacity: calc(var(--button-aurora-strength) * .65); animation-play-state: running; }
+:where(button:not([role="combobox"]):not([role="option"])):disabled::before,
+:where(button:not([role="combobox"]):not([role="option"])):disabled::after { opacity: 0; animation: none; }
+
+/* Principal: blanco en Default; gris y texto blanco en Hover / Focus / Press. */
+button.genui-button:not(.is-secondary), button.dialog-close, .field button.send { --button-aurora-strength: .8; }
+button.genui-button:not(.is-secondary), button.dialog-close { transition: background var(--button-state-transition), border-color var(--button-state-transition), color var(--button-state-transition); }
+button.genui-button:not(.is-secondary):is(:hover, :focus-visible):not(:disabled),
+button.dialog-close:is(:hover, :focus-visible):not(:disabled),
+.field button.send:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--background-button-primary-hover);
+  border-color: var(--border-button-primary-hover);
+  color: var(--text-button-hover);
+}
+button.genui-button:not(.is-secondary):focus-visible:not(:disabled),
+button.dialog-close:focus-visible:not(:disabled) { border-color: var(--border-button-primary-focus-press); outline: 1px solid var(--border-button-primary-focus-press); outline-offset: 0; }
+button.genui-button:not(.is-secondary):active:not(:disabled),
+button.dialog-close:active:not(:disabled),
+.field button.send:active:not(:disabled) { background: var(--background-button-primary-press); border-color: var(--border-button-primary-focus-press); color: var(--text-button-hover); }
+.field button.send:is(:hover, :focus-visible, :active):not(:disabled) img { filter: none; }
+
+/* Secundarios, chips e íconos: borde blanco y luz más sutil sobre su superficie. */
+button.genui-button.is-secondary, button.suggestion-chip, button.round-button,
+button.genui-city-swap, button.genui-carousel-arrow { transition: background var(--button-state-transition), border-color var(--button-state-transition), color var(--button-state-transition), transform var(--transition), opacity 180ms ease; }
+button.genui-button.is-secondary:is(:hover, :focus-visible):not(:disabled),
+button.suggestion-chip:is(:hover, :focus-visible):not(:disabled),
+button.round-button:is(:hover, :focus-visible):not(:disabled),
+button.genui-city-swap:is(:hover, :focus-visible):not(:disabled),
+button.genui-carousel-arrow:is(:hover, :focus-visible):not(:disabled) { border-color: var(--white); color: var(--white); }
+
+/* Ángulos completos y estados extremos idénticos evitan saltos al repetir. */
+@keyframes button-aurora-turn { from { --button-aurora-angle: 0deg; } to { --button-aurora-angle: 360deg; } }
+@keyframes button-aurora-orbit { from { --button-aurora-orbit: 0deg; } to { --button-aurora-orbit: 360deg; } }
+@keyframes button-aurora-morph {
+  0%, 100% { transform: translate(-2%, 1%) scale(1, 1.02); border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%; mask-position: -8% 95%, 110% -55%, 48% 60%; mask-size: 48% 210%, 34% 150%, 65% 180%; background-position: 0% 40%, center; }
+  35% { transform: translate(2%, -2%) scale(1.005, 1.13); border-radius: 57% 43% 65% 35% / 35% 60% 40% 65%; mask-position: 30% -70%, 80% 120%, -15% 35%; mask-size: 35% 160%, 46% 240%, 52% 150%; background-position: 70% 60%, center; }
+  72% { transform: translate(-1%, 2%) scale(.997, 1.06); border-radius: 45% 55% 30% 70% / 55% 40% 65% 35%; mask-position: 65% 110%, -10% 40%, 105% -60%; mask-size: 55% 190%, 28% 180%, 42% 230%; background-position: 100% 30%, center; }
+}
+@keyframes button-aurora-drift {
+  0%, 100% { transform: translate(-4%, 8%) scale(1.08, 1.1); border-radius: 40% 60% 70% 30%; }
+  40% { transform: translate(10%, -12%) scale(1.16, .94); border-radius: 50% 30% 40% 70%; }
+  75% { transform: translate(-8%, -5%) scale(.96, 1.2); border-radius: 65% 35% 55% 45%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button:not([role="combobox"]):not([role="option"]))::before,
+  :where(button:not([role="combobox"]):not([role="option"]))::after { animation: none; }
+}

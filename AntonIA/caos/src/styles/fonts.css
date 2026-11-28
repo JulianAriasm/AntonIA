@@ -1,0 +1,57 @@
+/* Fuentes del sistema. Pesos de los tokens (typography/weight desde el 28-oct: Regular 300, Semibold 600, Bold 800).
+   Helvetica Neue: Light 300 (texto normal de Figma), Regular 400, Medium 500-600, Bold 700-800. Prospero no tiene Light:
+   su Regular cubre 300 y 400. */
+
+/* typography/family/Primary — texto de UI (Button y demás) */
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("../assets/fonts/HelveticaNeue-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("../assets/fonts/HelveticaNeue-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+/* Helvetica Neue no tiene SemiBold: Medium cubre 500 y 600 */
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("../assets/fonts/HelveticaNeue-Medium.woff2") format("woff2");
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("../assets/fonts/HelveticaNeue-Bold.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* typography/family/secondary — solo títulos */
+@font-face {
+  font-family: "Prospero";
+  src: url("../assets/fonts/Prospero-Regular.woff2") format("woff2");
+  font-weight: 300 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Prospero";
+  src: url("../assets/fonts/Prospero-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Prospero";
+  src: url("../assets/fonts/Prospero-Bold.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}

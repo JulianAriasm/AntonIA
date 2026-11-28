@@ -1,0 +1,392 @@
+/* Widgets GenUI añadidos al historial. Los estilos originales del Home no se sobrescriben. */
+:root {
+  --background-semantic-information-secondary: #c4f6ff;
+  --text-semantic-information: #01414e;
+  --border-semantic-alert: #f5c462;
+  --genui-border: var(--field-disabled);
+}
+.genui-widget { width: 100%; min-width: 0; margin-top: 0; }
+.genui-card {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-container-on-card);
+  border: 1px solid var(--genui-border);
+  border-radius: var(--card-radius);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--background-default-on-canva);
+  color: var(--white);
+  font: normal 400 14px/20px var(--font);
+}
+.genui-card h2 { margin: 0; font: normal 600 16px/20px var(--font); }
+.genui-card p { margin: 0; overflow-wrap: anywhere; }
+.genui-card .genui-muted { color: var(--text-neutral-body); font-size: 12px; line-height: 18px; }
+.genui-route { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.genui-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.genui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-general-full);
+  background: var(--white);
+  color: var(--background-default-on-canva);
+  font: normal 600 14px/18px var(--font);
+  text-align: center;
+  transition: background var(--transition), border-color var(--transition);
+}
+.genui-button:hover:not(:disabled) { background: #d6ccff; }
+.genui-button.is-secondary { border-color: var(--border-general-gray-fourth); background: transparent; color: var(--white); }
+.genui-button.is-secondary:hover:not(:disabled) { background: var(--on-card); }
+.genui-card:disabled .genui-button { cursor: default; opacity: .45; }
+.genui-widget.is-archived .genui-card { border-style: dashed; }
+.genui-form { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.genui-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.genui-control { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text-field-label-secondary); font: normal 400 12px/16px var(--font); }
+.genui-control input, .genui-control select {
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 12px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--background-default-on-canva);
+  color: var(--label);
+  font: normal 400 14px/18px var(--font);
+  color-scheme: dark;
+}
+.genui-control input:focus, .genui-control select:focus { outline: 1px solid var(--field-active); border-color: var(--field-active); outline-offset: -1px; }
+.genui-control input[aria-invalid="true"] { border-color: var(--error); outline-color: var(--error); }
+.genui-field-error, .genui-form-error { color: var(--error-text); font: normal 400 12px/18px var(--font); }
+.genui-dimensions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.genui-progress { display: flex; gap: 8px; justify-content: space-between; margin: 0; padding: 0; list-style: none; color: var(--label-secondary); font-size: 12px; }
+.genui-progress [aria-current="step"] { color: #d6ccff; font-weight: 600; }
+.genui-stepper { display: flex; align-items: center; height: 56px; border: 1px solid var(--field-border); border-radius: var(--field-radius); }
+.genui-stepper input { height: 54px; padding: 8px 0; border: 0; border-radius: 0; text-align: center; }
+.genui-stepper .genui-button { flex: 0 0 32px; min-width: 0; min-height: 32px; padding: 4px; border: 0; }
+.genui-presets .genui-button { min-height: 32px; padding: 6px 10px; font-size: 12px; }
+.genui-badge { display: inline-flex; align-items: center; align-self: flex-start; max-width: 100%; padding: 8px 12px; border-radius: var(--radius-general-full); background: #d6ccff; color: #150066; font: normal 600 12px/16px var(--font); }
+.genui-badge.is-info { background: var(--background-semantic-information-secondary); color: var(--text-semantic-information); }
+.genui-alert { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: .5px solid var(--border-semantic-alert); border-radius: var(--field-radius); }
+.genui-alert strong { font: normal 600 12px/16px var(--font); }
+.genui-alert p { color: var(--text-neutral-body); font-size: 12px; line-height: 18px; }
+.genui-alert.is-error { border-color: var(--error); }
+.genui-alert.is-info { border-color: var(--background-semantic-information-secondary); }
+.genui-rate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-general-2xl); }
+.genui-rate { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--genui-border); border-radius: 16px; background: var(--on-card); }
+.genui-rate .genui-button { width: 100%; margin-top: auto; padding-inline: 12px; }
+.genui-rate .genui-rate-price { color: #cfd1d5; font: normal 600 28px/32px var(--font); }
+.genui-details { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.genui-detail-row, .genui-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.genui-details dt { min-width: 0; color: var(--text-neutral-body); overflow-wrap: anywhere; }
+.genui-details dd { min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
+.genui-total { padding-top: 12px; border-top: .5px solid var(--genui-border); font-weight: 600; }
+.genui-total dd { font-size: 20px; line-height: 24px; }
+.genui-rate .genui-details { font-size: 12px; line-height: 18px; }
+.genui-rate .genui-total dd { font-size: 16px; }
+.genui-cost-details summary, .genui-tracking summary { cursor: pointer; color: var(--label); font-size: 12px; }
+.genui-cost-details[open] summary, .genui-tracking[open] summary { margin-bottom: 12px; }
+.genui-guide { font: normal 600 18px/26px ui-monospace, monospace; overflow-wrap: anywhere; }
+.genui-qr { width: 148px; height: 148px; background: white; }
+.genui-qr svg { display: block; width: 148px; height: 148px; }
+.genui-tracking ol { margin: 8px 0 0; padding-left: 20px; }
+.genui-tracking li + li { margin-top: 8px; }
+.genui-print-frame { position: fixed; width: 1px; height: 1px; left: 0; bottom: 0; border: 0; opacity: 0; pointer-events: none; }
+/* El panel aparece solo con ?dev=1. La pantalla inicial se conserva por defecto. */
+.genui-dev-panel { position: fixed; z-index: 5; left: 16px; bottom: 16px; width: min(320px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--genui-border); border-radius: 16px; background: var(--background-default-on-canva); color: var(--white); font: 12px/18px var(--font); }
+.genui-dev-panel summary { cursor: pointer; }
+.genui-dev-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.genui-dev-panel .genui-actions { margin-top: 12px; }
+.genui-dev-panel .genui-button { padding: 6px 10px; min-height: 32px; font-size: 12px; }
+@media (max-width: 540px) {
+  .genui-card { padding: 16px; }
+  .genui-fields, .genui-rate-grid { grid-template-columns: minmax(0, 1fr); }
+  .genui-details { font-size: 12px; line-height: 18px; }
+  .genui-actions > .genui-button { flex-grow: 1; }
+}
+
+/* Datos del envío · Figma 2469:16993 / 2466:16975.
+   Selectores a todo el ancho interior y CTA fuera de la superficie de la card. */
+.genui-route-shell { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.genui-route-card {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.genui-route-form { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-general-2xl); width: 100%; min-width: 0; }
+.genui-city-row { display: grid; grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; }
+.genui-city-control { min-width: 0; }
+.genui-city-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: transparent;
+  color: var(--label);
+  text-align: left;
+  font: normal 400 14px/18px var(--font);
+}
+.genui-city-trigger[aria-expanded="true"], .genui-city-trigger:focus-visible { border-color: var(--field-active); outline: none; }
+.genui-city-trigger[aria-expanded="true"] > img { transform: rotate(180deg); }
+.genui-city-trigger > img { flex: 0 0 16px; }
+.genui-city-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.genui-city-caption { color: var(--text-field-label-secondary); font: normal 400 12px/16px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genui-city-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genui-city-swap { display: grid; place-items: center; width: 32px; height: 32px; padding: 7px; border: 1px solid var(--body); border-radius: 48px; background: transparent; }
+.genui-city-swap:hover:not(:disabled) { background: var(--on-card); }
+.genui-city-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 553px;
+  height: 274px;
+  min-width: 80px;
+  max-height: 324px;
+  overflow: hidden;
+  padding: 7px;
+  border: 1px solid var(--field-disabled);
+  border-radius: var(--field-radius);
+  background: var(--on-card);
+  color: var(--white);
+  box-shadow: 0 12px 28px -2px transparent;
+}
+.genui-city-popup:popover-open { display: flex; flex-direction: column; gap: 8px; }
+.genui-city-search { display: flex; align-items: center; gap: 12px; flex: 0 0 48px; padding: 4px 12px; border: 1px solid var(--border-general-gray-fourth); border-radius: 12px; }
+.genui-city-search input { min-width: 0; width: 100%; height: 38px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--label); font: normal 400 16px/20px var(--font); }
+.genui-city-search input::placeholder { color: var(--text-field-label); opacity: 1; }
+.genui-city-options { display: flex; flex: 1; gap: 8px; min-height: 0; }
+.genui-city-list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.genui-city-list::-webkit-scrollbar { display: none; }
+.genui-city-scroll { position: relative; flex: 0 0 6px; border-radius: 48px; background: var(--field-disabled); }
+.genui-city-thumb { width: 6px; height: 38px; max-height: 100%; border-radius: 48px; background: #f0f2f4; touch-action: none; }
+.genui-city-option { width: 100%; min-height: 34px; flex-shrink: 0; padding: 8px; border: 0; border-radius: 12px; background: transparent; color: var(--white); text-align: left; overflow-wrap: anywhere; font: normal 400 14px/18px var(--font); }
+.genui-city-option:hover, .genui-city-option:focus-visible, .genui-city-option[aria-selected="true"] { background: var(--background-field-hover); outline-offset: -2px; }
+.genui-city-empty { margin: 0; padding: 8px; color: var(--body); font: normal 400 14px/18px var(--font); }
+@media (max-width: 540px) {
+  .genui-city-row { grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; }
+  .genui-city-control { width: 100%; }
+  .genui-city-swap { transform: rotate(90deg); }
+}
+
+/* Peso y medidas · Figma 2400:11786 / Interactive card 2538:13231.
+   El fieldset conserva la validación e inactivación de los widgets históricos. */
+:root {
+  --background-container-default-on-card: var(--on-card);
+  --background-container-hover-on-card: var(--on-card);
+  --background-container-select-on-card: var(--field-disabled);
+  --background-container-inactive-on-card: var(--background-default-on-canva);
+  --text-semantic-information-secondary: #93e4f5;
+}
+.genui-parcel-shell { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.genui-parcel-form { display: flex; flex-direction: column; gap: var(--space-general-2xl); width: 100%; min-width: 0; }
+.genui-parcel-card { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; padding: 0; border-radius: 0; background: transparent; }
+.genui-parcel-card h2 { margin: 0; font: normal 400 16px/22px var(--font); }
+.genui-weight-control { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
+.genui-weight-row { display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: center; gap: 8px; }
+.genui-weight-field { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 56px; min-width: 0; padding: 7px 11px; border: 1px solid var(--field-border); border-radius: var(--field-radius); transition: border-color var(--transition), background var(--transition); }
+.genui-weight-caption { color: var(--text-field-label-secondary); font: normal 400 12px/16px var(--font); }
+.genui-weight-field input { width: 100%; min-width: 0; height: 18px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text-field-label); font: normal 400 14px/18px var(--font); appearance: textfield; }
+.genui-weight-field input::-webkit-inner-spin-button, .genui-weight-field input::-webkit-outer-spin-button { margin: 0; appearance: none; }
+.genui-weight-field input::placeholder, .genui-weight-field input:focus::placeholder { color: var(--text-field-label-secondary); opacity: 1; font-weight: 400; }
+.genui-weight-field:hover:not(:has(input:disabled)) { background: var(--background-field-hover); }
+.genui-weight-field:focus-within { border-color: var(--field-active); }
+.genui-weight-field:has(input[aria-invalid="true"]) { border-color: var(--error); }
+.genui-weight-field:has(input:disabled) { border-color: var(--field-disabled); }
+.genui-weight-field input:disabled { color: var(--text-disabled); }
+.genui-weight-info { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.genui-weight-help { display: flex; align-items: center; gap: 8px; color: var(--text-semantic-information-secondary); font: normal 400 14px/18px var(--font); }
+.genui-weight-help img { flex: 0 0 14px; }
+.genui-package-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; }
+.genui-package-option { display: flex; align-items: center; gap: 8px; height: 64px; min-width: 0; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--card-radius); background: var(--background-default-on-canva); cursor: pointer; transition: background var(--transition), border-color var(--transition); }
+.genui-package-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.genui-package-title { overflow: hidden; color: var(--white); font: normal 600 14px/18px var(--font); white-space: nowrap; text-overflow: ellipsis; }
+.genui-package-measures { overflow: hidden; color: var(--text-neutral-body); font: normal 400 12px/18px var(--font); white-space: nowrap; text-overflow: ellipsis; }
+.genui-package-option input { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: url("assets/parcel-radio.svg") center / 16px 16px no-repeat; appearance: none; cursor: inherit; }
+.genui-package-option:hover:not(:has(input:disabled, input:checked)) { background: var(--background-container-hover-on-card); }
+.genui-package-option:has(input:checked), .genui-package-option:active:not(:has(input:disabled)) { border-color: var(--field-disabled); background: var(--background-container-default-on-card); }
+.genui-package-option input:checked { background-image: url("assets/parcel-radio-selected.svg"); }
+.genui-package-option:has(input:focus-visible) { outline: 2px solid var(--field-active); outline-offset: 2px; }
+.genui-package-option input:focus-visible { outline: none; }
+.genui-package-option:has(input:disabled) { background: var(--background-container-inactive-on-card); cursor: default; }
+.genui-package-option:has(input:disabled) .genui-package-copy, .genui-package-option input:disabled { opacity: .45; }
+.genui-parcel-actions { display: flex; align-items: center; gap: 8px; }
+.genui-parcel-actions .genui-button { min-width: 92px; height: 56px; padding: 8px 24px; }
+.genui-parcel-actions .is-secondary { border-color: var(--body); }
+.genui-parcel-next { width: 112px; }
+.genui-parcel-next:disabled { background: var(--field-disabled); color: var(--label-secondary); opacity: 1; }
+@media (max-width: 540px) {
+  .genui-package-sizes { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Valor y tipo de envío · Figma 2569:12626 / 2569:12633.
+   Dos mitades de igual ancho, divisor de 40px y dropdown CAOS sin buscador. */
+.genui-value-shell { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.genui-value-form { display: flex; flex-direction: column; gap: var(--space-general-2xl); width: 100%; min-width: 0; }
+.genui-value-card { width: 100%; min-width: 0; padding: 0; border-radius: 0; background: transparent; }
+.genui-requested-date { margin-top: var(--space-general-2xl); }
+.genui-value-control[hidden] + .genui-requested-date { margin-top: 0; }
+.genui-value-control { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.genui-value-row { display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: center; gap: 8px; }
+.genui-value-input { display: grid; grid-template-columns: minmax(0, 1fr) 0 minmax(0, 1fr); align-items: center; gap: 16px; height: 56px; min-width: 0; padding: 7px 11px; border: 1px solid var(--border-general-gray-fourth); border-radius: var(--field-radius); transition: border-color var(--transition), background var(--transition); }
+.genui-value-input:hover:not(:has(:disabled)) { background: var(--background-field-hover); }
+.genui-value-input:focus-within, .genui-value-input:has([aria-expanded="true"]) { border-color: var(--field-active); }
+.genui-value-input:has(input[aria-invalid="true"]) { border-color: var(--error); }
+.genui-value-input:has(:disabled) { border-color: var(--field-disabled); }
+.genui-value-amount { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; height: 40px; }
+.genui-value-amount input { width: 100%; min-width: 0; height: 18px; padding: 0; border: 0; outline: none; background: transparent; color: var(--text-field-label); font: normal 400 14px/18px var(--font); text-overflow: ellipsis; }
+.genui-value-amount input::placeholder, .genui-value-amount input:focus::placeholder { color: var(--text-field-label-secondary); opacity: 1; font-weight: 400; }
+.genui-value-amount input:disabled { color: var(--text-disabled); }
+.genui-value-divider { width: 1px; height: 40px; background: var(--field-disabled); }
+.genui-delivery-control { min-width: 0; }
+.genui-delivery-trigger { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 40px; min-width: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text-field-label); font: normal 400 14px/18px var(--font); text-align: left; }
+.genui-delivery-trigger > img { flex: 0 0 16px; }
+.genui-delivery-trigger[aria-expanded="true"] > img { transform: rotate(180deg); }
+.genui-delivery-trigger:focus-visible { outline-offset: 2px; }
+.genui-delivery-popup { height: 176px; }
+.genui-delivery-space { flex: 0 0 auto; width: 100%; pointer-events: none; }
+.genui-value-next { min-width: 132px; }
+
+/* CAOS Default → Active/Focus → Filled: el valor inicial no activa el campo. */
+.genui-city-trigger .genui-city-text { height: 40px; justify-content: center; gap: 0; }
+.genui-city-trigger .genui-city-caption { font: normal 400 14px/18px var(--font); }
+.genui-city-trigger .genui-city-value { display: none; }
+.genui-city-trigger:is(:focus, [aria-expanded="true"], .is-filled) .genui-city-text { gap: 4px; }
+.genui-city-trigger:is(:focus, [aria-expanded="true"], .is-filled) .genui-city-caption { font-size: 12px; line-height: 16px; }
+.genui-city-trigger:is(:focus, [aria-expanded="true"], .is-filled) .genui-city-value { display: block; color: var(--text-field-label); }
+.genui-city-search input::placeholder { color: var(--text-field-label-secondary); }
+.genui-city-search input:focus::placeholder { color: var(--text-field-label); }
+.genui-weight-field { position: relative; }
+.genui-weight-caption { position: absolute; left: 11px; right: 11px; top: 50%; transform: translateY(-50%); font: normal 400 14px/18px var(--font); transition: top var(--transition), transform var(--transition), font-size var(--transition); }
+.genui-weight-field input { position: absolute; top: 29px; left: 11px; width: calc(100% - 22px); opacity: 0; pointer-events: none; }
+.genui-weight-field:is(:focus-within, .is-filled) .genui-weight-caption { top: 8px; transform: none; font-size: 12px; line-height: 16px; }
+.genui-weight-field:is(:focus-within, .is-filled) input { opacity: 1; pointer-events: auto; }
+.genui-value-amount { position: relative; }
+.genui-value-amount .genui-city-caption { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); font: normal 400 14px/18px var(--font); transition: top var(--transition), transform var(--transition), font-size var(--transition); }
+.genui-value-amount input { position: absolute; top: 23px; opacity: 0; pointer-events: none; }
+.genui-delivery-trigger .genui-city-caption { font: normal 400 14px/18px var(--font); }
+.genui-delivery-trigger .genui-city-value { display: none; }
+.genui-value-input:is(:focus-within, .is-filled, :has([aria-expanded="true"])) .genui-value-amount .genui-city-caption { top: 1px; transform: none; font-size: 12px; line-height: 16px; }
+.genui-value-input:is(:focus-within, .is-filled, :has([aria-expanded="true"])) .genui-value-amount input { opacity: 1; pointer-events: auto; }
+.genui-value-input:is(:focus-within, .is-filled, :has([aria-expanded="true"])) .genui-delivery-trigger .genui-city-caption { font-size: 12px; line-height: 16px; }
+.genui-value-input:is(:focus-within, .is-filled, :has([aria-expanded="true"])) .genui-delivery-trigger .genui-city-value { display: block; color: var(--text-field-label); }
+
+/* Carrusel CAOS · 2569:12288. Cards 2542:15315 y Shipping Details 2538:16613. */
+:root {
+  --rate-card-hover-border: var(--field-border);
+  --rate-card-selected-border: var(--border-general-gray-fourth);
+  --rate-tag-hover: #eefcff;
+  --rate-tag-selected: #93e4f5;
+  --rate-motion: 300ms ease-out;
+}
+.genui-rates-shell { padding: 0; border: 0; border-radius: 0; gap: var(--space-general-2xl); background: transparent; }
+.genui-rates-carousel { display: flex; flex-direction: column; gap: var(--space-general-2xl); width: 100%; min-width: 0; }
+.genui-rates-viewport { position: relative; width: 100%; min-width: 0; }
+/* Figma 2569:12294 · sombras de 42px solo donde una card atraviesa el borde. */
+.genui-rates-viewport::before, .genui-rates-viewport::after { content: ''; position: absolute; top: 0; bottom: 0; z-index: 2; width: 42px; pointer-events: none; opacity: 0; transition: opacity 180ms ease; }
+.genui-rates-viewport::before { left: 0; background: linear-gradient(to right, var(--surface), transparent); }
+.genui-rates-viewport::after { right: 0; background: linear-gradient(to left, var(--surface), transparent); }
+.genui-rates-viewport.has-cut-left::before, .genui-rates-viewport.has-cut-right::after { opacity: 1; }
+.genui-rates-track { display: flex; align-items: flex-start; gap: 16px; width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; }
+.genui-rates-track::-webkit-scrollbar { display: none; }
+.genui-rates-track[data-dragging="true"] { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.genui-rate-card { position: relative; flex: 0 0 min(289px, 100%); min-width: 0; scroll-snap-align: start; isolation: isolate; cursor: pointer; }
+.genui-rate-surface { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.genui-rate-surface path { fill: var(--background-default-on-canva); stroke: transparent; stroke-width: 1; transition: fill var(--rate-motion), stroke var(--rate-motion); }
+.genui-rate-content { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.genui-rate-corner { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 48px; background: var(--background-default-on-canva); cursor: pointer; transition: background var(--rate-motion); }
+.genui-rate-corner input { width: 16px; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: url("assets/rate-checkbox.svg") center / 16px 16px no-repeat; appearance: none; cursor: inherit; }
+.genui-rate-corner input:checked { background-image: url("assets/rate-checkbox-selected.svg"); }
+.genui-rate-corner input:focus-visible { outline: 2px solid var(--field-active); outline-offset: 4px; }
+.genui-rate-tag { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; gap: 4px; max-width: 181px; height: 32px; padding: 8px 12px; border-radius: 48px; background: var(--background-semantic-information-secondary); color: var(--text-semantic-information); font: normal 600 12px/16px var(--font); transition: background var(--rate-motion), color var(--rate-motion); }
+.genui-rate-tag span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.genui-rate-tag img { flex: 0 0 14px; }
+.genui-rate-rest { display: flex; flex-direction: column; min-width: 0; }
+.genui-rate-breakdown { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows var(--rate-motion), opacity var(--rate-motion), visibility var(--rate-motion); }
+.genui-rate-breakdown-inner { min-height: 0; overflow: hidden; }
+.genui-rate-costs { margin: 0; padding: 0 0 16px; color: var(--text-neutral-body); font: normal 400 14px/18px var(--font); }
+.genui-rate-costs .genui-detail-row { min-height: 26px; padding-block: 4px; gap: 8px; }
+.genui-rate-costs dt { min-width: 0; }
+.genui-rate-costs dd { flex-shrink: 0; margin: 0; text-align: right; }
+.genui-rate-summary { display: flex; align-items: flex-end; gap: 4px; width: 100%; min-width: 0; }
+.genui-rate-total { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.genui-rate-total-label { color: var(--text-neutral-body); font: normal 400 12px/16px var(--font); }
+.genui-rate-amount { color: #cfd1d5; font: normal 600 32px/36px var(--font); white-space: nowrap; }
+.genui-rate-toggle { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 48px; background: transparent; }
+.genui-rate-toggle:hover:not(:disabled) { background: var(--background-field-hover); }
+.genui-rate-toggle img { transition: transform var(--rate-motion); }
+.genui-rate-card.is-expanded .genui-rate-breakdown { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.genui-rate-card.is-expanded .genui-rate-toggle img { transform: rotate(180deg); }
+.genui-rate-card:hover:not(.is-selected):not(:has(input:disabled)) .genui-rate-surface path { stroke: var(--rate-card-hover-border); }
+.genui-rate-card:hover:not(.is-selected):not(:has(input:disabled)) .genui-rate-tag { background: var(--rate-tag-hover); }
+.genui-rate-card.is-selected .genui-rate-surface path { fill: var(--on-card); stroke: var(--rate-card-selected-border); }
+.genui-rate-card.is-selected .genui-rate-tag { background: var(--rate-tag-selected); }
+.genui-rate-card.is-selected .genui-rate-corner { background: var(--on-card); }
+.genui-rate-card:has(input:disabled) .genui-rate-surface path { fill: var(--background-default-on-canva); stroke: transparent; }
+.genui-rate-card:has(input:disabled) .genui-rate-content, .genui-rate-card:has(input:disabled) .genui-rate-corner { opacity: .45; cursor: default; }
+.genui-rates-note { color: var(--white); font: normal 400 12px/18px var(--font); }
+.genui-carousel-controls { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-general-2xl); width: 100%; }
+.genui-carousel-arrow { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 7px; border: 1px solid #cfd1d5; border-radius: var(--radius-general-full); background: transparent; }
+.genui-carousel-arrow:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .genui-rate-breakdown, .genui-rate-surface path, .genui-rate-toggle img { transition: none; } }
+
+/* Resumen de envío · Figma 2601:14028. Los iconos conservan los modales de edición. */
+.genui-summary-shell { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.genui-summary-card { display: flex; flex-direction: column; width: 100%; max-width: 432px; min-width: 0; isolation: isolate; }
+.genui-summary-surface { position: relative; z-index: 1; display: flex; flex-direction: column; gap: var(--space-general-3xl); width: 100%; min-width: 0; padding: 24px; border-radius: 32px; background: var(--background-default-on-canva); }
+.genui-summary-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.genui-summary-heading { display: flex; align-items: center; gap: var(--space-general-3xl); min-width: 0; }
+.genui-summary-header h2 { font: normal 600 24px/28px var(--font); }
+.genui-summary-header .genui-rate-tag { max-width: 142px; align-self: auto; padding: 8px; font-weight: 500; }
+.genui-summary-info { display: grid; place-items: center; flex: 0 0 16px; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 48px; background: transparent; }
+.genui-summary-body { display: flex; flex-direction: column; gap: var(--space-general-2xl); width: 100%; min-width: 0; }
+.genui-summary-details { display: flex; flex-direction: column; gap: var(--space-general-lg); width: 100%; min-width: 0; }
+.genui-summary-section { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 60px; padding: 12px 16px; border-radius: var(--card-radius); background: var(--on-card); }
+.genui-summary-edit { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 8px; border: 0; border-radius: var(--radius-general-full); background: transparent; color: var(--white); }
+.genui-summary-edit img { display: block; width: 16px; height: 16px; }
+.genui-summary-edit:disabled { opacity: .45; cursor: default; }
+.genui-summary-route, .genui-summary-parcel, .genui-summary-service { display: grid; flex: 1; min-width: 0; gap: 16px; }
+.genui-summary-route { grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr); align-items: center; }
+.genui-summary-route-arrow { opacity: .7; }
+.genui-summary-parcel { grid-template-columns: max-content minmax(0, 1fr) minmax(84px, 1fr); }
+.genui-summary-service { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.genui-summary-fact { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+.genui-summary-fact dt { color: var(--text-neutral-body); font: normal 400 12px/18px var(--font); }
+.genui-summary-fact dd { margin: 0; color: var(--white); overflow-wrap: anywhere; font: normal 500 14px/18px var(--font); }
+.genui-summary-fees { display: flex; flex-direction: column; width: 100%; margin: 0; padding-inline: 16px; color: #cfd1d5; font: normal 500 14px/18px var(--font); }
+.genui-summary-fees .genui-detail-row { min-width: 0; padding: 4px 0; gap: 8px; }
+.genui-summary-fees dt { color: var(--text-neutral-body); font-weight: 400; }
+.genui-summary-fees dd { min-width: 0; margin: 0; overflow-wrap: anywhere; text-align: right; }
+.genui-summary-total { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding-top: 16px; border-top: 1px solid var(--field-border); color: var(--text-neutral-body); font: normal 400 14px/18px var(--font); }
+.genui-summary-total strong { color: var(--white); font: normal 700 28px/34px var(--font); }
+.genui-summary-submit { width: 100%; }
+.genui-summary-generate { width: 100%; min-height: 48px; padding: 8px 24px; font-weight: 500; }
+@media (max-width: 480px) {
+  .genui-summary-parcel { grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; }
+  .genui-summary-parcel .genui-summary-fact:last-child { grid-column: 2; }
+}
+/* El aviso sale por debajo de la superficie sin modificar el contenido de la card. */
+.genui-summary-notice-reveal { display: grid; grid-template-rows: 0fr; margin-top: 0; opacity: 0; visibility: hidden; transform: translateY(-12px); transition: grid-template-rows 350ms cubic-bezier(.22, 1, .36, 1), margin-top 350ms cubic-bezier(.22, 1, .36, 1), opacity 250ms ease, transform 350ms ease, visibility 350ms; }
+.genui-summary-notice-reveal.is-open { grid-template-rows: 1fr; margin-top: -20px; opacity: 1; visibility: visible; transform: translateY(0); }
+.genui-summary-notice-clip { min-height: 0; overflow: hidden; }
+.genui-summary-notice { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-width: 0; padding: 40px 24px 24px; border-radius: 0 0 32px 32px; background: var(--on-card); color: #dbdde0; font: normal 400 12px/18px var(--font); }
+.genui-summary-notice img { flex: 0 0 20px; }
+
+/* CAOS · 2400:11789: las acciones añaden 16px sobre el gap de su contenedor.
+   Se aplica a las CTA del chat; los botones integrados en inputs/cards conservan su padding. */
+.conversation :is(.genui-actions, .genui-parcel-actions) { justify-content: flex-end; align-self: stretch; width: 100%; padding-block: var(--space-general-2xl); }
+/* CTA sueltas (corregir y nueva cotización): mismo espacio exterior. */
+.conversation .genui-card > .genui-button { align-self: flex-end; margin-top: var(--space-general-2xl); margin-bottom: var(--space-general-2xl); }
+/* En móvil las CTA conservan su tamaño y se agrupan al extremo derecho. */
+.conversation .genui-actions > .genui-button { flex-grow: 0; }

@@ -1,0 +1,1071 @@
+/* === Variables generales y tokens CAOS === */
+:root {
+  /* CAOS tokens, resolved from the referenced Figma components. */
+  --background-default-on-canva: #1d1c1c;
+  --surface: #000;
+  --container: var(--background-default-on-canva);
+  --on-card: #2e3033;
+  --white: #fefefe;
+  --body: #adb0b4;
+  --text-field-label: #e4e7ea;
+  --text-field-label-secondary: #898e98;
+  --label: var(--text-field-label);
+  --label-secondary: var(--text-field-label-secondary);
+  /* CAOS background/acent/tertiary (requested as background/accent/Thiertiary). */
+  --background-accent-thiertiary: #7e4fff;
+  --border-accent: var(--background-accent-thiertiary);
+  --border-fifth: #5e6165;
+  /* CAOS border/neutral/gray-fifth, dark mode */
+  --shimmer-violet: var(--background-accent-thiertiary);
+  /* Variantes de luminosidad del mismo tono terciario, sin colores azules. */
+  --shimmer-violet-light: color-mix(in srgb, var(--shimmer-violet) 40%, #fff);
+  --shimmer-violet-soft: color-mix(in srgb, var(--shimmer-violet) 60%, #fff);
+  --shimmer-violet-mid: color-mix(in srgb, var(--shimmer-violet) 80%, #fff);
+  --shimmer-violet-dim: color-mix(in srgb, var(--shimmer-violet) 55%, #000);
+  --text-neutral-body: #adb0b4;
+  --border-general-tertiary: var(--body); /* CAOS border/general/gray-tertiary: #ADB0B4 */
+  --field-border: #5e6165;
+  --field-active: #7e4fff;
+  --field-disabled: #45484d;
+  --background-field-hover: rgb(69 72 77 / .5); /* CAOS background/field/hover · Dark */
+  --text-disabled: #7e8187;
+  --error: #f56262;
+  --error-text: #ffc2c2;
+  --field-radius: 16px;
+  --card-radius: 24px;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --transition: 180ms ease;
+  /* CAOS · Home 2372:8286: superficies, espaciado y escala tipográfica. */
+  --background-container-surface-opacity: #00000099;
+  --background-icon-low-contrast: #2e3033;
+  --background-icon-high-contrast: #45484d;
+  --background-general-gray-fifth-unicolor: #898e98;
+  --input-border-default: #2e3033;
+  --space-general-sm: 2px;
+  --space-general-lg: 8px;
+  --space-general-2xl: 16px;
+  --space-general-3xl: 24px;
+  --space-container-on-card-stretch: var(--space-general-2xl);
+  --space-container-on-card: 24px;
+  --typography-field-size-sm: 14px;
+  --typography-field-line-height-sm: 18px;
+  --typography-heading-size-md: 16px;
+  --typography-heading-line-height-md: 20px;
+  --typography-body-size-md: 14px;
+  --typography-body-line-height-short-md: 18px; /* CAOS Body/Short text/Body-sm-600 */
+  --typography-body-line-height-large-md: 20px;
+  --typography-weight-regular: 400;
+  --typography-weight-semibold: 600;
+  /* CAOS · chips del nodo 2413:22411 y título del Home. */
+  --border-general-gray-fourth: #7e8187;
+  --border-general-sm: .5px;
+  --radius-general-full: 48px;
+  --space-button-md: 4px;
+  --space-button-lg: 8px;
+  --space-button-xl: 12px;
+  --typography-button-size-sm: 12px;
+  --typography-heading-size-2xl: 32px;
+  --typography-heading-line-height-2xl: 36px;
+}
+
+/* === Base, accesibilidad y controles compartidos === */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--white);
+  font: 14px/1.4 var(--font);
+}
+
+button, textarea, input {
+  font: inherit;
+}
+
+/* CAOS: todos los placeholders conservan el mismo color, también con foco. */
+input::placeholder, textarea::placeholder {
+  color: var(--text-field-label-secondary);
+  opacity: 1;
+}
+input:focus::placeholder, textarea:focus::placeholder { color: var(--text-field-label); }
+
+button {
+  cursor: pointer;
+  color: inherit;
+}
+
+button, summary, a, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 2px solid var(--field-active);
+  outline-offset: 4px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+img {
+  display: block;
+  flex-shrink: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: fixed;
+  top: -100px;
+  left: 20px;
+  z-index: 10;
+  background: var(--container);
+  color: white;
+  padding: 12px;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* === Fondo de puntos, spotlight y ondas de opacidad === */
+.background {
+  --dot-color: #dbdde0;
+  --dot-spacing: 24px;
+  --dot-radius: 1px;
+  --dot-opacity: .10;
+  --dot-active-opacity: .30;
+  --dot-influence: 176px;
+  --dot-attraction: 8px;
+  --dot-ripple-speed: 396px;
+  --dot-ripple-opacity: .35;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  opacity: 1;
+  filter: blur(0px);
+}
+
+#dots-background {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* === Header CAOS · Figma 2425:12006 === */
+:root { --header-height: 96px; }
+.site-header {
+  position: relative;
+  z-index: 4;
+  height: var(--header-height);
+  padding: 24px 56px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+}
+.header-brand {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.header-brand img { transform: translateX(-.5px); }
+.header-nav { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
+.header-menu-item {
+  flex-shrink: 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-neutral-body);
+  font: normal 400 14px/16px var(--font);
+  white-space: nowrap;
+  transition: color var(--transition);
+}
+.header-menu-item:hover { color: var(--white); }
+.header-profile { position: relative; flex-shrink: 0; margin-left: auto; }
+.header-profile > summary { cursor: pointer; list-style: none; border-radius: 48px; }
+.header-profile > summary::-webkit-details-marker { display: none; }
+.header-profile > summary:focus-visible { outline: 2px solid var(--field-active); outline-offset: 4px; }
+.header-avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 48px;
+  background: #d6ccff; /* CAOS background/acent/secondary */
+  color: #150066; /* CAOS text/acent/secondary */
+  font: normal 600 14px/16px var(--font);
+}
+.header-avatar-small { flex-shrink: 0; width: 24px; height: 24px; font-size: 12px; }
+.header-profile-card {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 320px;
+  max-width: calc(100vw - 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px;
+  border: 1px solid #45484d;
+  border-radius: 24px;
+  background: var(--background-default-on-canva);
+}
+.header-profile-identity { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.header-profile-identity p { margin: 0; }
+.header-profile-name { font: normal 600 16px/20px var(--font); }
+.header-profile-email { color: #d6ccff; font: normal 400 12px/16px var(--font); overflow-wrap: anywhere; }
+.header-profile-card hr { width: 100%; margin: 0; border: 0; border-top: .5px solid #45484d; }
+.header-profile-options { display: flex; flex-direction: column; }
+.header-profile-card button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--white);
+  text-align: left;
+  font: normal 400 14px/18px var(--font);
+}
+.header-profile-card button:hover { background: var(--on-card); }
+
+/* === Controles compartidos del input === */
+.round-button {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--body);
+  border-radius: 50%;
+  background: transparent;
+  padding: 8px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.round-button:hover {
+  background: #45484d;
+  border-color: white;
+}
+
+/* === Layout principal y contenido === */
+main {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100svh - var(--header-height));
+  padding: 32px clamp(24px, 14.4444vw, 208px) 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+}
+
+.intro {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-general-2xl);
+  text-align: center;
+}
+
+/* Inter · logo de 56px, con vector de 28 × 40px centrado, como en Figma. */
+.intro-logo { display: block; flex: 0 0 56px; width: 56px; height: 56px; }
+
+/* Sube la composición inicial completa, conservando la posición fija del chat. */
+#home:not(.is-chat) > :is(.intro, .interaction) { position: relative; top: -48px; }
+
+h1 {
+  margin: 0;
+  font-size: var(--typography-heading-size-2xl);
+  line-height: var(--typography-heading-line-height-2xl);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* RotatingText · flip por letra. El ancho se adapta y text-align centra la frase completa. */
+/* La máscara incluye 0,25em extra arriba/abajo para descendentes como g.
+   Los márgenes compensan ese espacio y conservan la altura y alineación del título. */
+.title-rotator { display: inline-block; position: relative; vertical-align: bottom; padding-block: .25em; margin-block: -.25em; overflow: clip; white-space: nowrap; text-align: left; transition: width 405ms cubic-bezier(.22, 1, .36, 1); }
+.title-word { display: inline-flex; vertical-align: bottom; white-space: nowrap; }
+.title-letter { display: inline-block; transform-origin: 50% 50% -.45em; backface-visibility: hidden; }
+
+.intro p {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--text-neutral-body);
+}
+
+/* CAOS · separación de 16px entre el input y los chips. */
+/* === Componente Input y estados interactivos === */
+.interaction {
+  max-width: 565px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-general-2xl);
+  width: 100%;
+}
+
+.composer {
+  /* 24px adicionales por lado; en pantallas estrechas conserva un margen seguro. */
+  width: min(calc(100% + var(--composer-side-extension) * 2), calc(100vw - var(--composer-viewport-gutter) * 2));
+  align-self: center;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+}
+
+.field {
+  --composer-text-size: 16px;
+  --composer-text-line-height: 20px;
+  min-width: 0;
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--background-default-on-canva);
+  height: 64px;
+  transition: border-color var(--transition), background var(--transition), transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Hover CAOS: velo de campo sobre el fondo opaco, sin intervenir en la aurora. */
+.field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 15px;
+  background: var(--background-field-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}
+.field:hover:not(:focus-within):not(.invalid):not(:has(textarea:disabled))::before { opacity: 1; }
+
+/* Respuesta de pulsación; el estado deshabilitado nunca se contrae. */
+.field.is-pressed:not(:has(textarea:disabled)) { transform: scale(.97); }
+.field:has(textarea:disabled) { transform: none; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .field.is-pressed { transform: none; } }
+
+.field:focus-within:not(:has(textarea:disabled)) {
+  border-color: var(--field-active) !important;
+}
+
+.field label {
+  position: absolute;
+  top: 50%;
+  left: 35px;
+  color: var(--text-field-label-secondary);
+  font-size: var(--composer-text-size);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--composer-text-line-height);
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: top var(--transition), transform var(--transition), font-size var(--transition), line-height var(--transition), opacity var(--transition), color var(--transition);
+}
+
+.field textarea {
+  resize: none;
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--label);
+  padding: 21px 54px 21px 35px;
+  font-size: var(--composer-text-size);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--composer-text-line-height);
+}
+
+/* Filled y Active/Focus: etiqueta de 12/16px y texto de 16/20px regular. */
+.field:is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) label {
+  top: 11px;
+  transform: none;
+  opacity: 1;
+  color: var(--text-field-label-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.field:is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) textarea {
+  padding-top: 31px;
+  padding-bottom: 11px;
+  font-weight: var(--typography-weight-regular);
+}
+
+.field .send {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: var(--white);
+}
+
+.field:not(.filled) .send {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Al escribir, enviar sustituye al control de voz en la misma posición. */
+.field.filled > .expand { display: none; }
+/* === Audio CAOS · 18840:17230: barras de 3px / gap 3px, altura máxima 26px === */
+.voice-capture {
+  position: absolute;
+  inset: 0 51px 0 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 8px 11px;
+}
+.voice-capture[hidden] { display: none; }
+.voice-signal { flex: 1; min-width: 0; display: flex; align-items: center; }
+.voice-transcript[hidden] { display: none; }
+.voice-capture:is([data-state="preparing"], [data-state="finishing"]) canvas { animation: voice-pending 1s ease-in-out infinite alternate; }
+@keyframes voice-pending { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .voice-capture canvas { animation: none !important; } }
+#voice-waveform { display: block; width: 100%; height: 26px; }
+.voice-transcript {
+  margin: 2px 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-field-label-secondary);
+  font: normal 400 12px/14px var(--font);
+}
+.voice-time { flex: 0 0 auto; color: var(--text-field-label); font: normal 400 12px/16px var(--font); font-variant-numeric: tabular-nums; }
+.voice-action { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 7px; }
+.voice-action img { display: block; }
+.field.is-dictating { background: var(--on-card); }
+.field.is-dictating > :is(label, textarea, .input-add) { visibility: hidden; }
+.field.is-dictating > .expand { display: none; }
+.field.is-dictating > .send { visibility: visible; pointer-events: auto; z-index: 3; }
+.field.is-dictating > .send[aria-disabled="true"] { opacity: .45; }
+#status.voice-status { top: calc(var(--header-height) + 12px); bottom: auto; font: normal 400 14px/20px var(--font); }
+
+.field .send img {
+  filter: invert(1);
+}
+
+.field .send:hover {
+  background: #d6ccff;
+}
+
+.field > .expand {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+}
+
+/* === Botón + y dropdown CAOS · Figma 2520:34691 === */
+.field > .input-add {
+  position: absolute;
+  z-index: 3;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+.attachment-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 94px;
+  height: 126px;
+  min-width: 80px;
+  max-height: min(211px, calc(100dvh - 16px));
+  overflow-y: auto;
+  padding: calc(var(--space-general-lg) - 1px);
+  border: 1px solid var(--field-disabled);
+  border-radius: var(--field-radius);
+  background: var(--background-default-on-canva);
+  color: var(--white);
+  box-shadow: 0 12px 28px -2px transparent;
+}
+.attachment-menu:popover-open { display: flex; flex-direction: column; gap: 4px; }
+.attachment-menu > button {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: normal 400 14px/18px var(--font);
+  text-align: left;
+}
+.attachment-menu > button:hover { background: var(--on-card); }
+.attachment-menu > button:focus-visible { outline-offset: -2px; }
+
+/* === Animación aurora y resplandor === */
+/* Off-center color flow plus moving, unequal light lobes: no uniform halo. */
+@property --shimmer-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --shimmer-orbit {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.field > .input-aura {
+  position: absolute;
+  inset: -8px -3px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .7;
+  translate: var(--specular-x, 0px) var(--specular-y, 0px);
+  scale: var(--specular-scale-x, 1) var(--specular-scale-y, 1);
+  filter: blur(10px);
+  animation: shimmer-diffusion 5700ms linear infinite;
+  transition: opacity 180ms ease;
+}
+
+.input-aura::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%;
+  background: radial-gradient(ellipse at 20% 20%, color-mix(in srgb, var(--shimmer-violet-soft) 65%, transparent), transparent 62%), conic-gradient(from calc(var(--shimmer-angle) + var(--shimmer-orbit)) at 43% 64%, var(--shimmer-violet-dim), var(--shimmer-violet) 55deg, var(--shimmer-violet-mid) 115deg, var(--shimmer-violet-soft) 165deg, var(--shimmer-violet-light) 195deg, var(--shimmer-violet) 265deg, var(--shimmer-violet-dim) 360deg);
+  background-size: 145% 180%, 100% 100%;
+  background-position: 0% 40%, center;
+  /* Unequal soft masks let light protrude farther in some places than others. */
+  mask-image: radial-gradient(ellipse, #000 10%, #0009 40%, transparent 72%), radial-gradient(ellipse, #000 0%, #0008 35%, transparent 74%), radial-gradient(ellipse, #000b 0%, transparent 70%);
+  mask-repeat: no-repeat;
+  mask-size: 48% 210%, 34% 150%, 65% 180%;
+  mask-position: -8% 95%, 110% -55%, 48% 60%;
+  opacity: .65;
+  animation: shimmer-flow 5000ms linear infinite, shimmer-plasma 5700ms linear infinite, shimmer-orbit 20000ms linear infinite;
+  transition: opacity 180ms ease;
+}
+
+.field::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  background: var(--background-default-on-canva);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.field > textarea, .field > button {
+  z-index: 2;
+}
+
+.field > label {
+  z-index: 3;
+}
+
+/* Full turns are visually identical at the boundary. The secondary phase
+   rotates the light without rotating or resizing the rectangular aura layer. */
+@keyframes shimmer-flow {
+  from {
+    --shimmer-angle: 0deg;
+  }
+
+  to {
+    --shimmer-angle: 360deg;
+  }
+
+}
+
+@keyframes shimmer-orbit {
+  from {
+    --shimmer-orbit: 0deg;
+  }
+
+  to {
+    --shimmer-orbit: 360deg;
+  }
+
+}
+
+@keyframes shimmer-plasma {
+  0%, 100% {
+    opacity: .55;
+    transform: translate(-2px, 1px) scale(1, 1.02);
+    border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%;
+    mask-position: -8% 95%, 110% -55%, 48% 60%;
+    mask-size: 48% 210%, 34% 150%, 65% 180%;
+    background-position: 0% 40%, center;
+  }
+
+  35% {
+    opacity: .8;
+    transform: translate(2px, -2px) scale(1.005, 1.13);
+    border-radius: 57% 43% 65% 35% / 35% 60% 40% 65%;
+    mask-position: 30% -70%, 80% 120%, -15% 35%;
+    mask-size: 35% 160%, 46% 240%, 52% 150%;
+    background-position: 70% 60%, center;
+  }
+
+  72% {
+    opacity: .65;
+    transform: translate(-1px, 2px) scale(.997, 1.06);
+    border-radius: 45% 55% 30% 70% / 55% 40% 65% 35%;
+    mask-position: 65% 110%, -10% 40%, 105% -60%;
+    mask-size: 55% 190%, 28% 180%, 42% 230%;
+    background-position: 100% 30%, center;
+  }
+
+}
+
+@keyframes shimmer-diffusion {
+  0%, 100% {
+    filter: blur(10px);
+  }
+
+  35% {
+    filter: blur(12px);
+  }
+
+  72% {
+    filter: blur(9px);
+  }
+
+}
+
+.field.invalid > .input-aura, .field:has(textarea:disabled) > .input-aura {
+  opacity: 0;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input-aura, .input-aura::before {
+    animation: none !important;
+  }
+
+}
+
+/* === Estados de error y deshabilitado === */
+.field.invalid:not(:has(textarea:disabled)) {
+  border-color: var(--error) !important;
+}
+
+.field.invalid:not(:has(textarea:disabled)) label {
+  color: var(--error-text);
+}
+
+.field:has(textarea:disabled) {
+  border-color: var(--field-disabled) !important;
+}
+
+.field textarea:disabled {
+  cursor: not-allowed;
+  color: var(--text-disabled);
+}
+
+.field:has(textarea:disabled) label {
+  color: var(--text-disabled);
+}
+.field.filled:has(textarea:disabled) label { opacity: 0; }
+.composer:has(textarea:disabled) .error { display: none; }
+
+.composer.expanded .field {
+  height: 160px;
+}
+
+/* === Adjuntos y mensajes de validación === */
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.error {
+  color: var(--error-text);
+  margin: -8px 0 0;
+  line-height: 18px;
+  font-weight: var(--typography-weight-semibold);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attachment {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 8px;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+
+.attachment span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment button {
+  border: 0;
+  background: transparent;
+}
+
+/* === Chips de acciones CAOS === */
+.suggestions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-general-2xl);
+  padding: 0;
+}
+
+.suggestion-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-button-md);
+  padding: var(--space-button-lg) var(--space-button-xl);
+  border: var(--border-general-sm) solid var(--border-general-gray-fourth);
+  border-radius: var(--radius-general-full);
+  background: transparent;
+  color: var(--text-neutral-body);
+  font-size: var(--typography-button-size-sm);
+  line-height: 16px;
+  font-weight: var(--typography-weight-regular);
+  white-space: nowrap;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
+}
+.suggestion-chip:hover:not(:disabled) {
+  background: var(--background-default-on-canva);
+  border-color: var(--border-general-gray-fourth);
+}
+.suggestion-chip:active:not(:disabled) { transform: translateY(1px); }
+.suggestion-chip > span { color: var(--white); }
+
+.suggestion-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* === Avisos y resumen del mensaje === */
+#status {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: calc(100% - 32px);
+  padding: 12px 20px;
+  border-radius: 16px;
+  background: var(--container);
+  border: 1px solid var(--field-border);
+}
+
+#status:empty {
+  display: none;
+}
+
+dialog {
+  width: min(560px, calc(100% - 32px));
+  border: 1px solid var(--field-border);
+  border-radius: 24px;
+  padding: 28px;
+  background: var(--container);
+  color: white;
+}
+
+dialog::backdrop {
+  background: #000a;
+  backdrop-filter: blur(4px);
+}
+
+dialog h2 {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+dialog p {
+  color: var(--body);
+}
+
+#message-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: white;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.dialog-close {
+  background: var(--white);
+  color: #000;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 24px;
+}
+
+/* === Diseño adaptable === */
+@media (min-width: 1600px) {
+  main {
+    padding-left: 208px;
+    padding-right: 208px;
+  }
+
+}
+
+@media (max-width: 1100px) {
+  .site-header { padding-inline: 24px; }
+  .header-nav { gap: 12px; }
+
+  main {
+    padding-inline: 7vw;
+  }
+
+  .suggestions {
+    padding-inline: 0;
+  }
+
+}
+
+@media (max-width: 760px) {
+  :root { --header-height: 120px; }
+  .site-header {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 48px;
+    grid-template-rows: 48px 32px;
+    column-gap: 16px;
+    row-gap: 8px;
+  }
+  .header-brand { grid-column: 1; grid-row: 1; }
+  .header-profile { grid-column: 3; grid-row: 1; }
+  .header-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .header-nav::-webkit-scrollbar { display: none; }
+
+  main {
+    min-height: calc(100svh - var(--header-height));
+    padding: 48px 20px;
+    gap: 28px;
+  }
+
+  h1 {
+    font-size: var(--typography-heading-size-2xl);
+    line-height: var(--typography-heading-line-height-2xl);
+    letter-spacing: 0;
+  }
+
+  .intro p {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .suggestions {
+    padding: 0;
+    gap: var(--space-general-2xl);
+  }
+
+  .composer-row {
+    gap: 10px;
+  }
+
+}
+
+/* === Preferencia de movimiento reducido === */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+}
+
+/* === Transición de bienvenida a conversación (solo tras el primer envío) === */
+#home {
+  --chat-transition-duration: 400ms;
+  --chat-easing: cubic-bezier(.22, 1, .36, 1);
+  --chat-thinking-delay: 500ms;
+  --chat-typing-speed: 42;
+  --chat-bottom: 32px;
+  --chat-panel-padding: 24px;
+  --chat-content-max-width: 565px; /* Figma: panel de 613px menos 24px por lado. */
+  --composer-side-extension: 24px;
+  --composer-viewport-gutter: 16px;
+  --chat-new-content-gap: 54px;
+}
+
+/* Columna centrada de conversación; el inicio conserva su ancho y sus efectos. */
+#home.is-chat { padding-inline: 56px; }
+.chat-mode-active .field > .input-aura { opacity: 0; transition: opacity 400ms ease; }
+
+#home.is-entering-chat .intro,
+#home.is-entering-chat .suggestions {
+  position: fixed;
+  left: var(--welcome-left);
+  top: var(--welcome-top);
+  width: var(--welcome-width);
+  margin: 0;
+  pointer-events: none;
+}
+
+#home.is-chat .composer {
+  position: fixed;
+  z-index: 3;
+  left: max(var(--composer-viewport-gutter), calc(var(--chat-left) - var(--composer-side-extension)));
+  width: min(calc(var(--chat-width) + var(--composer-side-extension) * 2), calc(100vw - var(--composer-viewport-gutter) * 2));
+  bottom: calc(var(--chat-bottom) + var(--chat-viewport-inset, 0px) + env(safe-area-inset-bottom));
+}
+
+.conversation {
+  --chat-user-surface: #d6ccff; /* CAOS background/acent/secondary */
+  --chat-user-ink: #1d1c1c; /* CAOS text/neutral/black-unicolor */
+  --chat-time-ink: #150066; /* CAOS text/acent/secondary */
+  --chat-assistant-surface: var(--background-default-on-canva); /* CAOS background/container/default-on-canva */
+  --chat-assistant-ink: #cfd1d5; /* CAOS text/neutral/gray */
+  position: fixed;
+  z-index: 1;
+  left: var(--chat-left);
+  width: var(--chat-width);
+  /* El historial ocupa todo el espacio entre el navbar y el compositor. */
+  top: var(--header-height);
+  bottom: calc(var(--chat-bottom) + var(--chat-viewport-inset, 0px) + env(safe-area-inset-bottom) + var(--chat-composer-height, 64px));
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+  scrollbar-width: none;
+  overscroll-behavior-y: contain;
+}
+.conversation::-webkit-scrollbar { display: none; }
+/* Rail independiente del ancho del chat, a 24px del borde derecho del viewport. */
+.chat-scrollbar { position: fixed; z-index: 2; left: auto; right: var(--space-general-3xl); width: 6px; top: var(--header-height); bottom: calc(var(--chat-bottom) + var(--chat-viewport-inset, 0px) + env(safe-area-inset-bottom) + var(--chat-composer-height, 64px)); border-radius: 48px; background: var(--field-disabled); touch-action: none; }
+.chat-scrollbar-thumb { display: block; width: 6px; min-height: 38px; border-radius: 48px; background: var(--background-general-gray-fifth-unicolor); }
+.chat-scrollbar { opacity: 1; transition: opacity 180ms ease; }
+.chat-scrollbar.is-idle { opacity: 0; pointer-events: none; }
+.chat-scrollbar:focus-visible { outline: 1px solid var(--field-active); outline-offset: 3px; }
+
+/* CAOS · 2400:11789: 24px entre turnos, 16px entre bloques del agente. */
+/* El espacio final mantiene las respuestas nuevas a 54px del input al seguir el scroll.
+   El viewport del historial sigue llegando hasta el input para recorrer mensajes anteriores. */
+.chat-messages { display: flex; flex-direction: column; gap: var(--space-general-3xl); padding-bottom: var(--chat-new-content-gap); }
+.chat-user { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-general-lg); padding-left: 56px; }
+.chat-user-bubble {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--chat-user-surface);
+  color: var(--chat-user-ink);
+}
+.chat-user-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: normal var(--typography-weight-regular) var(--typography-body-size-md)/var(--typography-body-line-height-short-md) var(--font); }
+.chat-user-files { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 10px; line-height: 14px; }
+.chat-user time { display: block; margin-top: 2px; color: var(--chat-time-ink); font-size: 10px; line-height: 14px; font-weight: 400; font-style: normal; text-align: right; }
+.chat-assistant { display: flex; flex-direction: column; gap: var(--space-general-2xl); min-width: 0; color: var(--white); padding-right: 56px; }
+.chat-thinking { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.chat-thinking span { margin: 0; font-size: 16px; line-height: 22px; }
+.chat-answer { display: flex; align-items: center; gap: var(--space-general-lg); min-width: 0; width: 100%; }
+.chat-assistant-bubble {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--field-radius);
+  background: var(--chat-assistant-surface);
+  color: var(--chat-assistant-ink);
+}
+.chat-reply { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: normal var(--typography-weight-regular) var(--typography-body-size-md)/var(--typography-body-line-height-short-md) var(--font); }
+.chat-assistant time { display: block; margin-top: 2px; color: var(--text-neutral-body); font-size: 10px; line-height: 14px; font-weight: 400; font-style: normal; }
+
+/* === Indicador de análisis: tres dots CAOS, sin avatares en las burbujas === */
+.chat-thinking-spinner {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  overflow: visible;
+  color: var(--white);
+  transform-origin: center;
+  animation: chat-thinking-orbit 1800ms linear infinite;
+}
+.chat-thinking[hidden] .chat-thinking-spinner { animation: none; }
+@keyframes chat-thinking-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.chat-example-label { margin: 8px 0 0; color: var(--label-secondary); font-size: 12px; line-height: 16px; }
+@media (max-width: 760px) {
+  #home { --chat-bottom: 20px; --chat-panel-padding: 0px; }
+  #home.is-chat { padding-inline: 20px; }
+  .chat-user { padding-left: 24px; }
+  .chat-assistant { padding-right: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-thinking-spinner { animation: none; }
+}
+@media (max-width: 440px) {
+  .chat-assistant { padding-right: 0; }
+}

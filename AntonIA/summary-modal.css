@@ -1,0 +1,116 @@
+/* Modales de edición del resumen · Figma 2683:8569 / 2683:13106 / 2683:15004.
+   La superficie SVG conserva el recorte de la esquina; el dialog no pinta un rectángulo. */
+:root {
+  --background-effect-backdrop: rgb(69 72 77 / .6); /* CAOS background/effect/backdrop */
+  --effect-backdrop-blur: 12px;
+}
+
+.genui-edit-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(500px, calc(100vw - 32px));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--white);
+  font: normal 400 14px/20px var(--font);
+}
+.genui-edit-dialog[open] { animation: genui-edit-enter 240ms cubic-bezier(.22, 1, .36, 1) both; }
+.genui-edit-dialog::backdrop {
+  background-color: var(--background-effect-backdrop, rgb(69 72 77 / .6));
+  background-image: url("assets/backdrop-noise.svg");
+  background-size: 160px 160px;
+  -webkit-backdrop-filter: blur(var(--effect-backdrop-blur, 12px));
+  backdrop-filter: blur(var(--effect-backdrop-blur, 12px));
+}
+.genui-edit-dialog[open]::backdrop { animation: genui-edit-backdrop-enter 180ms ease-out both; }
+
+/* Superficie y scroll independientes: el cierre permanece fijo al borde superior. */
+.genui-edit-surface {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-height: min(600px, calc(100dvh - 32px));
+  padding: 32px;
+  background: transparent;
+}
+.genui-edit-surface > .genui-rate-surface { z-index: -1; }
+.genui-edit-surface > .genui-rate-surface path { fill: var(--background-default-on-canva); stroke: transparent; }
+.genui-edit-dialog[data-section="parcel"] .genui-edit-surface { min-height: min(548px, calc(100dvh - 32px)); }
+.genui-edit-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--background-general-gray-fifth-unicolor, #898e98) transparent;
+}
+.genui-edit-scroll::-webkit-scrollbar { width: 6px; }
+.genui-edit-scroll::-webkit-scrollbar-thumb { border-radius: 48px; background: var(--background-general-gray-fifth-unicolor, #898e98); }
+
+.genui-edit-close {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-general-full);
+  background: var(--background-default-on-canva);
+  color: var(--white);
+}
+.genui-edit-close img { display: block; flex-shrink: 0; width: 16px; height: 16px; }
+.genui-edit-header { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.genui-edit-dialog .genui-edit-header h2 { margin: 0; color: var(--white); font: normal 600 20px/24px var(--font); }
+.genui-edit-dialog .genui-edit-header p { margin: 0; color: #dbdde0; font: normal 400 14px/20px var(--font); }
+.genui-edit-form { display: flex; flex: 1; flex-direction: column; gap: 32px; width: 100%; min-width: 0; margin: 0; }
+.genui-edit-fields { display: flex; flex: 1; flex-direction: column; gap: 32px; width: 100%; min-width: 0; }
+.genui-edit-fields > * { flex-shrink: 0; }
+.genui-edit-footer { display: flex; flex-shrink: 0; justify-content: flex-end; width: 100%; }
+.genui-edit-save { flex: 0 0 auto; width: 160px; min-height: 56px; padding: 8px 24px; white-space: nowrap; }
+.genui-edit-dialog .genui-edit-error { margin: 0; color: var(--error-text); font: normal 400 12px/18px var(--font); }
+
+/* Reutiliza Input CAOS sin que las reglas genéricas de dialog cambien sus ayudas. */
+.genui-edit-dialog .genui-city-row { min-width: 0; }
+.genui-edit-dialog .genui-modal-select { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
+.genui-edit-dialog .genui-modal-value-control { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
+.genui-edit-dialog .genui-modal-value-control .genui-weight-field { width: 100%; }
+.genui-edit-dialog .genui-weight-help { margin: 0; color: var(--text-semantic-information-secondary); font: normal 400 14px/18px var(--font); }
+.genui-edit-dialog .genui-field-error { margin: 0; color: var(--error-text); font: normal 400 12px/18px var(--font); }
+.genui-edit-options { max-width: calc(100vw - 16px); }
+.genui-edit-options .genui-city-list { scrollbar-width: thin; scrollbar-color: var(--background-general-gray-fifth-unicolor) var(--field-disabled); }
+.genui-edit-options .genui-city-list::-webkit-scrollbar { width: 6px; }
+.genui-edit-options .genui-city-list::-webkit-scrollbar-thumb { border-radius: 48px; background: var(--background-general-gray-fifth-unicolor); }
+.genui-edit-dialog .genui-city-trigger[aria-invalid="true"] { border-color: var(--error); }
+
+@keyframes genui-edit-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes genui-edit-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 420px) {
+  .genui-edit-surface { padding: 24px; }
+  .genui-edit-dialog[data-section="parcel"] .genui-edit-surface { min-height: min(532px, calc(100dvh - 32px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .genui-edit-dialog[open], .genui-edit-dialog[open]::backdrop { animation: none; }
+}
