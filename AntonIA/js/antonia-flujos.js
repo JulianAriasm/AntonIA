@@ -140,20 +140,30 @@
   function cardHTML(kind) {
     const d = S.d, q = S.quote;
     let h = '<div class="af-card">';
-    if (kind === 'result') h += `<div class="af-pair"><span class="af-strong">${esc(q.svc.name)}</span><span class="af-chip">${esc(q.svc.days)}</span></div>`;
+    h += kind === 'result'
+      ? `<div class="af-pair"><span class="af-strong">${esc(q.svc.name)}</span><span class="af-chip">${esc(q.svc.days)}</span></div>`
+      : '<div class="af-pair"><span class="af-strong">Cotización de envío</span><span class="af-chip">En preparación</span></div>';
     if (d.route) h += `<div class="af-pair"><div class="af-f"><span class="af-lbl">Origen</span><span class="af-val">${esc(d.route.o)}</span></div>${arrow}<div class="af-f af-r"><span class="af-lbl">Destino</span><span class="af-val">${esc(d.route.d)}</span></div></div>`;
-    if (d.item) {
-      h += `<div class="af-pair"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${esc(d.item.name)}<span class="af-w">${String(d.item.kg).replace('.', ',')} kg.</span></span></div>`;
-      if (d.value != null) h += `<div class="af-f af-r"><span class="af-lbl">Valor declarado</span><span class="af-val">${fmt(d.value)}</span></div>`;
-      h += '</div>';
-    }
-    if (d.value != null) h += `<div class="af-pair"><span class="af-strong">Pago en casa</span><span class="af-strong">${d.cod ? 'Activo' : 'Inactivo'}</span></div>`;
+    h += `<div class="af-pair"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val${d.item ? '' : ' af-pending'}">${d.item ? `${esc(d.item.name)}<span class="af-w">${String(d.item.kg).replace('.', ',')} kg.</span>` : 'Por definir'}</span></div><div class="af-f af-r"><span class="af-lbl">Valor declarado</span><span class="af-val${d.value != null ? '' : ' af-pending'}">${d.value != null ? fmt(d.value) : 'Por definir'}</span></div></div>`;
+    h += `<div class="af-pair"><span class="af-strong">Pago en casa</span><span class="af-strong${d.value != null ? '' : ' af-pending'}">${d.value != null ? (d.cod ? 'Activo' : 'Inactivo') : 'Por definir'}</span></div>`;
     if (kind === 'result') {
       const p = q.p;
       h += `<div class="af-fees"><div class="af-pair"><span>Flete${d.item.vol > d.item.kg ? ' · ' + String(Math.round(d.item.bill * 10) / 10).replace('.', ',') + ' kg vol.' : ''}</span><span>${fmt(p.flete)}</span></div><div class="af-pair"><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div class="af-pair"><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div>`;
       h += `<div class="af-total"><span>Costo aproximado</span><span>${fmt(p.total)}</span></div>`;
+    } else {
+      h += '<div class="af-fees"><div class="af-pair"><span>Flete</span><span class="af-pending">—</span></div><div class="af-pair"><span>Seguro</span><span class="af-pending">—</span></div></div><div class="af-total"><span>Costo aproximado</span><span class="af-pending">Por calcular</span></div>';
     }
     return h + '</div>';
+  }
+  function progressHTML(showControls = false) {
+    const d = S.d;
+    if (S.step === 2 && d.route) return `<div class="af-card af-progress"><div class="af-pair"><div class="af-f"><span class="af-lbl">Origen</span><span class="af-val">${esc(d.route.o)}</span></div>${arrow}<div class="af-f af-r"><span class="af-lbl">Destino</span><span class="af-val">${esc(d.route.d)}</span></div></div></div>`;
+    if (S.step === 3 && d.item && !showControls) return `<div class="af-card af-progress"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${esc(d.item.name)}<span class="af-w">${String(d.item.kg).replace('.', ',')} kg.</span></span></div></div>`;
+    if ((S.step === 4 && d.value != null) || showControls) {
+      const value = d.value ?? 0;
+      return `<div class="af-card af-progress af-quote-controls"><label class="af-f" for="af-declared-range"><span class="af-lbl">Valor declarado</span><output class="af-val" data-declared-output>${fmt(value)}</output></label><input id="af-declared-range" aria-label="Valor declarado" type="range" min="0" max="${Math.max(10000000, value * 2)}" step="1" value="${value}" data-quote-range><div class="af-range-labels"><span>$0</span><span>${fmt(Math.max(10000000, value * 2))}</span></div><label class="af-pair af-payment-row"><span class="af-lbl">Pago en casa</span><span class="af-toggle-row"><span data-cod-label>${d.cod ? 'Activo' : 'Inactivo'}</span><input type="checkbox" role="switch" aria-label="Pago en casa" data-quote-cod ${d.cod ? 'checked' : ''}></span></label>${showControls ? '<button type="button" class="af-frm-ok" data-quote-continue disabled>Continuar</button>' : ''}</div>`;
+    }
+    return '';
   }
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
   function servicesHTML() {
@@ -311,19 +321,9 @@
   const resumen = (id, V) => campos(id).map((f, i) => f[0] === 'ro' ? [f[1], f[2]] : ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? [f[1], V[i]] : null).filter(Boolean);
   const receiptHTML = id => `<div class="af-card af-rcp"><div class="af-pair"><span class="af-lbl">Número de guía</span><span class="af-val">${esc(S.tr.guia)}</span></div><div class="af-pair"><span class="af-lbl">Cambio</span><span class="af-val">${esc(CAMBIOS[id])}</span></div><div class="af-pair"><span class="af-lbl">Estado</span><span class="af-val">${COBRA[id] ? 'Pendiente de pago' : 'En revisión'}</span></div></div>`;
   const alertHTML = html => `<div class="af-alert"><img src="${A}info-circle-20.svg" width="20" height="20" alt=""><p>${html}</p></div>`;
-  // Mapa · Rastreo (Figma). En miniatura (panel en vivo) no lleva el botón de actualizar.
+  // Mapa interactivo de ejemplo: aún no hay coordenadas reales de la guía.
   function mapHTML(mini) {
-    const L = (x, y, w, hh, r, txt) => `<div style="left:${x}px;top:${y - 77}px;width:${w}px;height:${hh}px;display:flex;align-items:center;justify-content:center"><p class="af-st" style="transform:rotate(${r}deg)">${txt}</p></div>`;
-    return `<div class="af-map" role="img" aria-label="Mapa de la ruta del envío">
-      <img src="${A}mapa.svg" width="358" height="520" alt="" style="left:0;top:-77px">
-      ${L(102.59, 260.7, 21.23, 71.08, -95.99, 'AV. CARACAS')}${L(277, 226, 14, 36, -90, 'CRA. 7')}${L(12.23, 196.85, 35.28, 17.47, -5.99, 'CL. 72')}${L(138, 89, 90, 14, 0, 'QDA. LA VIEJA')}${L(149.27, 301.6, 29.53, 37.33, -60.24, 'DG. 40')}${L(310, 136, 14, 114, -90, 'CERROS ORIENTALES')}
-      <img src="${A}ruta-halo.svg" alt="" style="left:47.5px;top:63.2px;width:189.3px;height:125.03px">
-      <img src="${A}ruta.svg" alt="" style="left:47.9px;top:67.6px;width:184.9px;height:120.2px">
-      <img src="${A}origen-halo.svg" width="26" height="26" alt="" style="left:35.1px;top:63.1px">
-      <img src="${A}origen.svg" width="14" height="14" alt="" style="left:41.1px;top:69.1px">
-      <div class="af-rider"><img src="${A}send2.svg" width="16" height="16" alt=""></div>
-      ${mini ? '' : `<button type="button" class="af-reload" data-reload aria-label="Actualizar ubicación"><img src="${A}rotate-left.svg" width="16" height="16" alt=""></button>`}
-    </div>`;
+    return `<div class="af-map-wrap"><div class="af-map" data-map role="region" aria-label="Mapa interactivo de una ruta de ejemplo en Medellín"></div><div class="af-map-caption"><span>Ruta de ejemplo · Medellín</span><a href="https://www.openstreetmap.org/?mlat=6.253&mlon=-75.565#map=15/6.253/-75.565" target="_blank" rel="noopener noreferrer">Abrir mapa</a></div></div>`;
   }
   function trackHTML() {
     const t = S.tr;
@@ -331,6 +331,7 @@
     let h = `<div class="af-trk"><div><div class="af-sub">Guía ${esc(t.guia)}</div><div class="af-route">Medellín${arrow}Abejorral</div></div>`;
     h += `<div class="af-tags"><span class="af-chip">${t.addr ? 'Cambio de dirección solicitado' : esc(estado()[0])}</span><span class="af-chip">Mensajería expresa</span></div>`;
     h += `<div class="af-tabs" role="tablist">${tabs.map(([k, l, i]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}"><img src="${A}${i}.svg" width="16" height="16" alt="">${l}</button>`).join('')}</div>`;
+    h += '<div class="af-tab-panel">';
     if (t.tab === 'mapa') {
       h += mapHTML(false);
     } else if (t.tab === 'datos') {
@@ -340,12 +341,15 @@
       h += `<div class="af-evs"><div class="af-ev ok"><span class="af-ind"></span><div class="af-tx"><b>Admisión</b><span>Recibido en la oficina de origen.</span><small>6 ago&nbsp; 9:12 a.m.</small></div></div><div class="af-ev cur"><span class="af-ind"></span><div class="af-tx"><b>Bodega de origen</b><span>En bodega, listo para salir.</span><small>6 ago&nbsp; 2:40 p.m.</small></div></div><div class="af-ev"><span class="af-ind"></span><div class="af-tx"><b>En tránsito</b><span>Próximo movimiento.</span><small>Próximo</small></div></div></div>`;
     }
     if (t.tab !== 'historial') h += '<div class="af-desc">Entrega en dirección ・ Sin cobro</div>';
-    return h + '<button type="button" class="af-cta" data-modify>Modificar envío</button></div>';
+    return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></div>';
   }
   function itemHTML(v) {
     switch (v.t) {
       case 'agent': return `<div class="af-agent"><div class="af-txt">${v.html}</div><time>${hhmm()}</time></div>`;
-      case 'card': return cardHTML('summary');
+      case 'card': return progressHTML();
+      case 'quote-controls': return progressHTML(true);
+      case 'role-chips': return '<div class="af-chips" role="group" aria-label="Selecciona tu rol"><button type="button" class="af-pick" data-role="remitente">Remitente</button><button type="button" class="af-pick" data-role="destinatario">Destinatario</button></div>';
+      case 'otp': return `<form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('')}</div><p class="af-otp-error" role="alert" hidden></p></form>`;
       case 'result': return `<div class="af-stack">${cardHTML('result')}<div class="af-note"><img src="${A}info-circle.svg" width="16" height="16" alt=""><span>Esto es una simulación. No te cobramos ni programamos una recogida.</span></div></div>`;
       case 'services': return servicesHTML();
       case 'opts': return optsHTML(v.rest);
@@ -390,6 +394,7 @@
     block.className = 'af-turn';
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     conv.append(block); reveal();
+    block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     syncVivo(block);
     S.busy = false;
@@ -433,7 +438,7 @@
   const ask = {
     route: 'Para cotizar tu envío cuéntame desde dónde sale tu artículo y hacia dónde va.',
     item: '¡Perfecto! Ahora dime, ¿Qué producto quieres enviar?, ¿Cuánto pesa y mide el envío?',
-    value: '<ol><li>Escribe el valor declarado. Si escribes el valor real de tu paquete, la cotización será más precisa.</li><li>¿Deseas incluir pago en casa?</li></ol>',
+    value: 'Selecciona el valor declarado y activa pago en casa si lo necesitas. También puedes escribirlos en el chat.',
     svc: '¿Con qué servicio quieres enviarla?'
   };
   async function handle(text) {
@@ -470,6 +475,10 @@
     const withCard = S.d.route ? [{t: 'card'}] : [];
     switch (S.step) {
       case 0:
+        {
+          const route = parseRoute(text.replace(/^.*?\b(?:de|desde)\s+/i, '')) || parseRoute(text);
+          if (route) { S.d.route = route; S.step = 2; return agent(ask.item, [{t: 'card'}]); }
+        }
         if (!/cotiz|env[ií]|mand|precio|cu[aá]nto cuesta/i.test(text)) return agent('Puedo ayudarte a <b>cotizar un envío</b> o a <b>rastrear una guía</b>. ¿Qué necesitas?');
         S.step = 1; return agent(ask.route);
       case 1: {
@@ -480,7 +489,7 @@
       case 2: {
         const it = parseItem(text);
         if (!it) return agent('Me falta el peso. ¿Cuántos kilos pesa tu envío? Por ejemplo: <b>5 kg, 40 x 30 x 20 cm</b>.', withCard);
-        S.d.item = it; S.step = 3; return agent(ask.value, [{t: 'card'}]);
+        S.d.item = it; S.step = 3; return agent(ask.value, [{t: 'card'}], [{t: 'quote-controls'}]);
       }
       case 3: {
         const v = parseValue(text);
@@ -510,7 +519,7 @@
     if (!/1/.test(estado()[1])) return agent(`Tu envío está «${esc(estado()[0])}» y en este estado no es posible hacer cambios. Si necesitas ayuda, llámanos al 601 123456.`);
     if (S.tr.auth === 'ok') return showOpts();
     S.tr.auth = 'role';
-    agent('Para modificar tu envío debemos verificar tu identidad. Cuéntanos, ¿Eres Remitente o destinatario?', [], [{t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+    agent('Para modificar tu envío debemos verificar tu identidad. Cuéntanos, ¿eres remitente o destinatario?', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
   }
   function showOpts() {
     S.tr.picking = true;
@@ -534,21 +543,35 @@
   }
   async function otpStep(text) {
     const t = S.tr;
-    spin(); await wait(1200);
     if (t.auth === 'role') {
-      if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+      spin(); await wait(1200);
+      if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+      conv.querySelectorAll('[data-role]').forEach(button => { button.disabled = true; });
       t.role = /remit/i.test(text) ? 'remitente' : 'destinatario'; t.auth = 'otp'; t.tries = 3;
-      return agent('Confirma el código de 6 digitos que enviamos al Whatsapp 31*****946', [], [{t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
+      return agent('Confirma el código de 6 dígitos que enviamos al WhatsApp 31*****946', [], [{t: 'otp'}, {t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
     }
     const code = (text.match(/\d[\d\s]{4,}\d/) || [''])[0].replace(/\s/g, '');
     if (code === '123456') {
+      conv.querySelectorAll('[data-otp-form]').forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
       t.auth = 'ok';
       if (t.want) { const id = t.want; t.want = null; return applyOpt(id); }
       return showOpts();
     }
     t.tries--;
-    if (t.tries <= 0) { t.auth = 'none'; return agent('Superaste el número de intentos. Por seguridad, vuelve a intentarlo más tarde o llámanos al 601 123456.'); }
-    agent(`${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`, [], [{t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
+    const otp = [...conv.querySelectorAll('[data-otp-form]')].at(-1);
+    if (!otp) { S.busy = false; return; }
+    const digits = [...otp.querySelectorAll('[data-otp-digit]')], error = otp.querySelector('.af-otp-error');
+    S.busy = true;
+    otp.classList.add('is-error');
+    digits.forEach(input => { input.disabled = true; input.setAttribute('aria-invalid', 'true'); });
+    error.hidden = false;
+    error.textContent = t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`;
+    if (t.tries <= 0) { t.auth = 'none'; S.busy = false; return; }
+    await wait(1500);
+    if (S.tr !== t || t.auth !== 'otp') { S.busy = false; return; }
+    digits.forEach(input => { input.value = ''; input.disabled = false; input.removeAttribute('aria-invalid'); });
+    otp.classList.remove('is-error'); error.hidden = true;
+    S.busy = false; digits[0].focus({preventScroll: true});
   }
   async function doneChange() {
     const t = S.tr, id = t.form, V = t.vals, F = FORMS[id];
@@ -583,15 +606,15 @@
   document.body.append(vivoEl, pinEl, vsheet);
   const VIVO = {tipo: null, card: null, obs: null, seen: false};
   function vivoCardHTML() {
-    if (VIVO.tipo === 'cotizacion' && S.quote) {
-      const {svc, p} = S.quote, d = S.d;
-      return `<div class="af-card af-vcard"><p class="af-sub">Tarifas de envío</p><p class="af-v-l">${esc(d.route.o)} → ${esc(d.route.d)}</p><p class="af-v-price">${fmt(p.total)}</p><p class="af-v-l">${esc(svc.name)} · ${esc(svc.days)}</p><p class="af-sub">Costo aproximado · simulación</p></div>`;
+    if (VIVO.tipo === 'cotizacion' && S.d.route) {
+      return cardHTML(S.quote ? 'result' : 'summary').replace('class="af-card"', 'class="af-card af-vcard"');
     }
     const t = S.tr; if (!t || !t.guia) return '';
     const est = t.addr ? 'Cambio de dirección solicitado' : estado()[0];
     return `<div class="af-card af-vcard"><div class="af-pair"><span class="af-sub">Rastreo de envíos</span><span class="af-v-route">Medellín${arrow}Abejorral</span></div><p class="af-sub">Guía ${esc(t.guia)}</p><p class="af-v-est">${esc(est)}</p><p class="af-v-l">Mensajería expresa · Entrega en dirección ・ Sin cobro</p>${t.addr ? `<p class="af-v-l">Destino: <b>${esc(t.addr)}</b></p>` : ''}<div class="af-vmap">${mapHTML(true)}</div></div>`;
   }
   function pinText() {
+    if (VIVO.tipo === 'cotizacion' && S.d.route && !S.quote) return `Cotización <span class="af-pin-k">· ${esc(S.d.route.o)} → ${esc(S.d.route.d)} · En preparación</span>`;
     if (VIVO.tipo === 'cotizacion' && S.quote) return `Cotización <span class="af-pin-k">· ${esc(S.d.route.o)} → ${esc(S.d.route.d)} · </span>${fmt(S.quote.p.total)}`;
     const t = S.tr; if (!t || !t.guia) return '';
     return `${esc(t.guia)} <span class="af-pin-k">· ${esc(t.addr ? 'Cambio de dirección solicitado' : estado()[0])}</span>`;
@@ -607,7 +630,7 @@
     VIVO.obs?.disconnect();
     VIVO.obs = new IntersectionObserver(([en]) => {
       if (en.isIntersecting) VIVO.seen = true;
-      pinEl.classList.toggle('visible', VIVO.seen && !en.isIntersecting);
+      pinEl.classList.toggle('visible', VIVO.tipo === 'cotizacion' || (VIVO.seen && !en.isIntersecting));
       placePin();
     }, {threshold: .2});
     VIVO.obs.observe(card);
@@ -616,6 +639,8 @@
     VIVO.tipo = tipo; VIVO.seen = false;
     document.body.classList.add('af-vivo-on');
     paintVivo(); watchCard(card);
+    pinEl.classList.toggle('visible', tipo === 'cotizacion');
+    placePin();
   }
   function sinVivo() {
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
@@ -652,9 +677,8 @@
   // Cada respuesta revisa si trae una tarjeta clave; si no, refresca el resumen actual (p. ej. tras un cambio de dirección).
   function syncVivo(block) {
     const trk = block.querySelector('.af-trk');
-    const res = block.querySelector('.af-stack');
     if (trk) return setVivo('rastreo', trk);
-    if (res && S.quote) return setVivo('cotizacion', res);
+    if (S.d.route && !S.tr?.guia) return setVivo('cotizacion', block);
     if (VIVO.tipo) paintVivo();
   }
 
@@ -693,6 +717,14 @@
   });
   form.addEventListener('genui:voice-submit', () => { S.voicePending = true; });
   conv.addEventListener('click', e => {
+    const role = e.target.closest('[data-role]');
+    if (role && !role.disabled && S.tr?.auth === 'role' && !S.busy) {
+      userBubble(role.dataset.role === 'remitente' ? 'Remitente' : 'Destinatario');
+      otpStep(role.dataset.role);
+      return;
+    }
+    const next = e.target.closest('[data-quote-continue]');
+    if (next && !next.disabled && S.step === 3) { next.remove(); S.step = 4; return agent(ask.svc, [], [{t: 'services'}]); }
     const svc = e.target.closest('[data-svc]'); if (svc && !svc.disabled) return choose(+svc.dataset.svc);
     const opt = e.target.closest('[data-opt]'); if (opt && !opt.disabled && S.tr && S.tr.picking) return chooseOpt(opt.dataset.opt);
     const tab = e.target.closest('[data-tab]');
@@ -718,6 +750,42 @@
     if (e.target.closest('[data-modify]')) modify();
   });
   const onField = e => {
+    if (e.target.matches('[data-otp-digit]')) {
+      const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
+      const index = digits.indexOf(e.target), value = e.target.value.replace(/\D/g, '');
+      if (value.length > 1) {
+        const start = value.length >= digits.length ? 0 : index;
+        [...value].slice(0, digits.length - start).forEach((digit, i) => { digits[start + i].value = digit; });
+        digits[Math.min(start + value.length, digits.length - 1)].focus();
+      } else {
+        e.target.value = value;
+        if (value && index < digits.length - 1) digits[index + 1].focus();
+      }
+      verifyCompletedOtp(form);
+      return;
+    }
+    if (e.target.matches('[data-quote-range], [data-quote-cod]')) {
+      const controls = e.target.closest('.af-quote-controls');
+      if (controls !== conv.querySelector('.af-quote-controls:last-of-type') && controls !== [...conv.querySelectorAll('.af-quote-controls')].at(-1)) return;
+      if (e.target.matches('[data-quote-range]')) S.d.value = Number(e.target.value);
+      const next = controls.querySelector('[data-quote-continue]');
+      if (next) next.disabled = !(S.d.value > 0);
+      const range = controls.querySelector('[data-quote-range]');
+      range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
+      S.d.cod = controls.querySelector('[data-quote-cod]').checked;
+      controls.querySelector('[data-declared-output]').textContent = fmt(S.d.value ?? 0);
+      controls.querySelector('[data-cod-label]').textContent = S.d.cod ? 'Activo' : 'Inactivo';
+      if (S.quote) S.quote.p = price(S.quote.svc, S.d);
+      conv.querySelectorAll('.af-svc [data-svc]').forEach(button => {
+        const amount = button.closest('.af-svc').querySelector('.af-p');
+        if (amount) amount.textContent = fmt(price(SERVICES[Number(button.dataset.svc)], S.d).total);
+      });
+      if (S.quote) conv.querySelectorAll('.af-stack .af-card').forEach(card => {
+        const wrapper = document.createElement('div'); wrapper.innerHTML = cardHTML('result'); card.replaceWith(wrapper.firstElementChild);
+      });
+      paintVivo();
+      return;
+    }
     const el = e.target, frm = el.closest('.af-frm');
     if (!frm || !S.tr || !S.tr.form || frm.dataset.form !== S.tr.form || el.dataset.i == null) return;
     S.tr.vals[el.dataset.i] = el.type === 'checkbox' ? el.checked : el.value;
@@ -725,7 +793,34 @@
   };
   conv.addEventListener('input', onField);
   conv.addEventListener('change', onField);
+  conv.addEventListener('keydown', e => {
+    if (!e.target.matches('[data-otp-digit]') || e.key !== 'Backspace' || e.target.value) return;
+    const digits = [...e.target.closest('[data-otp-form]').querySelectorAll('[data-otp-digit]')];
+    const previous = digits[digits.indexOf(e.target) - 1];
+    if (previous) { previous.focus(); previous.value = ''; e.preventDefault(); }
+  });
+  conv.addEventListener('paste', e => {
+    if (!e.target.matches('[data-otp-digit]')) return;
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
+    if (!pasted) return;
+    e.preventDefault();
+    const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
+    const start = pasted.length >= digits.length ? 0 : digits.indexOf(e.target);
+    [...pasted].slice(0, digits.length - start).forEach((value, i) => { digits[start + i].value = value; });
+    digits[Math.min(start + pasted.length, digits.length - 1)].focus();
+    verifyCompletedOtp(form);
+  });
+  function verifyCompletedOtp(form) {
+    const inputs = [...form.querySelectorAll('[data-otp-digit]')];
+    const code = inputs.map(input => input.value).join('');
+    if (inputs.every(input => !input.disabled && /^\d$/.test(input.value)) && S.tr?.auth === 'otp' && !S.busy) otpStep(code);
+  }
   conv.addEventListener('submit', e => {
+    if (e.target.matches('[data-otp-form]')) {
+      e.preventDefault();
+      verifyCompletedOtp(e.target);
+      return;
+    }
     if (!e.target.closest('.af-frm')) return;
     e.preventDefault(); e.stopPropagation();
     if (S.tr && S.tr.form && formOk()) openConfirm();
