@@ -126,6 +126,8 @@
 .af-map .leaflet-control-attribution a { color: #eee; }
 .af-map .af-map-dark-tiles { filter: grayscale(1) invert(.9) hue-rotate(180deg) brightness(.82) contrast(1.1); }
 .af-map-icon { background: transparent; border: 0; }
+.af-map .maplibregl-ctrl-attrib { background: rgba(20,20,20,.8); color: #eee; }
+.af-map .maplibregl-ctrl-attrib a { color: #eee; }
 .af-map-pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #7e4fff; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(126,79,255,.3), 0 2px 8px #0009; }
 .af-map-pin span { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
 .af-map-pin.origin { width: 20px; height: 20px; margin: 4px; background: #fff; border-color: #7e4fff; }
