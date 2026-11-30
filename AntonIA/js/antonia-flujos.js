@@ -104,7 +104,18 @@
 
   /* ======== Parsers del cotizador ======== */
   function parseRoute(t) {
-    const m = t.replace(/[.¿?¡!]/g, '').match(/(?:^|\b)(?:de(?:sde)?\s+)?([\p{L} ]+?)\s+(?:a|hasta|hacia|para|-|→)\s+([\p{L} ]+)$/iu);
+    const normalized = norm(t);
+    const hits = [];
+    for (const city of cityNames.slice().sort((a, b) => b.length - a.length)) {
+      const name = norm(city), pattern = new RegExp(`(?:^|[^a-z])(${name})(?=$|[^a-z])`, 'g');
+      for (const match of normalized.matchAll(pattern)) {
+        const start = match.index + match[0].length - match[1].length, end = start + name.length;
+        if (!hits.some(hit => start < hit.end && end > hit.start)) hits.push({city, start, end});
+      }
+    }
+    hits.sort((a, b) => a.start - b.start);
+    if (hits.length >= 2) return {o: hits[0].city, d: hits[1].city};
+    const m = t.replace(/[.¿?¡!]/g, '').match(/(?:^|\b)(?:de(?:sde)?\s+)?([\p{L} ]+?)\s*(?:\s+(?:a|hasta|hacia|para)\s+|\s*[-→]\s*)([\p{L} ]+)$/iu);
     if (!m) return null;
     const clean = s => cap(s.replace(/^(el|la|los|las)\s+/i, '').replace(/\b(envío|enviar|quiero|un|desde)\b/gi, '').replace(/\s+/g, ' ').trim().replace(/^(de|desde)\s+/i, ''));
     const o = clean(m[1]), d = clean(m[2]);
@@ -137,33 +148,67 @@
 
   /* ======== Piezas de la conversación (HTML) ======== */
   const arrow = `<img class="af-arrow" src="${A}arrow-right.svg" width="20" height="20" alt="hacia">`;
-  function cardHTML(kind) {
+  const quoteArrow = `<img class="af-arrow" src="assets/option-card/quote-arrow.svg" width="20" height="20" alt="hacia">`;
+  function cardHTML(kind, interactive = false) {
     const d = S.d, q = S.quote;
-    let h = '<div class="af-card">';
-    if (kind === 'result') h += `<div class="af-pair"><span class="af-strong">${esc(q.svc.name)}</span><span class="af-chip">${esc(q.svc.days)}</span></div>`;
-    if (d.route) h += `<div class="af-pair"><div class="af-f"><span class="af-lbl">Origen</span><span class="af-val">${esc(d.route.o)}</span></div>${arrow}<div class="af-f af-r"><span class="af-lbl">Destino</span><span class="af-val">${esc(d.route.d)}</span></div></div>`;
-    if (d.item) {
-      h += `<div class="af-pair"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${esc(d.item.name)}<span class="af-w">${String(d.item.kg).replace('.', ',')} kg.</span></span></div>`;
-      if (d.value != null) h += `<div class="af-f af-r"><span class="af-lbl">Valor declarado</span><span class="af-val">${fmt(d.value)}</span></div>`;
-      h += '</div>';
-    }
-    if (d.value != null) h += `<div class="af-pair"><span class="af-strong">Pago en casa</span><span class="af-strong">${d.cod ? 'Activo' : 'Inactivo'}</span></div>`;
+    let h = '<div class="af-card af-quote-card">';
+    h += kind === 'result'
+      ? `<div class="af-pair"><span class="af-strong">${esc(q.svc.name)}</span><span class="af-chip">${esc(q.svc.days)}</span></div>`
+      : '<div class="af-pair"><span class="af-strong">Cotización de envío</span><span class="af-chip">En preparación</span></div>';
+    if (d.route) h += `<div class="af-pair"><div class="af-f"><span class="af-lbl">Origen</span><span class="af-val">${esc(d.route.o)}</span></div>${quoteArrow}<div class="af-f af-r"><span class="af-lbl">Destino</span><span class="af-val">${esc(d.route.d)}</span></div></div>`;
+    h += `<div class="af-pair"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val${d.item ? '' : ' af-pending'}">${d.item ? `${esc(d.item.name)}<span class="af-w">${d.item.weightLabel ? esc(d.item.weightLabel) : `${String(d.item.kg).replace('.', ',')} kg.`}</span>` : 'Por definir'}</span></div><div class="af-f af-r"><span class="af-lbl">Valor declarado</span><span class="af-val${d.value != null ? '' : ' af-pending'}">${d.value != null ? fmt(d.value) : 'Por definir'}</span></div></div>`;
+    h += `<div class="af-pair"><span class="af-strong">Pago en casa</span>${interactive ? `<label class="af-toggle-row"><span>${d.cod ? 'Activo' : 'Inactivo'}</span><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label>` : `<span class="af-strong${d.cod ? ' af-quote-active' : ''}">${d.cod ? 'Activo' : 'Inactivo'}</span>`}</div>`;
     if (kind === 'result') {
       const p = q.p;
       h += `<div class="af-fees"><div class="af-pair"><span>Flete${d.item.vol > d.item.kg ? ' · ' + String(Math.round(d.item.bill * 10) / 10).replace('.', ',') + ' kg vol.' : ''}</span><span>${fmt(p.flete)}</span></div><div class="af-pair"><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div class="af-pair"><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div>`;
       h += `<div class="af-total"><span>Costo aproximado</span><span>${fmt(p.total)}</span></div>`;
+    } else {
+      h += '<div class="af-fees"><div class="af-pair"><span>Flete</span><span class="af-pending">—</span></div><div class="af-pair"><span>Seguro</span><span class="af-pending">—</span></div></div><div class="af-total"><span>Costo aproximado</span><span class="af-pending">Por calcular</span></div>';
     }
     return h + '</div>';
   }
+  function routeCard(route) {
+    const city = (key, label) => {
+      const value = route?.[key];
+      const content = `<span class="af-lbl">${label}</span><span class="af-val${value ? '' : ' af-placeholder'}">${value ? esc(value) : 'Elige la ciudad'}</span>`;
+      return route ? `<div class="af-f${key === 'd' ? ' af-r' : ''}">${content}</div>` : `<button type="button" class="af-f af-route-choice${key === 'd' ? ' af-r' : ''}" data-route-city="${key}" aria-label="Seleccionar ${label.toLowerCase()}" aria-haspopup="listbox" aria-expanded="false">${content}</button>`;
+    };
+    return `<div class="af-card af-progress af-quote-card"><div class="af-pair">${city('o', 'Origen')}${quoteArrow}${city('d', 'Destino')}</div></div>`;
+  }
+  function progressHTML(showControls = false) {
+    const d = S.d;
+    if (S.step === 2 && d.route) return routeCard(d.route);
+    if (S.step === 3 && d.item && !showControls) return `<div class="af-card af-progress af-quote-card"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${esc(d.item.name)}<span class="af-w">${d.item.weightLabel ? esc(d.item.weightLabel) : `${String(d.item.kg).replace('.', ',')} kg.`}</span></span></div></div>`;
+    if ((S.step === 4 && d.value != null) || showControls) {
+      const value = d.value ?? 45000;
+      return `<div class="af-card af-progress af-quote-card af-quote-controls"><label class="af-f" for="af-declared-range"><span class="af-lbl">Valor declarado</span><output class="af-val" data-declared-output>${fmt(value)}</output></label><input id="af-declared-range" aria-label="Valor declarado" type="range" min="45000" max="2000000" step="1" value="${value}" data-quote-range><div class="af-range-labels"><span>${fmt(45000)}</span><span>${fmt(2000000)}</span></div>${showControls ? '<button type="button" class="af-frm-ok" data-quote-continue>Continuar</button>' : ''}</div>`;
+    }
+    return '';
+  }
+  const PARCEL_SIZES = [
+    {id: 'documento', label: 'Documento', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/rate-document.svg'},
+    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/rate-box.svg'},
+    {id: 'mediano', label: 'Mediano', weight: '3–10 kg', min: 3, max: 10, dims: [50, 38, 42], icon: 'assets/rate-box.svg'},
+    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/rate-box.svg'}
+  ];
+  function parcelHTML() {
+    const cards = PARCEL_SIZES.map(size => `<button type="button" class="af-svc af-choice af-parcel-option" data-parcel-size="${size.id}" aria-pressed="false"><span class="af-choice-badge">${esc(size.weight)}</span><span class="af-choice-copy"><span class="af-t">${esc(size.label)}</span><span class="af-s">${size.dims ? `${size.dims.join(' × ')} cm` : 'Documentos'}</span></span></button>`).join('');
+    return `<div class="af-parcel-grid" data-parcel-options aria-label="Tamaño del envío">${cards}</div>`;
+  }
+  function finishParcel(item) {
+    S.d.item = item; S.step = 3;
+    conv.querySelectorAll('[data-parcel-options] button').forEach(button => { button.disabled = true; });
+    agent(ask.value, [{t: 'card'}], [{t: 'quote-controls'}]);
+  }
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
   function servicesHTML() {
-    const cards = SERVICES.map((s, i) => `<div class="af-svc"><div class="af-t">${esc(s.name)}</div><span class="af-chip">${esc(s.days)}</span><div class="af-p">${fmt(price(s, S.d).total)}</div><button type="button" class="af-sel" data-svc="${i}">Seleccionar</button></div>`).join('');
-    return `<div class="af-carw"><div class="af-car">${cards}</div>${pager(SERVICES.length)}</div>`;
+    const cards = SERVICES.map((s, i) => `<button type="button" class="af-svc af-choice" data-svc="${i}"><span class="af-choice-badge">${esc(s.days)}</span><span class="af-choice-copy"><span class="af-t">${esc(s.name)}</span><span class="af-p">${fmt(price(s, S.d).total)}</span></span></button>`).join('');
+    return `<div class="af-carw"><div class="af-car af-choices">${cards}</div>${pager(SERVICES.length)}</div>`;
   }
   function optsHTML(rest) {
     const ids = cambiosRol().filter(id => !rest || !agotado(id));
-    const cards = ids.map(id => `<div class="af-svc af-opt"><div class="af-t">${esc(CAMBIOS[id])}</div><div class="af-s">${esc(DESC[id])}</div>${COBRA[id] ? '<span class="af-chip af-cost">Con costo</span>' : ''}<button type="button" class="af-sel" data-opt="${id}"${agotado(id) ? ' disabled' : ''}>${agotado(id) ? 'Solicitado' : 'Seleccionar'}</button></div>`).join('');
-    return `<div class="af-carw"><div class="af-car af-opts">${cards}</div>${pager(ids.length)}</div>`;
+    const cards = ids.map(id => `<button type="button" class="af-svc af-opt af-choice" data-opt="${id}"${agotado(id) ? ' disabled' : ''}>${COBRA[id] ? '<span class="af-choice-badge">Con costo</span>' : ''}<span class="af-choice-copy"><span class="af-t">${esc(CAMBIOS[id])}</span><span class="af-s">${esc(DESC[id])}</span></span></button>`).join('');
+    return `<div class="af-carw"><div class="af-car af-choices">${cards}</div>${pager(ids.length)}</div>`;
   }
   const campos = id => {
     const f = FORMS[id].f.slice();
@@ -311,42 +356,56 @@
   const resumen = (id, V) => campos(id).map((f, i) => f[0] === 'ro' ? [f[1], f[2]] : ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? [f[1], V[i]] : null).filter(Boolean);
   const receiptHTML = id => `<div class="af-card af-rcp"><div class="af-pair"><span class="af-lbl">Número de guía</span><span class="af-val">${esc(S.tr.guia)}</span></div><div class="af-pair"><span class="af-lbl">Cambio</span><span class="af-val">${esc(CAMBIOS[id])}</span></div><div class="af-pair"><span class="af-lbl">Estado</span><span class="af-val">${COBRA[id] ? 'Pendiente de pago' : 'En revisión'}</span></div></div>`;
   const alertHTML = html => `<div class="af-alert"><img src="${A}info-circle-20.svg" width="20" height="20" alt=""><p>${html}</p></div>`;
-  // Mapa · Rastreo (Figma). En miniatura (panel en vivo) no lleva el botón de actualizar.
+  // Mapa interactivo de ejemplo: aún no hay coordenadas reales de la guía.
   function mapHTML(mini) {
-    const L = (x, y, w, hh, r, txt) => `<div style="left:${x}px;top:${y - 77}px;width:${w}px;height:${hh}px;display:flex;align-items:center;justify-content:center"><p class="af-st" style="transform:rotate(${r}deg)">${txt}</p></div>`;
-    return `<div class="af-map" role="img" aria-label="Mapa de la ruta del envío">
-      <img src="${A}mapa.svg" width="358" height="520" alt="" style="left:0;top:-77px">
-      ${L(102.59, 260.7, 21.23, 71.08, -95.99, 'AV. CARACAS')}${L(277, 226, 14, 36, -90, 'CRA. 7')}${L(12.23, 196.85, 35.28, 17.47, -5.99, 'CL. 72')}${L(138, 89, 90, 14, 0, 'QDA. LA VIEJA')}${L(149.27, 301.6, 29.53, 37.33, -60.24, 'DG. 40')}${L(310, 136, 14, 114, -90, 'CERROS ORIENTALES')}
-      <img src="${A}ruta-halo.svg" alt="" style="left:47.5px;top:63.2px;width:189.3px;height:125.03px">
-      <img src="${A}ruta.svg" alt="" style="left:47.9px;top:67.6px;width:184.9px;height:120.2px">
-      <img src="${A}origen-halo.svg" width="26" height="26" alt="" style="left:35.1px;top:63.1px">
-      <img src="${A}origen.svg" width="14" height="14" alt="" style="left:41.1px;top:69.1px">
-      <div class="af-rider"><img src="${A}send2.svg" width="16" height="16" alt=""></div>
-      ${mini ? '' : `<button type="button" class="af-reload" data-reload aria-label="Actualizar ubicación"><img src="${A}rotate-left.svg" width="16" height="16" alt=""></button>`}
-    </div>`;
+    return `<div class="af-map-wrap"><div class="af-map" data-map role="region" aria-label="Mapa interactivo de una ruta de ejemplo en Medellín"></div></div>`;
+  }
+  const TRACK_STEPS = [
+    {title: 'Admisión', description: 'Recibido en la oficina de origen.', date: '6 ago · 9:12 a.m.'},
+    {title: 'Bodega de origen', description: 'En bodega, listo para salir.', date: '6 ago · 2:40 p.m.'},
+    {title: 'En tránsito', description: 'El envío viaja hacia su destino.'},
+    {title: 'Bodega de destino', description: 'El envío llega a la bodega de destino.'},
+    {title: 'En reparto', description: 'El envío sale para su entrega.'},
+    {title: 'Entregado', description: 'El envío ha sido entregado.'}
+  ];
+  function trackStepIndex() {
+    return S.est <= 1 ? 0 : S.est === 2 ? 1 : S.est === 3 ? 2 : S.est === 4 ? 3 : S.est === 13 ? 5 : 4;
   }
   function trackHTML() {
     const t = S.tr;
     const tabs = [['mapa', 'Mapa', 'tab-box'], ['datos', 'Datos', 'tab-doc'], ['historial', 'Historial', 'tab-clock']];
-    let h = `<div class="af-trk"><div><div class="af-sub">Guía ${esc(t.guia)}</div><div class="af-route">Medellín${arrow}Abejorral</div></div>`;
-    h += `<div class="af-tags"><span class="af-chip">${t.addr ? 'Cambio de dirección solicitado' : esc(estado()[0])}</span><span class="af-chip">Mensajería expresa</span></div>`;
+    let h = `<div class="af-trk"><div class="af-track-guide"><div class="af-sub">Guía ${esc(t.guia)}</div></div>`;
+    h += `<div class="af-track-meta"><div class="af-tags"><span class="af-chip">Mensajería expresa</span></div><div class="af-desc">Entrega en dirección ・ Sin cobro</div></div>`;
     h += `<div class="af-tabs" role="tablist">${tabs.map(([k, l, i]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}"><img src="${A}${i}.svg" width="16" height="16" alt="">${l}</button>`).join('')}</div>`;
+    h += '<div class="af-tab-panel">';
     if (t.tab === 'mapa') {
       h += mapHTML(false);
     } else if (t.tab === 'datos') {
-      h += `<div class="af-status"><div class="af-ttl"><span>Estado actual</span><b>${t.addr ? 'Cambio de dirección solicitado' : esc(estado()[0])}</b></div><div class="af-bar" aria-label="Paso 2 de 6"><i class="ok"></i><i class="cur"></i><i></i><i></i><i></i><i></i></div><div class="af-next">Próximo estado: <b>En tránsito</b></div></div>
+      const activeStep = trackStepIndex();
+      const timeline = TRACK_STEPS.map(({title: name}, index) => `<div class="af-track-step ${index < activeStep ? 'is-complete' : index === activeStep ? 'is-current' : ''}"><div class="af-track-rail"><span></span></div><div class="af-track-step-text"><strong>${esc(name)}</strong><small>${index === activeStep ? esc(t.addr ? 'Cambio de dirección solicitado' : estado()[0]) : index > activeStep ? 'Próximo' : 'Completado'}</small></div></div>`).join('');
+      h += `<div class="af-track-timeline" aria-label="Progreso del envío">${timeline}</div>
       <div class="af-lista"><div class="af-it"><span class="af-av"><img src="${A}buildings.svg" width="17" height="17" alt=""></span><div><div class="af-k">Origen</div><div class="af-v">Medellín · Centro Logístico Principal</div></div></div><div class="af-it"><span class="af-av"><img src="${A}location.svg" width="17" height="17" alt=""></span><div><div class="af-k">Destino</div><div class="af-v">${t.addr ? esc(t.addr) : 'Abejorral · Andrea López'}</div></div></div></div>`;
     } else {
-      h += `<div class="af-evs"><div class="af-ev ok"><span class="af-ind"></span><div class="af-tx"><b>Admisión</b><span>Recibido en la oficina de origen.</span><small>6 ago&nbsp; 9:12 a.m.</small></div></div><div class="af-ev cur"><span class="af-ind"></span><div class="af-tx"><b>Bodega de origen</b><span>En bodega, listo para salir.</span><small>6 ago&nbsp; 2:40 p.m.</small></div></div><div class="af-ev"><span class="af-ind"></span><div class="af-tx"><b>En tránsito</b><span>Próximo movimiento.</span><small>Próximo</small></div></div></div>`;
+      const activeStep = trackStepIndex();
+      const events = TRACK_STEPS.map((step, index) => {
+        const state = index < activeStep ? 'ok' : index === activeStep ? 'cur' : '';
+        const when = index > activeStep ? 'Próximo' : (step.date || '');
+        return `<div class="af-ev ${state}"><span class="af-ind"></span><div class="af-tx"><b>${esc(step.title)}</b><span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}</div></div>`;
+      }).join('');
+      h += `<div class="af-evs" aria-label="Historial del envío">${events}</div>`;
     }
-    if (t.tab !== 'historial') h += '<div class="af-desc">Entrega en dirección ・ Sin cobro</div>';
-    return h + '<button type="button" class="af-cta" data-modify>Modificar envío</button></div>';
+    return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></div>';
   }
   function itemHTML(v) {
     switch (v.t) {
       case 'agent': return `<div class="af-agent"><div class="af-txt">${v.html}</div><time>${hhmm()}</time></div>`;
-      case 'card': return cardHTML('summary');
-      case 'result': return `<div class="af-stack">${cardHTML('result')}<div class="af-note"><img src="${A}info-circle.svg" width="16" height="16" alt=""><span>Esto es una simulación. No te cobramos ni programamos una recogida.</span></div></div>`;
+      case 'card': return progressHTML();
+      case 'route-empty': return routeCard(null);
+      case 'quote-controls': return progressHTML(true);
+      case 'parcel': return parcelHTML();
+      case 'role-chips': return '<div class="af-chips" role="group" aria-label="Selecciona tu rol"><button type="button" class="af-pick" data-role="remitente">Remitente</button><button type="button" class="af-pick" data-role="destinatario">Destinatario</button></div>';
+      case 'otp': return `<form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('')}</div><p class="af-otp-error" role="alert" hidden></p></form>`;
+      case 'result': return `<div class="af-stack">${cardHTML('result', true)}<div class="af-note"><img src="${A}info-circle.svg" width="16" height="16" alt=""><span>Esto es una simulación. No te cobramos ni programamos una recogida.</span></div></div>`;
       case 'services': return servicesHTML();
       case 'opts': return optsHTML(v.rest);
       case 'form': return formHTML();
@@ -356,6 +415,97 @@
       default: return '';
     }
   }
+
+  // Selector de ciudades CAOS: lista sobre el compositor y hoja de búsqueda en móvil.
+  const cityRegions = {'Bogotá':'Cundinamarca', 'Barranquilla':'Atlántico', 'Bucaramanga':'Santander', 'Cali':'Valle del Cauca', 'Cartagena':'Bolívar', 'Medellín':'Antioquia', 'Cúcuta':'Norte de Santander', 'Pereira':'Risaralda', 'Santa Marta':'Magdalena', 'Manizales':'Caldas', 'Barrancabermeja':'Santander', 'Neiva':'Huila', 'Villavicencio':'Meta', 'Ibagué':'Tolima', 'Pasto':'Nariño', 'Abejorral':'Antioquia', 'Aracataca':'Magdalena', 'Tunja':'Boyacá', 'Armenia':'Quindío', 'Popayán':'Cauca', 'Valledupar':'Cesar', 'Montería':'Córdoba', 'Sincelejo':'Sucre', 'Riohacha':'La Guajira', 'Quibdó':'Chocó', 'Florencia':'Caquetá', 'Yopal':'Casanare', 'Mocoa':'Putumayo', 'Leticia':'Amazonas', 'San Andrés':'San Andrés y Providencia', 'Arauca':'Arauca', 'Inírida':'Guainía', 'Mitú':'Vaupés', 'Puerto Carreño':'Vichada', 'San José del Guaviare':'Guaviare', 'Soledad':'Atlántico', 'Soacha':'Cundinamarca', 'Bello':'Antioquia', 'Envigado':'Antioquia', 'Palmira':'Valle del Cauca', 'Buenaventura':'Valle del Cauca', 'Dosquebradas':'Risaralda'};
+  // DIVIPOLA conserva municipios homónimos como opciones distintas por departamento.
+  const originalCities = Object.keys(cityRegions);
+  const cityOptions = (window.AntoniaMunicipios || []).slice();
+  cityOptions.sort((a, b) => {
+    const rank = city => { const index = originalCities.findIndex(n => norm(n) === norm(city.name) && norm(cityRegions[n]) === norm(city.department)); return index < 0 ? originalCities.length : index; };
+    return rank(a) - rank(b) || a.name.localeCompare(b.name, 'es') || a.department.localeCompare(b.department, 'es');
+  });
+  const cityNames = [...new Set([...originalCities, ...cityOptions.map(city => city.name)])];
+  const cityCounts = cityOptions.reduce((counts, city) => (counts[norm(city.name)] = (counts[norm(city.name)] || 0) + 1, counts), {});
+  let routeDraft = {o: '', d: ''}, cityTrigger = null;
+  const cityLayer = document.createElement('div'); cityLayer.className = 'af-city-layer'; cityLayer.hidden = true;
+  cityLayer.innerHTML = `<div class="af-city-backdrop"></div><section class="af-city-popup" role="dialog" aria-label="Seleccionar ciudad"><div class="af-city-handle" aria-hidden="true"></div><label class="af-city-search"><img src="assets/city-search.svg" width="16" height="16" alt=""><input type="search" placeholder="Buscar" aria-label="Buscar ciudad" autocomplete="off"></label><div class="af-city-options"><div class="af-city-list" role="listbox" aria-label="Ciudades"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div></section>`;
+  home.append(cityLayer);
+  const cityPopup = cityLayer.querySelector('.af-city-popup'), cityList = cityLayer.querySelector('.af-city-list'), citySearch = cityLayer.querySelector('input');
+  const cityTrack = cityLayer.querySelector('.af-city-scroll'), cityThumb = cityLayer.querySelector('.af-city-thumb');
+  function syncCityScroll() {
+    const range = cityList.scrollHeight - cityList.clientHeight;
+    cityTrack.hidden = range <= 0;
+    cityThumb.style.transform = `translateY(${range > 0 ? cityList.scrollTop / range * Math.max(0, cityTrack.clientHeight - cityThumb.offsetHeight) : 0}px)`;
+  }
+  cityList.addEventListener('scroll', syncCityScroll, {passive: true});
+  let cityDrag = null;
+  cityThumb.addEventListener('pointerdown', e => { e.preventDefault(); cityDrag = {y: e.clientY, top: cityList.scrollTop}; cityThumb.setPointerCapture(e.pointerId); });
+  cityThumb.addEventListener('pointermove', e => { if (cityDrag) cityList.scrollTop = cityDrag.top + (e.clientY - cityDrag.y) * (cityList.scrollHeight - cityList.clientHeight) / Math.max(1, cityTrack.clientHeight - cityThumb.offsetHeight); });
+  cityThumb.addEventListener('pointerup', () => { cityDrag = null; });
+  cityThumb.addEventListener('lostpointercapture', () => { cityDrag = null; });
+  cityTrack.addEventListener('pointerdown', e => { if (e.target === cityTrack) cityList.scrollTop = (e.clientY - cityTrack.getBoundingClientRect().top - cityThumb.offsetHeight / 2) / Math.max(1, cityTrack.clientHeight - cityThumb.offsetHeight) * (cityList.scrollHeight - cityList.clientHeight); });
+  function positionCityPopup() {
+    if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); return; }
+    const rect = form.getBoundingClientRect(), width = Math.min(616, rect.width, innerWidth - 32);
+    cityPopup.style.width = `${width}px`; cityPopup.style.left = `${Math.max(16, rect.left + (rect.width - width) / 2)}px`;
+    cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 16)}px`;
+  }
+  function closeCityPicker(restoreFocus = false) {
+    cityLayer.hidden = true;
+    cityTrigger?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && cityTrigger?.isConnected) cityTrigger.focus({preventScroll: true});
+    cityTrigger = null;
+  }
+  function renderCities() {
+    const search = norm((matchMedia('(max-width: 600px)').matches ? citySearch.value : input.value).trim());
+    const matches = cityOptions.filter(city => norm(`${city.name}, ${city.department}`).includes(search));
+    cityList.replaceChildren();
+    matches.forEach(city => {
+      const option = document.createElement('button'); option.type = 'button'; option.className = 'af-city-option'; option.setAttribute('role', 'option');
+      const label = `${city.name}, ${city.department}`;
+      const selectedCity = cityCounts[norm(city.name)] > 1 ? label : city.name;
+      option.setAttribute('aria-selected', String(routeDraft[cityTrigger.dataset.routeCity] === selectedCity));
+      option.textContent = label;
+      option.addEventListener('click', () => {
+        if (!cityTrigger || S.step !== 1) return closeCityPicker();
+        const card = cityTrigger.closest('.af-progress'), key = cityTrigger.dataset.routeCity;
+        routeDraft[key] = selectedCity; const value = cityTrigger.querySelector('.af-val'); value.textContent = selectedCity; value.classList.remove('af-placeholder');
+        closeCityPicker(true);
+        if (input.value && !matchMedia('(max-width: 600px)').matches) { input.value = ''; input.dispatchEvent(new Event('input', {bubbles: true})); }
+        if (routeDraft.o && routeDraft.d) {
+          const route = {...routeDraft};
+          userBubble(`${route.o} a ${route.d}`); completeRoute(route, card);
+        }
+      });
+      cityList.append(option);
+    });
+    requestAnimationFrame(syncCityScroll);
+    if (!matches.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; cityList.append(empty); }
+  }
+  function openCityPicker(trigger) {
+    if (S.step !== 1 || S.busy) return;
+    if (cityTrigger === trigger && !cityLayer.hidden) return closeCityPicker(true);
+    closeCityPicker(); cityTrigger = trigger; cityTrigger.setAttribute('aria-expanded', 'true');
+    citySearch.value = ''; cityLayer.hidden = false; renderCities(); positionCityPopup();
+    if (matchMedia('(max-width: 600px)').matches) citySearch.focus({preventScroll: true});
+    else input.focus({preventScroll: true});
+  }
+  citySearch.addEventListener('input', renderCities);
+  input.addEventListener('input', () => { if (!cityLayer.hidden && !matchMedia('(max-width: 600px)').matches) renderCities(); });
+  form.addEventListener('submit', () => { if (!cityLayer.hidden) closeCityPicker(); }, true);
+  cityLayer.querySelector('.af-city-backdrop').addEventListener('click', () => closeCityPicker(true));
+  document.addEventListener('pointerdown', e => { if (!cityLayer.hidden && !cityPopup.contains(e.target) && !e.target.closest('[data-route-city]') && !form.contains(e.target)) closeCityPicker(); });
+  document.addEventListener('keydown', e => {
+    if (cityLayer.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeCityPicker(true); }
+    if (e.key === 'Enter' && e.target === input && !e.shiftKey && !parseRoute(input.value)) {
+      const options = cityList.querySelectorAll('[role="option"]');
+      if (options.length === 1) { e.preventDefault(); e.stopImmediatePropagation(); options[0].click(); }
+    }
+  }, true);
+  window.addEventListener('resize', positionCityPopup);
+  window.visualViewport?.addEventListener('resize', positionCityPopup);
 
   /* ======== Conversación (se acumula en #conversation del home) ======== */
   function reveal() { conv.hidden = false; home.classList.add('is-chat'); }
@@ -390,12 +540,16 @@
     block.className = 'af-turn';
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     conv.append(block); reveal();
+    block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     syncVivo(block);
     S.busy = false;
     requestAnimationFrame(() => {
+      syncChatSpacing();
       const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - 16;
       conv.scrollTop = top;
+      const hidden = block.getBoundingClientRect().bottom - (chatObstructionTop() - 40);
+      if (hidden > 0) conv.scrollTop += hidden;
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -406,7 +560,7 @@
       [...car.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
       dots.forEach((d, i) => { d.className = i === best ? 'on' : ''; });
       label.textContent = `${best + 1} de ${car.children.length}`;
-      [...car.children].forEach((c, i) => { c.style.opacity = i === best ? 1 : .55; });
+      if (!car.classList.contains('af-choices')) [...car.children].forEach((c, i) => { c.style.opacity = i === best ? 1 : .55; });
     };
     car.addEventListener('scroll', paint, {passive: true});
     requestAnimationFrame(paint);
@@ -416,8 +570,8 @@
   function speak(plain) {
     if (!S.voiceTurn) return;
     S.voiceTurn = false;
-    if (document.querySelector('#voice-delete.is-sound-muted') || !('speechSynthesis' in window)) return;
     const end = () => document.dispatchEvent(new CustomEvent('genui:ai-response-end'));
+    if (document.querySelector('#voice-delete.is-sound-muted') || !('speechSynthesis' in window)) { end(); return; }
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(plain); u.lang = 'es-CO'; u.rate = 1.05;
@@ -431,9 +585,9 @@
 
   /* ======== Lógica de los flujos ======== */
   const ask = {
-    route: 'Para cotizar tu envío cuéntame desde dónde sale tu artículo y hacia dónde va.',
-    item: '¡Perfecto! Ahora dime, ¿Qué producto quieres enviar?, ¿Cuánto pesa y mide el envío?',
-    value: '<ol><li>Escribe el valor declarado. Si escribes el valor real de tu paquete, la cotización será más precisa.</li><li>¿Deseas incluir pago en casa?</li></ol>',
+    route: 'Para cotizar tu envío cuéntame origen y destino de tu artículo.<br><span class="af-example">(Ej.: Bogotá a Medellín)</span>',
+    item: 'Selecciona el tipo y tamaño de tu envío. También puedes escribir su contenido, peso y medidas en el chat.',
+    value: 'Selecciona el valor declarado o escríbelo en el chat. Puedes activar o desactivar pago en casa en el artifact de tu cotización.',
     svc: '¿Con qué servicio quieres enviarla?'
   };
   async function handle(text) {
@@ -466,30 +620,70 @@
     spin(); await wait(1300);
     respond(text);
   }
+  function completeRoute(route, existingCard = null) {
+    const card = existingCard || [...conv.querySelectorAll('.af-progress')].reverse().find(el => el.querySelector('[data-route-city]'));
+    S.d.route = route; S.step = 2;
+    if (card) {
+      for (const key of ['o', 'd']) {
+        const button = card.querySelector(`[data-route-city="${key}"]`);
+        if (!button) continue;
+        const value = button.querySelector('.af-val'); value.textContent = route[key]; value.classList.remove('af-placeholder');
+        button.disabled = true;
+      }
+      agent(ask.item, [], [{t: 'parcel'}]);
+      setVivo('cotizacion', card);
+    } else agent(ask.item, [{t: 'card'}], [{t: 'parcel'}]);
+  }
+  function confirmQuoteDetails(value, cod, controls = null) {
+    S.d.value = value; S.d.cod = cod; S.step = 4;
+    const card = controls || [...conv.querySelectorAll('.af-quote-controls')].at(-1);
+    if (card) {
+      const range = card.querySelector('[data-quote-range]');
+      range.value = String(value);
+      range.style.setProperty('--quote-progress', `${100 * (value - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
+      card.querySelector('[data-declared-output]').textContent = fmt(value);
+      card.querySelector('.af-range-labels span:last-child').textContent = fmt(Number(range.max));
+      card.querySelector('[data-quote-continue]')?.remove();
+    }
+    agent(ask.svc, [], [{t: 'services'}]);
+    if (S.d.route && !S.tr?.guia) setVivo('cotizacion', card || conv.lastElementChild);
+  }
   function respond(text) {
     const withCard = S.d.route ? [{t: 'card'}] : [];
     switch (S.step) {
       case 0:
+        {
+          const route = parseRoute(text.replace(/^.*?\b(?:de|desde)\s+/i, '')) || parseRoute(text);
+          if (route) { S.d.route = route; S.step = 2; return agent(ask.item, [{t: 'card'}], [{t: 'parcel'}]); }
+        }
         if (!/cotiz|env[ií]|mand|precio|cu[aá]nto cuesta/i.test(text)) return agent('Puedo ayudarte a <b>cotizar un envío</b> o a <b>rastrear una guía</b>. ¿Qué necesitas?');
-        S.step = 1; return agent(ask.route);
+        S.step = 1; routeDraft = {o: '', d: ''}; return agent(ask.route, [], [{t: 'route-empty'}]);
       case 1: {
         const r = parseRoute(text);
         if (!r) return agent('No identifiqué el origen y el destino. Escríbelos así: <b>Medellín a Abejorral</b>.');
-        S.d.route = r; S.step = 2; return agent(ask.item, [{t: 'card'}]);
+        return completeRoute(r);
       }
       case 2: {
-        const it = parseItem(text);
-        if (!it) return agent('Me falta el peso. ¿Cuántos kilos pesa tu envío? Por ejemplo: <b>5 kg, 40 x 30 x 20 cm</b>.', withCard);
-        S.d.item = it; S.step = 3; return agent(ask.value, [{t: 'card'}]);
+        const preset = S.d.parcelPreset;
+        let it = parseItem(text);
+        if (!it && preset && /^\s*\d+(?:[.,]\d+)?\s*$/.test(text)) it = parseItem(`${text.trim()} kg`);
+        if (!it) return agent('Me falta el peso. ¿Cuántos kilos pesa tu envío? Por ejemplo: <b>5 kg, 40 x 30 x 20 cm</b>.');
+        if (preset && (it.kg > preset.max || it.kg < preset.min)) return agent(`Para ${esc(preset.label.toLowerCase())}, el peso de referencia es ${esc(preset.weight.toLowerCase())}. Escribe un peso dentro de ese rango.`);
+        if (preset && !it.dims && preset.dims) {
+          it.dims = preset.dims.slice(); it.vol = it.dims[0] * it.dims[1] * it.dims[2] / 5000; it.bill = Math.max(it.kg, it.vol);
+        }
+        if (preset && it.name === 'Paquete') it.name = preset.label;
+        return finishParcel(it);
       }
       case 3: {
         const v = parseValue(text);
         if (!v) return agent('No encontré el valor declarado. Indícalo en pesos, por ejemplo: <b>$750.000</b>.', withCard);
-        S.d.value = v.v; S.d.cod = v.cod; S.step = 4; return agent(ask.svc, [{t: 'card'}], [{t: 'services'}]);
+        if (v.v < 45000 || v.v > 2000000) return agent('El valor declarado debe estar entre $45.000 y $2.000.000.');
+        return confirmQuoteDetails(v.v, /casa|contra\s*entrega/i.test(text) ? v.cod : !!S.d.cod);
       }
       case 4: return agent('Elige uno de los servicios de la lista para ver tu cotización.', [], [{t: 'services'}]);
       default:
-        if (/cotiz|otro|nuev|env/i.test(text)) { S.d = {}; S.quote = null; S.step = 1; return agent(ask.route); }
+        if (/cotiz|otro|nuev|env/i.test(text)) { S.d = {}; S.quote = null; S.step = 1; routeDraft = {o: '', d: ''}; return agent(ask.route, [], [{t: 'route-empty'}]); }
         return agent('Por ahora puedo ayudarte a cotizar envíos. Escribe <b>Quiero cotizar otro envío</b> para empezar de nuevo.');
     }
   }
@@ -508,9 +702,13 @@
     if (bubble) userBubble('Modificar envío');
     spin(); await wait(1200);
     if (!/1/.test(estado()[1])) return agent(`Tu envío está «${esc(estado()[0])}» y en este estado no es posible hacer cambios. Si necesitas ayuda, llámanos al 601 123456.`);
+    S.tr.modifying = true;
+    PROCESS_REFS.change = PROCESS_REFS.trackingGuide === S.tr.guia && PROCESS_REFS.tracking?.isConnected ? PROCESS_REFS.tracking : null;
+    PROCESS_REFS.changeGuide = PROCESS_REFS.change ? S.tr.guia : null;
+    paintVivo();
     if (S.tr.auth === 'ok') return showOpts();
     S.tr.auth = 'role';
-    agent('Para modificar tu envío debemos verificar tu identidad. Cuéntanos, ¿Eres Remitente o destinatario?', [], [{t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+    agent('Para modificar tu envío debemos verificar tu identidad. Cuéntanos, ¿eres remitente o destinatario?', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
   }
   function showOpts() {
     S.tr.picking = true;
@@ -534,21 +732,35 @@
   }
   async function otpStep(text) {
     const t = S.tr;
-    spin(); await wait(1200);
     if (t.auth === 'role') {
-      if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+      spin(); await wait(1200);
+      if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+      conv.querySelectorAll('[data-role]').forEach(button => { button.disabled = true; });
       t.role = /remit/i.test(text) ? 'remitente' : 'destinatario'; t.auth = 'otp'; t.tries = 3;
-      return agent('Confirma el código de 6 digitos que enviamos al Whatsapp 31*****946', [], [{t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
+      return agent('Confirma el código de 6 dígitos que enviamos al WhatsApp 31*****946', [], [{t: 'otp'}, {t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
     }
     const code = (text.match(/\d[\d\s]{4,}\d/) || [''])[0].replace(/\s/g, '');
     if (code === '123456') {
+      conv.querySelectorAll('[data-otp-form]').forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
       t.auth = 'ok';
-      if (t.want) { const id = t.want; t.want = null; return applyOpt(id); }
+      t.want = null;
       return showOpts();
     }
     t.tries--;
-    if (t.tries <= 0) { t.auth = 'none'; return agent('Superaste el número de intentos. Por seguridad, vuelve a intentarlo más tarde o llámanos al 601 123456.'); }
-    agent(`${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`, [], [{t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
+    const otp = [...conv.querySelectorAll('[data-otp-form]')].at(-1);
+    if (!otp) { S.busy = false; return; }
+    const digits = [...otp.querySelectorAll('[data-otp-digit]')], error = otp.querySelector('.af-otp-error');
+    S.busy = true;
+    otp.classList.add('is-error');
+    digits.forEach(input => { input.disabled = true; input.setAttribute('aria-invalid', 'true'); });
+    error.hidden = false;
+    error.textContent = t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`;
+    if (t.tries <= 0) { t.auth = 'none'; S.busy = false; return; }
+    await wait(1500);
+    if (S.tr !== t || t.auth !== 'otp') { S.busy = false; return; }
+    digits.forEach(input => { input.value = ''; input.disabled = false; input.removeAttribute('aria-invalid'); });
+    otp.classList.remove('is-error'); error.hidden = true;
+    S.busy = false; digits[0].focus({preventScroll: true});
   }
   async function doneChange() {
     const t = S.tr, id = t.form, V = t.vals, F = FORMS[id];
@@ -556,7 +768,7 @@
     const val = l => { const i = F.f.findIndex(f => f[1] === l); return i < 0 ? '' : String(V[i] || '').trim(); };
     if (id === 'dir') t.addr = [val('Dirección'), val('Complemento de la dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', Abejorral';
     if (id === 'ciudad') t.addr = [val('Dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', ' + val('Ciudad');
-    t.form = null; t.vals = null; t.picking = true;
+    t.form = null; t.vals = null; t.picking = true; t.changeDone = true;
     spin(); await wait(1200);
     const rest = cambiosRol().filter(x => !agotado(x));
     const msg = t.role === 'remitente' ? 'Le avisaremos al destinatario y te confirmaremos por WhatsApp cuando el cambio quede aplicado.' : 'Te avisaremos por WhatsApp apenas el cambio quede confirmado. También le avisaremos al remitente.';
@@ -575,31 +787,86 @@
     e.currentTarget.setAttribute('aria-label', min ? 'Mostrar' : 'Minimizar');
   });
   const pinEl = document.createElement('button');
-  pinEl.type = 'button'; pinEl.className = 'af-pin'; pinEl.setAttribute('aria-haspopup', 'dialog');
-  pinEl.innerHTML = '<span class="af-pin-dot" aria-hidden="true"></span><span class="af-pin-t"></span><svg class="af-pin-ch" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+  pinEl.type = 'button'; pinEl.className = 'af-pin';
+  pinEl.setAttribute('aria-controls', 'af-process-menu'); pinEl.setAttribute('aria-expanded', 'false'); pinEl.setAttribute('aria-haspopup', 'menu');
+  pinEl.innerHTML = '<span class="af-pin-dot" aria-hidden="true"></span><span class="af-pin-t"></span><span class="af-pin-processes" hidden>Procesos <b data-process-count></b></span><svg class="af-pin-ch" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+  const processMenu = document.createElement('div');
+  processMenu.id = 'af-process-menu'; processMenu.className = 'af-process-menu'; processMenu.setAttribute('role', 'menu'); processMenu.setAttribute('aria-label', 'Procesos activos');
   const vsheet = document.createElement('div');
   vsheet.className = 'af-sheet af-vs'; vsheet.setAttribute('role', 'dialog'); vsheet.setAttribute('aria-modal', 'true'); vsheet.setAttribute('aria-labelledby', 'af-vs-t');
   vsheet.innerHTML = `<div class="af-asa"></div><div class="af-vs-top"><p class="af-cf-t" id="af-vs-t">Tu envío</p><button type="button" class="af-vs-x" aria-label="Cerrar"><img src="${A}close-24.svg" width="24" height="24" alt=""></button></div><div class="af-vs-c"></div><div class="af-cf-b"><button type="button" class="af-cf-ed af-vs-ir">Ver en el chat</button></div>`;
-  document.body.append(vivoEl, pinEl, vsheet);
+  document.body.append(vivoEl, pinEl, processMenu, vsheet);
   const VIVO = {tipo: null, card: null, obs: null, seen: false};
+  const PROCESS_REFS = {quote: null, tracking: null, trackingGuide: null, change: null, changeGuide: null};
+  let processMenuOpen = false;
   function vivoCardHTML() {
-    if (VIVO.tipo === 'cotizacion' && S.quote) {
-      const {svc, p} = S.quote, d = S.d;
-      return `<div class="af-card af-vcard"><p class="af-sub">Tarifas de envío</p><p class="af-v-l">${esc(d.route.o)} → ${esc(d.route.d)}</p><p class="af-v-price">${fmt(p.total)}</p><p class="af-v-l">${esc(svc.name)} · ${esc(svc.days)}</p><p class="af-sub">Costo aproximado · simulación</p></div>`;
+    if (VIVO.tipo === 'cotizacion' && S.d.route) {
+      return cardHTML(S.quote ? 'result' : 'summary', true).replace('class="af-card af-quote-card"', 'class="af-card af-quote-card af-vcard"');
     }
     const t = S.tr; if (!t || !t.guia) return '';
     const est = t.addr ? 'Cambio de dirección solicitado' : estado()[0];
     return `<div class="af-card af-vcard"><div class="af-pair"><span class="af-sub">Rastreo de envíos</span><span class="af-v-route">Medellín${arrow}Abejorral</span></div><p class="af-sub">Guía ${esc(t.guia)}</p><p class="af-v-est">${esc(est)}</p><p class="af-v-l">Mensajería expresa · Entrega en dirección ・ Sin cobro</p>${t.addr ? `<p class="af-v-l">Destino: <b>${esc(t.addr)}</b></p>` : ''}<div class="af-vmap">${mapHTML(true)}</div></div>`;
   }
+  function quoteStage() {
+    if (!S.d.route) return 'Origen y destino';
+    if (!S.d.item) return 'Tipo y peso';
+    if (S.d.value == null) return 'Valor declarado';
+    return S.quote ? 'Cotización lista' : 'Servicio';
+  }
+  function changeStage() {
+    const t = S.tr;
+    if (t?.auth === 'role') return 'Verifica identidad';
+    if (t?.auth === 'otp') return 'Verifica código';
+    if (t?.form) return CAMBIOS[t.form] || 'Completa los datos';
+    if (t?.picking) return 'Elige el cambio';
+    return 'En proceso';
+  }
+  function processItems() {
+    const items = [];
+    if (S.d.route && !S.quote && PROCESS_REFS.quote?.isConnected) {
+      items.push({id: 'quote', title: 'Cotización', detail: `${S.d.route.o} → ${S.d.route.d} · ${quoteStage()}`, card: PROCESS_REFS.quote});
+    }
+    const t = S.tr;
+    if (t?.guia && t.modifying && !t.changeDone) {
+      const card = PROCESS_REFS.changeGuide === t.guia && PROCESS_REFS.change?.isConnected
+        ? PROCESS_REFS.change
+        : PROCESS_REFS.trackingGuide === t.guia && PROCESS_REFS.tracking?.isConnected ? PROCESS_REFS.tracking : null;
+      if (card?.isConnected) items.push({id: 'change', title: 'Cambio de envío', detail: `Guía ${t.guia} · ${changeStage()}`, card});
+    }
+    return items;
+  }
+  function closeProcessMenu() {
+    processMenuOpen = false;
+    processMenu.classList.remove('open');
+    pinEl.setAttribute('aria-expanded', 'false');
+  }
+  function refreshProcessMenu() {
+    const items = processItems();
+    const tag = pinEl.querySelector('.af-pin-processes');
+    tag.hidden = items.length < 2;
+    tag.querySelector('[data-process-count]').textContent = String(items.length);
+    processMenu.innerHTML = items.map((item, index) => `<button type="button" class="af-process-option" role="menuitem" data-process-index="${index}"><span class="af-process-dot" aria-hidden="true"></span><span class="af-process-copy"><b>${esc(item.title)}</b><small>${esc(item.detail)}</small></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`).join('');
+    if (items.length < 2) closeProcessMenu();
+    processMenu.classList.toggle('open', processMenuOpen && items.length > 1);
+    pinEl.setAttribute('aria-expanded', String(processMenuOpen && items.length > 1));
+  }
   function pinText() {
-    if (VIVO.tipo === 'cotizacion' && S.quote) return `Cotización <span class="af-pin-k">· ${esc(S.d.route.o)} → ${esc(S.d.route.d)} · </span>${fmt(S.quote.p.total)}`;
+    if (VIVO.tipo === 'cotizacion') {
+      const route = S.d.route ? `${esc(S.d.route.o)} → ${esc(S.d.route.d)}` : 'Origen y destino';
+      if (S.step >= 5 && S.quote) return `Cotización <span class="af-pin-k">· ${route} · </span>${fmt(S.quote.p.total)}`;
+      return `Cotización <span class="af-pin-k">· ${route} · En proceso · ${quoteStage()}</span>`;
+    }
     const t = S.tr; if (!t || !t.guia) return '';
-    return `${esc(t.guia)} <span class="af-pin-k">· ${esc(t.addr ? 'Cambio de dirección solicitado' : estado()[0])}</span>`;
+    if (t.modifying) return `Cambio de envío <span class="af-pin-k">· Guía ${esc(t.guia)} · ${t.changeDone ? 'Solicitud recibida' : `En proceso · ${changeStage()}`}</span>`;
+    const currentState = t.addr ? 'Cambio de dirección solicitado' : estado()[0];
+    const finished = /entregamos|devuelto|anulado/i.test(currentState);
+    return `Seguimiento <span class="af-pin-k">· Guía ${esc(t.guia)} · ${finished ? '' : 'En proceso · '}${esc(currentState)}</span>`;
   }
   function paintVivo() {
     vivoEl.querySelector('.af-vivo-c').innerHTML = vivoCardHTML();
     pinEl.querySelector('.af-pin-t').innerHTML = pinText();
     pinEl.setAttribute('aria-label', 'Tu envío: ver detalle');
+    refreshProcessMenu();
     if (vsheet.classList.contains('open')) vsheet.querySelector('.af-vs-c').innerHTML = vivoCardHTML();
   }
   function watchCard(card) {
@@ -607,30 +874,58 @@
     VIVO.obs?.disconnect();
     VIVO.obs = new IntersectionObserver(([en]) => {
       if (en.isIntersecting) VIVO.seen = true;
-      pinEl.classList.toggle('visible', VIVO.seen && !en.isIntersecting);
+      pinEl.classList.toggle('visible', VIVO.tipo === 'cotizacion' || !en.isIntersecting);
       placePin();
     }, {threshold: .2});
     VIVO.obs.observe(card);
   }
   function setVivo(tipo, card) {
     VIVO.tipo = tipo; VIVO.seen = false;
+    if (tipo === 'cotizacion') PROCESS_REFS.quote = card;
+    if (tipo === 'rastreo') { PROCESS_REFS.tracking = card; PROCESS_REFS.trackingGuide = S.tr?.guia || null; }
     document.body.classList.add('af-vivo-on');
     paintVivo(); watchCard(card);
+    pinEl.classList.toggle('visible', tipo === 'cotizacion');
+    placePin();
   }
   function sinVivo() {
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
+    PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
+    closeProcessMenu(); processMenu.innerHTML = '';
     document.body.classList.remove('af-vivo-on'); pinEl.classList.remove('visible');
     vivoEl.querySelector('.af-vivo-c').innerHTML = '';
   }
-  function irAlVivo() {
+  function irAlVivo(card = VIVO.card) {
     closeVSheet();
-    VIVO.card?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
+    closeProcessMenu();
+    card?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
   }
   // La pastilla va justo encima del campo de texto cuando este se ve; si no, al pie de la pantalla.
   function placePin() {
-    if (!pinEl.classList.contains('visible')) return;
+    if (!VIVO.tipo) return;
     const top = form.getBoundingClientRect().top, vh = window.innerHeight;
     pinEl.style.bottom = (top < vh ? Math.max(16, vh - top + 8) : 16) + 'px';
+    const pinRect = pinEl.getBoundingClientRect();
+    processMenu.style.bottom = `${Math.max(16, vh - pinRect.top + 8)}px`;
+  }
+  function chatObstructionTop() {
+    const interaction = document.querySelector('#home.is-chat > .interaction');
+    if (!interaction) return window.innerHeight;
+    let top = interaction.getBoundingClientRect().top;
+    if (getComputedStyle(pinEl).display !== 'none') top = Math.min(top, pinEl.getBoundingClientRect().top);
+    if (processMenuOpen) top = Math.min(top, processMenu.getBoundingClientRect().top);
+    return top;
+  }
+  function syncChatSpacing() {
+    if (!home.classList.contains('is-chat')) return;
+    placePin();
+    const atBottom = conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 4;
+    const verticalGap = Math.max(40, Math.round(window.innerHeight * .25));
+    const bottomSpace = Math.max(verticalGap, Math.ceil(conv.getBoundingClientRect().bottom - chatObstructionTop() + verticalGap));
+    const next = `${bottomSpace}px`;
+    if (conv.style.getPropertyValue('--chat-bottom-space') === next) return;
+    conv.style.setProperty('--chat-bottom-space', next);
+    if (atBottom) conv.scrollTop = conv.scrollHeight;
   }
   function openVSheet() {
     if (!VIVO.tipo) return;
@@ -639,22 +934,68 @@
     vsheet.querySelector('.af-vs-x').focus({preventScroll: true});
   }
   function closeVSheet() { vsheet.classList.remove('open'); if (!sheet.classList.contains('open')) scrim.classList.remove('open'); }
+  function updateArtifactPayment(event) {
+    if (!event.target.matches('[data-artifact-cod]') || VIVO.tipo !== 'cotizacion') return;
+    const chatStack = event.target.closest('.af-stack');
+    S.d.cod = event.target.checked;
+    if (S.quote) S.quote.p = price(S.quote.svc, S.d);
+    conv.querySelectorAll('[data-svc]').forEach(button => {
+      const amount = button.querySelector('.af-p');
+      if (amount) amount.textContent = fmt(price(SERVICES[Number(button.dataset.svc)], S.d).total);
+    });
+    if (S.quote) conv.querySelectorAll('.af-stack .af-card').forEach(card => {
+      const wrapper = document.createElement('div'); wrapper.innerHTML = cardHTML('result', true); card.replaceWith(wrapper.firstElementChild);
+    });
+    const fromSheet = !!event.target.closest('.af-vs');
+    paintVivo();
+    (chatStack || (fromSheet ? vsheet : vivoEl)).querySelector('[data-artifact-cod]')?.focus({preventScroll: true});
+  }
+  conv.addEventListener('change', updateArtifactPayment);
+  vivoEl.addEventListener('change', updateArtifactPayment);
+  vsheet.addEventListener('change', updateArtifactPayment);
   vivoEl.querySelector('.af-vivo-ir').addEventListener('click', irAlVivo);
-  pinEl.addEventListener('click', openVSheet);
+  pinEl.addEventListener('click', () => {
+    const items = processItems();
+    if (items.length > 1) {
+      processMenuOpen = !processMenuOpen;
+      refreshProcessMenu(); placePin(); syncChatSpacing();
+    } else irAlVivo();
+  });
+  processMenu.addEventListener('click', event => {
+    const option = event.target.closest('[data-process-index]');
+    if (!option) return;
+    const item = processItems()[Number(option.dataset.processIndex)];
+    if (item) irAlVivo(item.card);
+  });
+  document.addEventListener('click', event => {
+    if (processMenuOpen && !event.target.closest('.af-pin') && !event.target.closest('.af-process-menu')) {
+      closeProcessMenu(); syncChatSpacing();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && processMenuOpen) { closeProcessMenu(); pinEl.focus({preventScroll: true}); syncChatSpacing(); }
+  });
   vsheet.querySelector('.af-vs-x').addEventListener('click', () => { closeVSheet(); pinEl.focus({preventScroll: true}); });
   vsheet.querySelector('.af-vs-ir').addEventListener('click', irAlVivo);
   window.addEventListener('scroll', placePin, {passive: true});
-  window.addEventListener('resize', placePin);
+  window.addEventListener('resize', syncChatSpacing);
+  window.visualViewport?.addEventListener('resize', syncChatSpacing);
+  new ResizeObserver(syncChatSpacing).observe(document.querySelector('.interaction'));
+  new ResizeObserver(syncChatSpacing).observe(pinEl);
+  new ResizeObserver(syncChatSpacing).observe(processMenu);
+  new MutationObserver(syncChatSpacing).observe(pinEl, {attributes: true, attributeFilter: ['class']});
   // Si el home vuelve al inicio (o se borra la conversación), el resumen desaparece.
-  new MutationObserver(() => { if (!home.classList.contains('is-chat') || !conv.children.length) sinVivo(); })
+  new MutationObserver(() => {
+    if (!home.classList.contains('is-chat') || !conv.children.length) sinVivo();
+    else syncChatSpacing();
+  })
     .observe(home, {attributes: true, attributeFilter: ['class']});
   new MutationObserver(() => { if (!conv.children.length) sinVivo(); }).observe(conv, {childList: true});
   // Cada respuesta revisa si trae una tarjeta clave; si no, refresca el resumen actual (p. ej. tras un cambio de dirección).
   function syncVivo(block) {
     const trk = block.querySelector('.af-trk');
-    const res = block.querySelector('.af-stack');
     if (trk) return setVivo('rastreo', trk);
-    if (res && S.quote) return setVivo('cotizacion', res);
+    if (S.d.route && !S.tr?.guia) return setVivo('cotizacion', block);
     if (VIVO.tipo) paintVivo();
   }
 
@@ -693,6 +1034,26 @@
   });
   form.addEventListener('genui:voice-submit', () => { S.voicePending = true; });
   conv.addEventListener('click', e => {
+    const parcelChoice = e.target.closest('[data-parcel-size]');
+    if (parcelChoice && !parcelChoice.disabled && S.step === 2 && !S.busy) {
+      const size = PARCEL_SIZES.find(entry => entry.id === parcelChoice.dataset.parcelSize);
+      S.d.parcelPreset = size;
+      parcelChoice.closest('[data-parcel-options]').querySelectorAll('[data-parcel-size]').forEach(button => { button.setAttribute('aria-pressed', String(button === parcelChoice)); button.disabled = true; });
+      userBubble(size.label);
+      const dims = size.dims?.slice() || null;
+      const vol = dims ? dims[0] * dims[1] * dims[2] / 5000 : 0;
+      return finishParcel({name: size.label, kg: size.max, weightLabel: size.weight, dims, vol, bill: Math.max(size.max, vol)});
+    }
+    const routeCity = e.target.closest('[data-route-city]');
+    if (routeCity) return openCityPicker(routeCity);
+    const role = e.target.closest('[data-role]');
+    if (role && !role.disabled && S.tr?.auth === 'role' && !S.busy) {
+      userBubble(role.dataset.role === 'remitente' ? 'Remitente' : 'Destinatario');
+      otpStep(role.dataset.role);
+      return;
+    }
+    const next = e.target.closest('[data-quote-continue]');
+    if (next && !next.disabled && S.step === 3) { const card = next.closest('.af-quote-controls'); return confirmQuoteDetails(Number(card.querySelector('[data-quote-range]').value), !!S.d.cod, card); }
     const svc = e.target.closest('[data-svc]'); if (svc && !svc.disabled) return choose(+svc.dataset.svc);
     const opt = e.target.closest('[data-opt]'); if (opt && !opt.disabled && S.tr && S.tr.picking) return chooseOpt(opt.dataset.opt);
     const tab = e.target.closest('[data-tab]');
@@ -718,6 +1079,40 @@
     if (e.target.closest('[data-modify]')) modify();
   });
   const onField = e => {
+    if (e.target.matches('[data-otp-digit]')) {
+      const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
+      const index = digits.indexOf(e.target), value = e.target.value.replace(/\D/g, '');
+      if (value.length > 1) {
+        const start = value.length >= digits.length ? 0 : index;
+        [...value].slice(0, digits.length - start).forEach((digit, i) => { digits[start + i].value = digit; });
+        digits[Math.min(start + value.length, digits.length - 1)].focus();
+      } else {
+        e.target.value = value;
+        if (value && index < digits.length - 1) digits[index + 1].focus();
+      }
+      verifyCompletedOtp(form);
+      return;
+    }
+    if (e.target.matches('[data-quote-range]')) {
+      const controls = e.target.closest('.af-quote-controls');
+      if (controls !== conv.querySelector('.af-quote-controls:last-of-type') && controls !== [...conv.querySelectorAll('.af-quote-controls')].at(-1)) return;
+      if (e.target.matches('[data-quote-range]')) S.d.value = Number(e.target.value);
+      const next = controls.querySelector('[data-quote-continue]');
+      if (next) next.disabled = !(S.d.value > 0);
+      const range = controls.querySelector('[data-quote-range]');
+      range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
+      controls.querySelector('[data-declared-output]').textContent = fmt(S.d.value);
+      if (S.quote) S.quote.p = price(S.quote.svc, S.d);
+      conv.querySelectorAll('.af-svc [data-svc]').forEach(button => {
+        const amount = button.closest('.af-svc').querySelector('.af-p');
+        if (amount) amount.textContent = fmt(price(SERVICES[Number(button.dataset.svc)], S.d).total);
+      });
+      if (S.quote) conv.querySelectorAll('.af-stack .af-card').forEach(card => {
+        const wrapper = document.createElement('div'); wrapper.innerHTML = cardHTML('result', true); card.replaceWith(wrapper.firstElementChild);
+      });
+      paintVivo();
+      return;
+    }
     const el = e.target, frm = el.closest('.af-frm');
     if (!frm || !S.tr || !S.tr.form || frm.dataset.form !== S.tr.form || el.dataset.i == null) return;
     S.tr.vals[el.dataset.i] = el.type === 'checkbox' ? el.checked : el.value;
@@ -725,7 +1120,34 @@
   };
   conv.addEventListener('input', onField);
   conv.addEventListener('change', onField);
+  conv.addEventListener('keydown', e => {
+    if (!e.target.matches('[data-otp-digit]') || e.key !== 'Backspace' || e.target.value) return;
+    const digits = [...e.target.closest('[data-otp-form]').querySelectorAll('[data-otp-digit]')];
+    const previous = digits[digits.indexOf(e.target) - 1];
+    if (previous) { previous.focus(); previous.value = ''; e.preventDefault(); }
+  });
+  conv.addEventListener('paste', e => {
+    if (!e.target.matches('[data-otp-digit]')) return;
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
+    if (!pasted) return;
+    e.preventDefault();
+    const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
+    const start = pasted.length >= digits.length ? 0 : digits.indexOf(e.target);
+    [...pasted].slice(0, digits.length - start).forEach((value, i) => { digits[start + i].value = value; });
+    digits[Math.min(start + pasted.length, digits.length - 1)].focus();
+    verifyCompletedOtp(form);
+  });
+  function verifyCompletedOtp(form) {
+    const inputs = [...form.querySelectorAll('[data-otp-digit]')];
+    const code = inputs.map(input => input.value).join('');
+    if (inputs.every(input => !input.disabled && /^\d$/.test(input.value)) && S.tr?.auth === 'otp' && !S.busy) otpStep(code);
+  }
   conv.addEventListener('submit', e => {
+    if (e.target.matches('[data-otp-form]')) {
+      e.preventDefault();
+      verifyCompletedOtp(e.target);
+      return;
+    }
     if (!e.target.closest('.af-frm')) return;
     e.preventDefault(); e.stopPropagation();
     if (S.tr && S.tr.form && formOk()) openConfirm();

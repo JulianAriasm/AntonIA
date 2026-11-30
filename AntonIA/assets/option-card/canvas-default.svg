@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="259" height="194.418" viewBox="0 0 259 194.418" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Canva">
+<g id="Subtract">
+<use xlink:href="#stroke0_0_559" fill="#1D1C1C"/>
+<mask id="stroke1_0_559" fill="white">
+<use xlink:href="#stroke0_0_559"/>
+</mask>
+<path d="M227 0.417969H32C14.3269 0.417969 0 14.7449 0 32.418V162.418C0 180.091 14.3269 194.418 32 194.418H227C244.673 194.418 259 180.091 259 162.418V32.418C259 14.7449 244.673 0.417969 227 0.417969Z" stroke-width="2" stroke="#2E3033" mask="url(#stroke1_0_559)"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_559" d="M259 162.418C259 180.091 244.673 194.418 227 194.418H32C14.3269 194.418 0 180.091 0 162.418V32.418C0 14.7449 14.3269 0.417969 32 0.417969H227C244.673 0.417969 259 14.7449 259 32.418V162.418Z"/>
+</defs>
+</svg>
