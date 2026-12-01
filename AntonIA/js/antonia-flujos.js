@@ -553,7 +553,13 @@
   window.visualViewport?.addEventListener('resize', positionCityPopup);
 
   /* ======== Conversación (se acumula en #conversation del home) ======== */
+  function syncOtpComposer() {
+    const isOtpMobile = window.matchMedia('(max-width: 760px)').matches && S.tr?.auth === 'otp';
+    home.classList.toggle('is-otp-entry', isOtpMobile);
+  }
+
   function updateComposerLabel() {
+    syncOtpComposer();
     if (!composerLabel) return;
     const t = S.tr;
     let prompt = 'Cuéntame qué necesitas';
@@ -854,13 +860,15 @@
     digits.forEach(input => { input.disabled = true; input.setAttribute('aria-invalid', 'true'); });
     error.hidden = false;
     error.textContent = t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`;
-    if (t.tries <= 0) { t.auth = 'none'; S.busy = false; return; }
+    if (t.tries <= 0) { t.auth = 'none'; S.busy = false; syncOtpComposer(); return; }
     await wait(1500);
     if (S.tr !== t || t.auth !== 'otp') { S.busy = false; return; }
     digits.forEach(input => { input.value = ''; input.disabled = false; input.removeAttribute('aria-invalid'); });
     otp.classList.remove('is-error'); error.hidden = true;
     S.busy = false; digits[0].focus({preventScroll: true});
   }
+
+  window.matchMedia('(max-width: 760px)').addEventListener?.('change', syncOtpComposer);
   function cancelChangeForm() {
     const t = S.tr;
     if (!t?.form) return;

@@ -1164,6 +1164,7 @@ dialog p {
   }
   .suggestion-chip { min-height: 44px; padding: 8px; white-space: normal; text-align: center; }
   .composer { width: 100%; }
+  #home.is-otp-entry > .interaction { display: none; }
   .field label { left: 22px; right: 22px; }
   .field textarea { padding-inline: 22px; }
   .field > .expand { right: 6px; width: 40px; height: 40px; }
@@ -1688,6 +1689,7 @@ dialog p {
   document.querySelector('.header-brand')?.addEventListener('click', event => {
     event.preventDefault();
     home.classList.remove('is-chat');
+    home.classList.remove('is-otp-entry');
     conversation.hidden = true;
     input.blur();
     window.scrollTo(0, 0);
@@ -1709,8 +1711,7 @@ dialog p {
       syncField();
       setInvalid(false);
       conversation.scrollTop = conversation.scrollHeight;
-      if (window.matchMedia('(max-width: 760px)').matches) input.blur();
-      else if (!field.classList.contains('is-dictating')) input.focus({preventScroll: true});
+      if (!field.classList.contains('is-dictating')) input.focus({preventScroll: true});
     }
   });
   form.addEventListener('genui:voice-submit', event => {
