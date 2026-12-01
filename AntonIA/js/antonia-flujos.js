@@ -621,7 +621,7 @@
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - (!floatIsland.element.hidden ? floatIsland.element.getBoundingClientRect().bottom + 24 : 16);
+      const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
       conv.scrollTop = top;
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
@@ -651,7 +651,7 @@
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - (!floatIsland.element.hidden ? floatIsland.element.getBoundingClientRect().bottom + 24 : 16);
+      const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
       conv.scrollTop = top;
       const hidden = block.getBoundingClientRect().bottom - (chatObstructionTop() - 40);
       if (hidden > 0) conv.scrollTop += hidden;
@@ -1075,7 +1075,8 @@
         siteHeader.animate([{opacity:0}, {opacity:1}], {duration:250, delay:180, fill:'backwards'});
       }
     }
-    conv.style.paddingTop = quoteActive ? `${Math.ceil((quoteIslandOpen ? floatIsland.element : headerArtifact).getBoundingClientRect().bottom + 24)}px` : '';
+    const topArtifact = quoteActive ? (quoteIslandOpen ? floatIsland.element : headerArtifact) : (active && !headerProcess.hidden ? siteHeader : null);
+    conv.style.paddingTop = topArtifact ? `${Math.ceil(topArtifact.getBoundingClientRect().bottom + 24)}px` : '';
     const animateWidth = () => {
       if (wasActive === active || matchMedia('(prefers-reduced-motion: reduce)').matches || !siteHeader.animate) return;
       const toWidth = siteHeader.getBoundingClientRect().width;
@@ -1165,6 +1166,11 @@
     if (getComputedStyle(pinEl).display !== 'none') top = Math.min(top, pinEl.getBoundingClientRect().top);
     if (processMenuOpen && processMenuAnchor === 'pin') top = Math.min(top, processMenu.getBoundingClientRect().top);
     return top;
+  }
+  function chatTopInset() {
+    if (!floatIsland.element.hidden) return floatIsland.element.getBoundingClientRect().bottom + 24;
+    if (siteHeader?.classList.contains('is-process')) return siteHeader.getBoundingClientRect().bottom + 24;
+    return 16;
   }
   function syncChatSpacing() {
     if (!home.classList.contains('is-chat')) return;
