@@ -1709,7 +1709,8 @@ dialog p {
       syncField();
       setInvalid(false);
       conversation.scrollTop = conversation.scrollHeight;
-      if (!field.classList.contains('is-dictating')) input.focus({preventScroll: true});
+      if (window.matchMedia('(max-width: 760px)').matches) input.blur();
+      else if (!field.classList.contains('is-dictating')) input.focus({preventScroll: true});
     }
   });
   form.addEventListener('genui:voice-submit', event => {
