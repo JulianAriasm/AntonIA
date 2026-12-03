@@ -1213,8 +1213,9 @@
       }
       const err = errors[i];
       const val = type === 'ro' ? f[2] : (skip[i] ? 'Omitido' : String(V[i] || '').trim());
-      const cls = err ? 'af-island-field-val is-error' : val ? 'af-island-field-val' : 'af-island-field-val is-empty';
-      return `<div class="af-island-field"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(err || val || '—')}</span></div>`;
+      const emptyPrompt = f[3] ? 'Opcional' : (/nombre/i.test(label) ? 'Confirma tu nombre' : /celular/i.test(label) ? 'Confirma tu número de celular' : /documento|nit/i.test(label) ? 'Confirma tu número de documento' : /correo/i.test(label) ? 'Confirma tu correo electrónico' : /direcci/i.test(label) ? 'Confirma tu dirección' : `Confirma tu ${low(label)}`);
+      const cls = (err || (!val && !f[3])) ? 'af-island-field-val is-error' : val ? 'af-island-field-val' : 'af-island-field-val is-empty';
+      return `<div class="af-island-field"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(err || val || emptyPrompt)}</span></div>`;
     }).join('');
     return `<div class="af-island-change" data-island-change="${esc(id)}"><p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label><div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div></div>`;
   }
