@@ -512,14 +512,14 @@
     const tf = textFields(id);
     const faltan = tf.filter(x => !x.opt && !String(V[x.i] || '').trim());
     const listasPend = campos(id).map((f, i) => ({f, i})).filter(x => x.f[0] === 'dd' && !x.f[3] && !String(V[x.i] || '').trim());
-    quoteIslandOpen = true;
-    paintIsland();
-    updateComposerLabel();
-    let msg;
     const missingItems = [
       ...faltan.map(x => ({label: x.f[1], dd: false, i: x.i})),
       ...listasPend.map(x => ({label: x.f[1], dd: true, i: x.i}))
     ];
+    quoteIslandOpen = !missingItems.length;
+    paintIsland();
+    updateComposerLabel();
+    let msg;
     if (missingItems.length) {
       const malos = [...bad].map(k => NOMBRE_DATO[k]).filter(Boolean);
       const prefix = malos.length ? `Revisa ${esc(listar(malos))}: el valor aparece marcado en el resumen superior. ` : 'Anotado. ';
@@ -1073,10 +1073,10 @@
     if (id === 'pago' && !COBRO) { t.picking = true; return agent('Este envío no tiene cobro. No hay ningún valor pendiente por pagar en esta guía.', [], [{t: 'opts'}]); }
     t.form = id; t.vals = {}; t.skip = {}; t.errors = {};
     if (initialText) fillFromText(initialText);
-    quoteIslandOpen = true;
-    paintIsland();
     const V = t.vals;
     const missingReq = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim());
+    quoteIslandOpen = !missingReq;
+    paintIsland();
     if (initialText && !missingReq) {
       agent('Anoté tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).');
       return;
