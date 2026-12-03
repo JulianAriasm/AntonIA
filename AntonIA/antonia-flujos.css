@@ -704,3 +704,11 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-island-change-submit:hover { background: #e4e7ea; }
 .af-island-change-cancel { padding: 8px 0; border: 0; background: transparent; color: #fefefe; font: 600 14px/16px var(--font, sans-serif); text-decoration: underline; text-decoration-color: #7e8187; text-underline-offset: 4px; cursor: pointer; }
 .af-island-change-cancel:hover { color: #adb0b4; }
+@media (max-width: 600px) {
+  .af-island-track-head { flex-wrap: wrap; gap: 6px 10px; padding-right: 48px; }
+  .af-island-track-head strong { font-size: 14px; line-height: 18px; }
+  .af-island-role-chip { padding: 4px 10px; font-size: 11px; }
+  .af-trk-island .af-qcard-head { flex-wrap: wrap; gap: 4px 10px; padding-right: 48px; }
+  .af-quote-card.is-collapsed .af-qcard-head { flex-wrap: wrap; gap: 6px 10px; font-size: 14px; }
+  .af-quote-card.is-collapsed .af-qcard-summary { max-width: none; }
+}
