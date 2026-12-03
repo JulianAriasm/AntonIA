@@ -1448,6 +1448,7 @@
     const targetIslandRect = opening ? floatIsland.element.getBoundingClientRect() : null;
     lastIslandBottom = opening ? (floatIsland.getTargetBottom?.() || targetIslandRect.bottom) : 0;
     if (wasIslandOpen !== islandShouldOpen) {
+      if (islandShouldOpen) islandCollapsedByScroll = false;
       islandScrollAnchor = islandShouldOpen ? conv.scrollTop : null;
       userWheelTravel = 0;
       floatIsland.animateMorph(morphFrom, opening ? targetIslandRect : siteHeader.getBoundingClientRect(), opening);
@@ -1681,43 +1682,81 @@
   let islandScrollAnchor = null;
   let userWheelTravel = 0;
   let lastTouchY = null;
+  let islandCollapsedByScroll = false;
   const SCROLL_COLLAPSE_PX = 500;
-  const collapseIslandIfScrolledEnough = () => {
+  const isConvAtBottom = () => conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 24;
+  const reopenIslandAtBottom = () => {
+    if (!islandCollapsedByScroll || quoteIslandOpen || !VIVO.tipo || !home.classList.contains('is-chat')) return;
+    if (!isConvAtBottom()) return;
+    quoteIslandOpen = true;
+    islandCollapsedByScroll = false;
+    islandScrollAnchor = conv.scrollTop;
+    userWheelTravel = 0;
+    paintIsland();
+  };
+  const collapseIslandIfScrolledUp = () => {
     if (!quoteIslandOpen || floatIsland.element.hidden) return;
     if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
-    const scrolledDist = Math.abs(conv.scrollTop - islandScrollAnchor);
-    if (scrolledDist >= SCROLL_COLLAPSE_PX || userWheelTravel >= SCROLL_COLLAPSE_PX) {
+    const scrolledUp = islandScrollAnchor - conv.scrollTop;
+    if (scrolledUp >= SCROLL_COLLAPSE_PX || userWheelTravel >= SCROLL_COLLAPSE_PX) {
       quoteIslandOpen = false;
+      islandCollapsedByScroll = true;
       islandScrollAnchor = null;
       userWheelTravel = 0;
       paintIsland();
     }
   };
   conv.addEventListener('wheel', event => {
-    if (!quoteIslandOpen || floatIsland.element.hidden) return;
-    if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
-    userWheelTravel += Math.abs(event.deltaY || 0);
-    collapseIslandIfScrolledEnough();
+    const dy = event.deltaY || 0;
+    if (dy > 0) {
+      if (quoteIslandOpen && !floatIsland.element.hidden) {
+        islandScrollAnchor = conv.scrollTop;
+        userWheelTravel = 0;
+      } else {
+        reopenIslandAtBottom();
+      }
+      return;
+    }
+    if (dy < 0 && quoteIslandOpen && !floatIsland.element.hidden) {
+      if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
+      userWheelTravel += Math.abs(dy);
+      collapseIslandIfScrolledUp();
+    }
   }, {passive: true});
   conv.addEventListener('touchstart', event => {
     lastTouchY = event.touches?.[0]?.clientY ?? null;
   }, {passive: true});
   conv.addEventListener('touchmove', event => {
-    if (!quoteIslandOpen || floatIsland.element.hidden) return;
-    if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
     const y = event.touches?.[0]?.clientY;
-    if (y != null && lastTouchY != null) userWheelTravel += Math.abs(y - lastTouchY);
-    lastTouchY = y ?? lastTouchY;
-    collapseIslandIfScrolledEnough();
+    if (y == null || lastTouchY == null) { lastTouchY = y ?? lastTouchY; return; }
+    const delta = y - lastTouchY;
+    lastTouchY = y;
+    if (delta < 0) {
+      if (quoteIslandOpen && !floatIsland.element.hidden) {
+        islandScrollAnchor = conv.scrollTop;
+        userWheelTravel = 0;
+      } else {
+        reopenIslandAtBottom();
+      }
+      return;
+    }
+    if (delta > 0 && quoteIslandOpen && !floatIsland.element.hidden) {
+      if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
+      userWheelTravel += delta;
+      collapseIslandIfScrolledUp();
+    }
   }, {passive: true});
   conv.addEventListener('scroll', () => {
-    if (!quoteIslandOpen || floatIsland.element.hidden) return;
     if (performance.now() <= programScrollUntil) {
       islandScrollAnchor = conv.scrollTop;
       userWheelTravel = 0;
       return;
     }
-    collapseIslandIfScrolledEnough();
+    if (quoteIslandOpen && !floatIsland.element.hidden) {
+      collapseIslandIfScrolledUp();
+    } else {
+      reopenIslandAtBottom();
+    }
   }, {passive: true});
   window.addEventListener('resize', syncChatSpacing);
   window.visualViewport?.addEventListener('resize', syncChatSpacing);
