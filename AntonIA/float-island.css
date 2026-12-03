@@ -17,7 +17,6 @@
   box-shadow: none;
 }
 .float-island:has(.af-island-quote) { --float-island-width: 560px; }
-.float-island:has(.af-trk-island) .float-island__surface::before { background: rgba(0, 0, 0, .86); }
 .float-island[hidden] { display: none !important; }
 .float-island[data-morphing] .float-island__surface {
   height: 100%;
