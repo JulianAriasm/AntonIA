@@ -1599,7 +1599,7 @@
     placePin();
     const atBottom = conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 4;
     const verticalGap = Math.max(40, Math.round(window.innerHeight * .25));
-    const minRunway = conv.children.length ? Math.max(0, Math.ceil(conv.clientHeight - 220)) : 0;
+    const minRunway = conv.children.length ? Math.max(0, Math.ceil(conv.clientHeight - 220), chatTopInset()) : 0;
     const bottomSpace = Math.max(verticalGap, minRunway, Math.ceil(conv.getBoundingClientRect().bottom - chatObstructionTop() + verticalGap));
     const next = `${bottomSpace}px`;
     if (conv.style.getPropertyValue('--chat-bottom-space') === next) return;

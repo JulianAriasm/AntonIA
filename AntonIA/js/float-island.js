@@ -170,13 +170,17 @@
       setContent(markup, {animate = false} = {}) {
         const shouldResize = animate && !element.hidden && !element.dataset.morphing && !matchMedia('(prefers-reduced-motion: reduce)').matches;
         const prevRect = shouldResize ? element.getBoundingClientRect() : null;
+        if (resizeAnim) {
+          resizeAnim.cancel();
+          resizeAnim = null;
+          delete element.dataset.resizing;
+        }
         content.innerHTML = markup;
         syncNotchFrame();
         const nextRect = element.hidden ? null : element.getBoundingClientRect();
         targetBottom = nextRect ? nextRect.bottom : 0;
         if (!shouldResize) return;
         if (Math.abs(nextRect.width - prevRect.width) < 3 && Math.abs(nextRect.height - prevRect.height) < 3) return;
-        resizeAnim?.cancel();
         element.dataset.resizing = '1';
         const currentResize = element.animate(
           [
