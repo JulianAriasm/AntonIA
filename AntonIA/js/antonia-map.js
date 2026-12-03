@@ -45,6 +45,9 @@
         map.fitBounds(bounds, {padding:36, maxZoom:15, duration:0});
       });
       map.on('error', () => { el.dataset.mapError = 'true'; });
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(() => map.resize()).observe(el);
+      }
     });
   }
   new MutationObserver(initialize).observe(document.documentElement, {childList:true,subtree:true});

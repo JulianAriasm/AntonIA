@@ -174,12 +174,21 @@
   /* ======== Piezas de la conversación (HTML) ======== */
   const arrow = `<img class="af-arrow" src="${A}arrow-right.svg" width="20" height="20" alt="hacia">`;
   const quoteArrow = `<img class="af-arrow" src="assets/option-card/quote-arrow.svg" width="20" height="20" alt="hacia">`;
+  let chatFeesOpen = false;
+  let islandFeesOpen = false;
+  function quoteCardHead(routeLabel, {collapsible = false, collapsed = false, summary = ''} = {}) {
+    const toggle = collapsible
+      ? `<button type="button" class="af-qcard-toggle" data-toggle-card aria-expanded="${!collapsed}" aria-label="Mostrar u ocultar paso"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`
+      : '';
+    return `<div class="af-qcard-head"><span class="af-result-title">Cotización <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${esc(routeLabel)}</strong><span class="af-qcard-summary">${esc(summary)}</span>${toggle}</div>`;
+  }
   function cardHTML(kind, interactive = false) {
     const d = S.d, q = S.quote;
-    if (kind === 'result') {
+    if (kind === 'result' && q) {
       const p = q.p;
       const content = `${esc(d.item.name)}<span class="af-w">${d.item.weightLabel ? esc(d.item.weightLabel) : `${String(d.item.kg).replace('.', ',')} kg.`}</span>`;
-      return `<div class="af-card af-quote-card af-quote-result"><div class="af-result-heading"><span class="af-result-title">Cotización <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${esc(d.route.o)} → ${esc(d.route.d)}</strong></div><div class="af-result-detail"><div class="af-pair af-result-service"><span class="af-strong">${esc(q.svc.name)}</span><span class="af-chip">${esc(q.svc.days)}</span></div><div class="af-pair af-result-values"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${content}</span></div><div class="af-f af-r"><span class="af-lbl">Valor declarado</span><span class="af-val">${fmt(d.value)}</span></div></div><div class="af-pair af-result-payment"><span class="af-strong">Pago en casa</span>${interactive ? `<label class="af-toggle-row"><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label>` : `<span class="af-strong">${d.cod ? 'Activo' : 'Inactivo'}</span>`}</div><div class="af-fees"><div class="af-pair"><span>Flete</span><span>${fmt(p.flete)}</span></div><div class="af-pair"><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div class="af-pair"><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div><div class="af-total"><span>Costo aproximado</span><span>${fmt(p.total)}</span></div></div></div>`;
+      const chevron = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+      return `<div class="af-card af-quote-card af-quote-result">${quoteCardHead(`${d.route.o} → ${d.route.d}`)}<div class="af-result-detail"><div class="af-pair af-result-service"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-strong">${esc(q.svc.name)}</span></div><span class="af-chip">${esc(q.svc.days)}</span></div><div class="af-pair af-result-values"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${content}</span></div><div class="af-f af-r"><span class="af-lbl">Valor declarado</span><span class="af-val">${fmt(d.value)}</span></div></div><div class="af-pair af-result-payment"><span class="af-strong">Pago en casa</span>${interactive ? `<label class="af-toggle-row"><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label>` : `<span class="af-strong">${d.cod ? 'Activo' : 'Inactivo'}</span>`}</div><div class="af-fees"${chatFeesOpen ? '' : ' hidden'}><div class="af-pair"><span>Flete</span><span>${fmt(p.flete)}</span></div><div class="af-pair"><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div class="af-pair"><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div><div class="af-total"><span>Costo aproximado</span><span class="af-total-end"><span>${fmt(p.total)}</span>${interactive ? `<button type="button" class="af-fees-toggle" data-toggle-fees="chat" aria-expanded="${chatFeesOpen}" aria-label="Ver desglose de costos">${chevron}</button>` : ''}</span></div></div></div>`;
     }
     let h = '<div class="af-card af-quote-card">';
     h += kind === 'result'
@@ -198,33 +207,40 @@
     return h + '</div>';
   }
   function routeCard(route) {
-    if (route) return `<div class="af-card af-progress af-quote-card af-route-summary"><div class="af-result-heading"><span class="af-result-title">Cotización <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${esc(route.o)} ➞ ${esc(route.d)}</strong></div></div>`;
+    if (route) return `<div class="af-card af-progress af-quote-card af-route-summary">${quoteCardHead(`${route.o} → ${route.d}`, {collapsible: true, collapsed: true})}</div>`;
     const city = (key, label) => {
       const value = route?.[key] || routeDraft[key];
-      const content = `<span class="af-route-value${value ? '' : ' af-placeholder'}">${value ? esc(value) : `Ciudad de ${label.toLowerCase()}`}</span>${route ? '' : '<img src="assets/chevron-down.svg" width="16" height="16" alt="">'}`;
-      return route ? `<div class="af-route-field" aria-label="${label}: ${esc(value)}">${content}</div>` : `<button type="button" class="af-route-field af-route-choice" data-route-city="${key}" aria-label="Seleccionar ciudad de ${label.toLowerCase()}" aria-haspopup="listbox" aria-expanded="false">${content}</button>`;
+      const content = `<span class="af-route-value${value ? '' : ' af-placeholder'}">${value ? esc(value) : `Ciudad de ${label.toLowerCase()}`}</span><img src="assets/chevron-down.svg" width="16" height="16" alt="">`;
+      return `<button type="button" class="af-route-field af-route-choice" data-route-city="${key}" aria-label="Seleccionar ciudad de ${label.toLowerCase()}" aria-haspopup="listbox" aria-expanded="false">${content}</button>`;
     };
-    return `<div class="af-card af-progress af-quote-card af-route-card"><div class="af-route-heading">Origen → Destino</div><div class="af-route-fields">${city('o', 'origen')}${route ? '<span class="af-route-swap" aria-hidden="true"><img src="assets/city-swap.svg" width="16" height="16" alt=""></span>' : '<button type="button" class="af-route-swap" data-route-swap aria-label="Intercambiar origen y destino"><img src="assets/city-swap.svg" width="16" height="16" alt=""></button>'}${city('d', 'destino')}</div></div>`;
+    const label = routeDraft.o && routeDraft.d ? `${routeDraft.o} → ${routeDraft.d}` : routeDraft.o ? `${routeDraft.o} → Destino` : routeDraft.d ? `Origen → ${routeDraft.d}` : 'Origen → Destino';
+    return `<div class="af-card af-progress af-quote-card af-route-card" data-quote-step="1">${quoteCardHead(label, {collapsible: true})}<div class="af-qcard-body"><div class="af-route-fields">${city('o', 'origen')}<button type="button" class="af-route-swap" data-route-swap aria-label="Intercambiar origen y destino"><img src="assets/city-swap.svg" width="16" height="16" alt=""></button>${city('d', 'destino')}</div></div></div>`;
   }
   function progressHTML(showControls = false) {
     const d = S.d;
     if (S.step === 2 && d.route) return routeCard(d.route);
     if (S.step === 3 && d.item && !showControls) return `<div class="af-card af-progress af-quote-card"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${esc(d.item.name)}<span class="af-w">${d.item.weightLabel ? esc(d.item.weightLabel) : `${String(d.item.kg).replace('.', ',')} kg.`}</span></span></div></div>`;
     if ((S.step === 4 && d.value != null) || showControls) {
-      const value = d.value ?? 45000;
-      return `<div class="af-card af-progress af-quote-card af-quote-controls"><span class="af-declared-title">Valor declarado</span><div class="af-declared-body"><output class="af-declared-value" data-declared-output for="af-declared-range">${fmt(value)}</output><input id="af-declared-range" aria-label="Valor declarado" type="range" min="45000" max="2000000" step="1" value="${value}" data-quote-range><div class="af-range-labels"><span>${fmt(45000)}</span><span>${fmt(2000000)}</span></div></div>${showControls ? '<button type="button" class="af-frm-ok" data-quote-continue>Continuar</button>' : ''}</div>`;
+      const routeLabel = d.route ? `${d.route.o} → ${d.route.d}` : 'Origen → Destino';
+      const val = d.value != null ? fmt(d.value) : '';
+      return `<div class="af-card af-progress af-quote-card af-value-card" data-quote-step="3">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><form class="af-value-form" data-value-form novalidate><input type="text" inputmode="numeric" class="af-value-input" data-declared-input placeholder="Ingresa el valor declarado" value="${esc(val)}" aria-label="Ingresa el valor declarado" autocomplete="off"></form><p class="af-value-error" data-value-error hidden></p></div></div>`;
     }
     return '';
   }
   const PARCEL_SIZES = [
-    {id: 'documento', label: 'Documento', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/rate-document.svg'},
+    {id: 'documento', label: 'Documentos', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/rate-document.svg'},
     {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/rate-box.svg'},
     {id: 'mediano', label: 'Mediano', weight: '3–10 kg', min: 3, max: 10, dims: [50, 38, 42], icon: 'assets/rate-box.svg'},
     {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/rate-box.svg'}
   ];
   function parcelHTML() {
-    const cards = PARCEL_SIZES.map(size => `<button type="button" class="af-svc af-choice af-parcel-option" data-parcel-size="${size.id}" aria-pressed="false"><span class="af-choice-badge">${esc(size.weight)}</span><span class="af-choice-copy"><span class="af-t">${esc(size.label)}</span><span class="af-s">${size.dims ? `${size.dims.join(' × ')} cm` : 'Documentos'}</span></span></button>`).join('');
-    return `<div class="af-parcel-grid" data-parcel-options aria-label="Tamaño del envío">${cards}</div>`;
+    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
+    const rows = PARCEL_SIZES.map(size => {
+      const weight = size.weight.replace(' kg', 'Kg');
+      const detail = size.dims ? `${size.dims.join(' × ')} cm` : 'Documentos en general';
+      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><img src="${size.icon}" width="24" height="24" alt=""><span class="af-parcel-row-copy"><span class="af-parcel-row-title"><b>${esc(size.label)}</b><i aria-hidden="true">|</i><span>${esc(weight)}</span></span><span class="af-parcel-row-detail">${esc(detail)}</span></span></button>`;
+    }).join('');
+    return `<div class="af-card af-quote-card" data-quote-step="2">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options aria-label="Tamaño del envío">${rows}</div></div></div>`;
   }
   function finishParcel(item) {
     S.d.item = item; S.step = 3;
@@ -234,13 +250,39 @@
   }
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
   function servicesHTML() {
-    const cards = SERVICES.map((s, i) => `<button type="button" class="af-svc af-choice" data-svc="${i}"><span class="af-choice-badge">${esc(s.days)}</span><span class="af-choice-copy"><span class="af-t">${esc(s.name)}</span><span class="af-p">${fmt(price(s, S.d).total)}</span></span></button>`).join('');
-    return `<div class="af-carw"><div class="af-car af-choices">${cards}</div>${pager(SERVICES.length)}</div>`;
+    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
+    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-service-radio" aria-hidden="true"></span><span class="af-service-row-copy"><span class="af-service-row-title"><b>${esc(s.name)}</b><i aria-hidden="true">|</i><small>${esc(s.days)}</small></span><span class="af-service-row-price">${fmt(price(s, S.d).total)}</span></span></button>`).join('');
+    return `<div class="af-card af-quote-card af-service-card" data-quote-step="4">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">¿Con qué servicio quieres enviarla?</p><div class="af-service-list" role="group" aria-label="Servicios disponibles">${rows}</div></div></div>`;
+  }
+  function finalServiceCardsHTML() {
+    const pills = SERVICES.slice(0, 4).map((s, i) => {
+      const selected = S.quote?.svc.name === s.name;
+      const label = s.days.toLowerCase().replace(/\bdia\b/g, 'día');
+      return `<button type="button" class="af-svc-card" data-svc-card="${i}" aria-pressed="${selected}">${esc(label)}</button>`;
+    }).join('');
+    return `<div class="af-svc-cards" role="group" aria-label="Servicios de envío">${pills}</div>`;
+  }
+  function changesTagHTML(label = 'Cambios', shuffle = false) {
+    const icon = shuffle
+      ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3h2.5v2.5M13.5 3l-4 4M2.5 13l4-4M11 13h2.5v-2.5M13.5 13l-4-4M2.5 3l4 4"/></svg>'
+      : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.2V3.5a1 1 0 0 1 1-1h4.7a1 1 0 0 1 .7.3l4.3 4.3a1 1 0 0 1 0 1.4l-4.7 4.7a1 1 0 0 1-1.4 0L2.8 8.9a1 1 0 0 1-.3-.7Z"/><circle cx="5.5" cy="5.5" r=".9" fill="currentColor" stroke="none"/></svg>';
+    return `<span class="af-changes-tag">${icon}${esc(label)}</span>`;
+  }
+  function cardChevronButton() {
+    return '<span class="af-qcard-summary"></span><button type="button" class="af-qcard-toggle" data-toggle-card aria-expanded="true" aria-label="Desplegar o contraer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 10l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+  }
+  function roleCardHTML() {
+    return `<div class="af-card af-quote-card" data-track-card="role"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Tipo de usuario</p><div class="af-chips" role="group" aria-label="Selecciona tu rol"><button type="button" class="af-pick" data-role="remitente">Remitente</button><button type="button" class="af-pick" data-role="destinatario">Destinatario</button></div></div></div>`;
+  }
+  function otpCardHTML() {
+    const digits = Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('');
+    return `<div class="af-card af-quote-card" data-track-card="otp"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Código de seguridad OTP</p><form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${digits}</div><p class="af-otp-error" role="alert" hidden></p></form></div></div>`;
   }
   function optsHTML(rest) {
     const ids = cambiosRol().filter(id => !rest || !agotado(id));
-    const cards = ids.map(id => `<button type="button" class="af-svc af-opt af-choice" data-opt="${id}"${agotado(id) ? ' disabled' : ''}>${COBRA[id] ? '<span class="af-choice-badge">Con costo</span>' : ''}<span class="af-choice-copy"><span class="af-t">${esc(CAMBIOS[id])}</span><span class="af-s">${esc(DESC[id])}</span></span></button>`).join('');
-    return `<div class="af-carw"><div class="af-car af-choices">${cards}</div>${pager(ids.length)}</div>`;
+    const roleLabel = rolDe() === 'remitente' ? 'Cambios remitente' : 'Cambios destinatario';
+    const rows = ids.map(id => `<button type="button" class="af-change-item" data-opt="${id}"${agotado(id) ? ' disabled' : ''}><span class="af-change-item-copy"><span class="af-change-item-title"><strong>${esc(CAMBIOS[id])}</strong>${COBRA[id] ? '<span class="af-change-cost-inline">| Con costo</span>' : ''}</span><span class="af-change-item-desc">${esc(DESC[id])}</span></span></button>`).join('');
+    return `<div class="af-card af-quote-card" data-track-card="opts"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}${cardChevronButton()}</div><div class="af-qcard-body"><div class="af-changes-list" role="list">${rows}</div></div></div>`;
   }
   const campos = id => {
     const f = FORMS[id].f.slice();
@@ -268,12 +310,52 @@
   };
   const listar = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
   const low = s => s.charAt(0).toLowerCase() + s.slice(1);
+  function formBubbleChips(id, fieldIndex) {
+    const f = campos(id)[fieldIndex];
+    if (!f || f[0] !== 'dd') return '';
+    const opts = f[2] || [];
+    const cur = String(S.tr?.vals?.[fieldIndex] || '');
+    return `<div class="af-bubble-chips" role="group" aria-label="${esc(f[1])}">${opts.map(opt => `<button type="button" class="af-bubble-chip" data-bubble-dd="${fieldIndex}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('')}</div>`;
+  }
   function formPrompt(id) {
-    const tf = textFields(id), req = tf.filter(x => !x.opt).map(x => low(x.f[1])), opt = tf.filter(x => x.opt).map(x => low(x.f[1]));
-    const t = esc(FORMS[id].t) + '.';
-    if (req.length) return `${t} Escribe en un solo mensaje ${esc(listar(req))}${opt.length ? `, y si quieres, ${esc(listar(opt))}` : ''}. Por ejemplo: <b>«${esc(EJEMPLO[id])}»</b>.`;
-    if (opt.length) return `${t} Elige las opciones en la tarjeta. Si quieres, escribe ${esc(listar(opt))} en el campo de abajo.`;
-    return `${t} Elige las opciones en la tarjeta.`;
+    const t = S.tr;
+    const isDest = t?.role !== 'remitente';
+    switch (id) {
+      case 'dir':
+        return `${isDest ? 'Para cambiar la dirección donde recibirás tu paquete, necesito estos datos:' : 'Para realizar el cambio de tu dirección, necesito que me proporciones los siguientes datos:'}<ol><li>Nueva dirección</li><li>Complemento de dirección${isDest ? ' (opcional)' : ''}</li><li>Barrio</li><li>Tipo de vivienda${isDest ? ' (opcional)' : ''}</li></ol>`;
+      case 'ciudad':
+        return `${isDest ? 'Para cambiar la ciudad donde recibirás tu paquete, necesito estos datos:' : 'Para cambiar la ciudad de destino, necesito estos datos:'}<ol><li>Nueva ciudad</li><li>Dirección en la nueva ciudad</li><li>Complemento (opcional)</li><li>Barrio</li><li>Tipo de vivienda</li></ol><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>`;
+      case 'reprog': {
+        const idx = campos(id).findIndex(f => f[0] === 'dd' && /franja/i.test(f[1]));
+        return `¿Para qué fecha deseas ${isDest ? 'recibir tu paquete' : 'reprogramar la entrega'}? Elige también una franja horaria. Este cambio tiene un costo adicional.${idx >= 0 ? formBubbleChips(id, idx) : ''}`;
+      }
+      case 'nuevo': {
+        const idx = campos(id).findIndex(f => f[0] === 'dd' && /fecha/i.test(f[1]));
+        return `¿Cuándo quieres que intentemos entregar ${isDest ? 'tu paquete ' : ''}de nuevo? Si deseas, también puedes dejar una nota para el repartidor.${idx >= 0 ? formBubbleChips(id, idx) : ''}`;
+      }
+      case 'dest':
+        return 'Para cambiar el destinatario del envío, necesito los datos de la nueva persona:<ol><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Teléfono de contacto</li><li>Correo electrónico</li><li>Ciudad y dirección de entrega</li></ol>';
+      case 'vecino':
+        return `${isDest ? 'Para que un vecino reciba tu paquete, necesito:' : 'Para autorizar a un vecino a recibir el paquete, necesito:'}<ol><li>Nombre completo</li><li>Número de documento</li><li>Celular</li><li>Apartamento o casa</li></ol>`;
+      case 'punto':
+        return '¿En qué ciudad y punto Inter quieres recoger tu paquete? El horario indicado es de lunes a sábado, de 8 a.m. a 6 p.m.';
+      case 'tercero':
+        return 'Para autorizar a otra persona a recoger el paquete, necesito:<ol><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Número de celular</li></ol>';
+      case 'factura':
+        return 'Para modificar la factura electrónica, necesito:<ol><li>Razón social o nombre</li><li>Tipo de documento</li><li>Número de documento o NIT</li><li>Correo electrónico</li></ol>';
+      case 'origen': {
+        const idx = campos(id).findIndex(f => f[0] === 'dd' && /motivo/i.test(f[1]));
+        return `¿Por qué quieres ${isDest ? 'devolver el paquete al remitente' : 'que el paquete vuelva al remitente'}? Si deseas, cuéntame más.${idx >= 0 ? formBubbleChips(id, idx) : ''}`;
+      }
+      case 'valor':
+        return 'El valor actual a cobrar es $0. ¿Cuál es el nuevo valor? Si deseas, también puedes dejar una nota. Este cambio tiene un costo adicional.';
+      case 'retener':
+        return 'Para retener la entrega, necesito saber:<ol><li>Hasta cuándo deseas retenerla</li><li>Motivo de la retención (opcional)</li></ol><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>';
+      default: {
+        const tf = textFields(id), req = tf.filter(x => !x.opt).map(x => low(x.f[1]));
+        return `${esc(FORMS[id].t)}.${req.length ? ` Indícame ${esc(listar(req))}.` : ''}`;
+      }
+    }
   }
   let formSeq = 0;
   function formHTML() {
@@ -351,16 +433,46 @@
     };
     if (/^omit/i.test(text.trim())) { tf.filter(x => x.opt && empty(x)).forEach(x => { skip[x.i] = true; }); return {bad}; }
     const parts = text.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+    const allFields = campos(t.form);
+    const matchDdOption = (part, opts) => {
+      const np = norm(part);
+      if (!np) return null;
+      const exact = opts.find(o => norm(o) === np);
+      if (exact) return exact;
+      if (/^(cc|c\.c\.?|ciudadan[ií]a)$/.test(np)) return opts.find(o => /ciudadan/i.test(o)) || null;
+      if (/^(ce|c\.e\.?|extranjer[ií]a)$/.test(np)) return opts.find(o => /extranjer/i.test(o)) || null;
+      if (/^(apto|apartamento)$/.test(np)) return opts.find(o => /apartamento/i.test(o)) || null;
+      return opts.find(o => {
+        const no = norm(o);
+        return (np.length >= 3 && no.includes(np)) || (no.length >= 4 && np.includes(no));
+      }) || null;
+    };
     const labeled = p => Object.values(LABEL).some(re => re.test(p));
     const pendReq = tf.filter(x => !x.opt && empty(x)), pendAll = tf.filter(empty);
-    // Si solo falta un dato, todo el mensaje es ese dato.
-    if (parts.length && !parts.some(labeled) && (pendReq.length === 1 || (!pendReq.length && pendAll.length === 1))) {
+    const pendDd = allFields.map((f, i) => ({f, i})).filter(x => x.f[0] === 'dd' && !String(V[x.i] || '').trim());
+    // Primero intentar asignar opciones de selección única (chips) presentes en el texto.
+    const consumedDdParts = new Set();
+    parts.forEach((p, idx) => {
+      for (const dd of pendDd) {
+        if (String(V[dd.i] || '').trim()) continue;
+        const m = matchDdOption(p, dd.f[2] || []);
+        if (m) {
+          V[dd.i] = m;
+          delete t.errors[dd.i];
+          consumedDdParts.add(idx);
+          break;
+        }
+      }
+    });
+    // Si solo falta un dato de texto y no hubo partes múltiples, todo el mensaje restante es ese dato.
+    const unconsumedParts = parts.filter((_, idx) => !consumedDdParts.has(idx));
+    if (unconsumedParts.length && !unconsumedParts.some(labeled) && (pendReq.length === 1 || (!pendReq.length && pendAll.length === 1))) {
       const x = pendReq[0] || pendAll[0];
-      const whole = x.kind === 'name' || x.kind === 'free' || x.kind === 'addr' ? text.trim() : parts[0];
+      const whole = (x.kind === 'name' || x.kind === 'free' || x.kind === 'addr') && !consumedDdParts.size ? text.trim() : unconsumedParts[0];
       put(x, whole); return {bad};
     }
     const rest = [];
-    for (const p of parts) {
+    for (const p of unconsumedParts) {
       let used = false;
       for (const x of tf) {
         const m = p.match(LABEL[x.kind]);
@@ -379,21 +491,48 @@
   }
   async function formReply(text) {
     const t = S.tr, id = t.form;
+    const V = t.vals || (t.vals = {});
+    if (/^(confirmar|confirmo|listo|modificar|enviar|s[ií]|dale|acepto(\s+y\s+confirmo)?)$/i.test(text.trim())) {
+      const missingReq = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim());
+      if (!missingReq) {
+        V.tyc = true;
+        renderQuoteIsland(true);
+        return doneChange();
+      }
+    }
     spin(); await wait(900);
     const {bad} = fillFromText(text);
-    const tf = textFields(id), V = t.vals;
+    const tf = textFields(id);
     const faltan = tf.filter(x => !x.opt && !String(V[x.i] || '').trim());
-    const listasPend = campos(id).filter((f, i) => f[0] === 'dd' && !f[3] && !String(V[i] || '').trim());
-    const formCard = [...conv.querySelectorAll('.af-frm')].reverse().find(el => el.dataset.form === id);
-    if (formCard) refreshForm(formCard);
+    const listasPend = campos(id).map((f, i) => ({f, i})).filter(x => x.f[0] === 'dd' && !x.f[3] && !String(V[x.i] || '').trim());
+    quoteIslandOpen = true;
+    paintIsland();
     updateComposerLabel();
     let msg;
-    if (faltan.length) {
+    const missingItems = [
+      ...faltan.map(x => ({label: x.f[1], dd: false, i: x.i})),
+      ...listasPend.map(x => ({label: x.f[1], dd: true, i: x.i}))
+    ];
+    if (missingItems.length) {
       const malos = [...bad].map(k => NOMBRE_DATO[k]).filter(Boolean);
-      msg = `${malos.length ? `Revisa ${esc(listar(malos))}: el valor aparece marcado en la tarjeta. ` : 'Gracias. '}Me falta${faltan.length > 1 ? 'n' : ''}: <b>${esc(listar(faltan.map(x => low(x.f[1]))))}</b>. Escríbe${faltan.length > 1 ? 'los' : 'lo'} en el campo de abajo.`;
-    } else if (listasPend.length || !V.tyc) {
-      msg = `Listo, ya tengo tus datos. ${listasPend.length ? `Elige ${esc(listar(listasPend.map(f => low(f[1]))))} en la tarjeta, acepta` : 'Acepta'} los términos y toca «Modificar envío».`;
-    } else msg = 'Listo, ya tengo tus datos. Revisa la tarjeta y toca «Modificar envío».';
+      const prefix = malos.length ? `Revisa ${esc(listar(malos))}: el valor aparece marcado en el resumen superior. ` : 'Anotado. ';
+      const firstDd = missingItems.find(m => m.dd);
+      const chips = firstDd ? formBubbleChips(id, firstDd.i) : '';
+      if (missingItems.length === 1) {
+        msg = `${prefix}¿Cuál es ${low(missingItems[0].label)}?${chips}`;
+      } else {
+        msg = `${prefix}Me faltan estos datos:<ol>${missingItems.map(m => `<li>${esc(m.label)}</li>`).join('')}</ol>${chips}`;
+      }
+    } else if (!V.tyc) {
+      if (/acepto|t[eé]rminos/i.test(text)) {
+        V.tyc = true;
+        renderQuoteIsland(true);
+        return doneChange();
+      }
+      msg = 'Listo, ya tengo todos tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).';
+    } else {
+      return doneChange();
+    }
     agentMessage(msg);
   }
   const resumen = (id, V) => campos(id).map((f, i) => f[0] === 'ro' ? [f[1], f[2]] : ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? [f[1], V[i]] : null).filter(Boolean);
@@ -414,41 +553,53 @@
   function trackStepIndex() {
     return S.est <= 1 ? 0 : S.est === 2 ? 1 : S.est === 3 ? 2 : S.est === 4 ? 3 : S.est === 13 ? 5 : 4;
   }
-  function trackHTML() {
+  function trackHTML(isIsland = false) {
     const t = S.tr;
-    const tabs = [['mapa', 'Mapa', 'tab-box'], ['datos', 'Datos', 'tab-doc'], ['historial', 'Historial', 'tab-clock']];
-    let h = `<div class="af-trk"><div class="af-track-guide"><div class="af-sub">Guía ${esc(t.guia)}</div></div>`;
-    h += `<div class="af-track-meta"><div class="af-tags"><span class="af-chip">Mensajería expresa</span></div><div class="af-desc">Entrega en dirección ・ Sin cobro</div></div>`;
-    h += `<div class="af-tabs" role="tablist">${tabs.map(([k, l, i]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}"><img src="${A}${i}.svg" width="16" height="16" alt="">${l}</button>`).join('')}</div>`;
+    const tabIcons = {
+      mapa: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></svg>',
+      datos: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5M9 13h6M9 17h4"/></svg>',
+      historial: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+    };
+    const tabs = [['mapa', 'Mapa'], ['datos', 'Estado'], ['historial', 'Detalles']];
+    const head = `<div class="af-qcard-head"><span class="af-result-title">Guía ${esc(t.guia)} <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la guía" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Información simulada del envío para seguimiento de ejemplo.</span></span><strong>Medellín → Abejorral</strong></div>`;
+    let h = `<div class="af-trk${isIsland ? ' af-trk-island' : ''}">${head}`;
+    h += `<div class="af-track-meta"><span class="af-track-meta-copy">Entrega en dirección · Sin cobro</span><span class="af-chip">Mensajería expresa</span></div>`;
+    h += `<div class="af-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}">${tabIcons[k]}${l}</button>`).join('')}</div>`;
     h += '<div class="af-tab-panel">';
     if (t.tab === 'mapa') {
       h += mapHTML(false);
     } else if (t.tab === 'datos') {
       const activeStep = trackStepIndex();
-      const timeline = TRACK_STEPS.map(({title: name}, index) => `<div class="af-track-step ${index < activeStep ? 'is-complete' : index === activeStep ? 'is-current' : ''}"><div class="af-track-rail"><span></span></div><div class="af-track-step-text"><strong>${esc(name)}</strong><small>${index === activeStep ? esc(t.addr ? 'Cambio de dirección solicitado' : estado()[0]) : index > activeStep ? 'Próximo' : 'Completado'}</small></div></div>`).join('');
-      h += `<div class="af-track-timeline" aria-label="Progreso del envío">${timeline}</div>
-      <div class="af-lista"><div class="af-it"><span class="af-av"><img src="${A}buildings.svg" width="17" height="17" alt=""></span><div><div class="af-k">Origen</div><div class="af-v">Medellín · Centro Logístico Principal</div></div></div><div class="af-it"><span class="af-av"><img src="${A}location.svg" width="17" height="17" alt=""></span><div><div class="af-k">Destino</div><div class="af-v">${t.addr ? esc(t.addr) : 'Abejorral · Andrea López'}</div></div></div></div>`;
+      const pct = Math.round(((activeStep + 0.5) / TRACK_STEPS.length) * 100);
+      const dots = TRACK_STEPS.map((_, index) => `<span class="af-track-hdot ${index < activeStep ? 'is-complete' : index === activeStep ? 'is-current' : ''}"></span>`).join('');
+      const steps = TRACK_STEPS.map(({title: name, date}, index) => {
+        const sub = index === activeStep ? (date || 'En curso') : index > activeStep ? 'Próximo' : (date || 'Completado');
+        return `<div class="af-track-hstep ${index === activeStep ? 'is-current' : ''}"><strong>${esc(name)}</strong><small>${esc(sub)}</small></div>`;
+      }).join('');
+      h += `<div class="af-track-hwrap" aria-label="Progreso del envío"><div class="af-track-hrail" style="--track-progress:${pct}%">${dots}</div><div class="af-track-hsteps">${steps}</div></div>`;
+      h += `<div class="af-track-places"><div class="af-track-place"><img src="${A}buildings.svg" width="20" height="20" alt=""><div class="af-track-place-copy"><strong>Medellín · Centro Logístico Principal</strong><span>Origen</span></div></div><div class="af-track-place"><img src="${A}location.svg" width="20" height="20" alt=""><div class="af-track-place-copy"><strong>${t.addr ? esc(t.addr) : 'Abejorral · Andrea López'}</strong><span>Destino</span></div></div></div>`;
     } else {
       const activeStep = trackStepIndex();
+      const pct = Math.round(((activeStep + 0.5) / TRACK_STEPS.length) * 100);
       const events = TRACK_STEPS.map((step, index) => {
-        const state = index < activeStep ? 'ok' : index === activeStep ? 'cur' : '';
+        const cls = index < activeStep ? 'is-complete' : index === activeStep ? 'is-current' : '';
         const when = index > activeStep ? 'Próximo' : (step.date || '');
-        return `<div class="af-ev ${state}"><span class="af-ind"></span><div class="af-tx"><b>${esc(step.title)}</b><span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}</div></div>`;
+        return `<div class="af-hist-item ${cls}"><span class="af-hist-dot" aria-hidden="true"></span><strong>${esc(step.title)}</strong><span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}</div>`;
       }).join('');
-      h += `<div class="af-evs" aria-label="Historial del envío">${events}</div>`;
+      h += `<div class="af-hist-wrap" aria-label="Historial del envío"><div class="af-hist-list" style="--hist-progress:${pct}%">${events}</div></div>`;
     }
     return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></div>';
   }
   function itemHTML(v) {
     switch (v.t) {
-      case 'agent': return `<div class="af-agent"><div class="af-txt">${v.html}</div></div>`;
+      case 'agent': return v.html ? `<div class="af-agent"><div class="af-txt">${v.html}</div></div>` : '';
       case 'card': return progressHTML();
       case 'route-empty': return routeCard(null);
       case 'quote-controls': return progressHTML(true);
       case 'parcel': return parcelHTML();
-      case 'role-chips': return '<div class="af-chips" role="group" aria-label="Selecciona tu rol"><button type="button" class="af-pick" data-role="remitente">Remitente</button><button type="button" class="af-pick" data-role="destinatario">Destinatario</button></div>';
-      case 'otp': return `<form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('')}</div><p class="af-otp-error" role="alert" hidden></p></form>`;
-      case 'result': return `<div class="af-stack af-result-stack">${cardHTML('result', true)}<div class="af-note"><img src="${A}info-circle.svg" width="20" height="20" alt=""><span>Esto es una simulación: no te cobramos ni programamos una recogida.</span></div></div>`;
+      case 'role-chips': return roleCardHTML();
+      case 'otp': return otpCardHTML();
+      case 'result': return finalServiceCardsHTML();
       case 'services': return servicesHTML();
       case 'opts': return optsHTML(v.rest);
       case 'form': return formHTML();
@@ -489,9 +640,26 @@
   cityThumb.addEventListener('lostpointercapture', () => { cityDrag = null; });
   cityTrack.addEventListener('pointerdown', e => { if (e.target === cityTrack) cityList.scrollTop = (e.clientY - cityTrack.getBoundingClientRect().top - cityThumb.offsetHeight / 2) / Math.max(1, cityTrack.clientHeight - cityThumb.offsetHeight) * (cityList.scrollHeight - cityList.clientHeight); });
   function positionCityPopup() {
-    if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); return; }
+    if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('top'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); return; }
+    const card = cityTrigger?.closest('.af-route-card');
+    if (card) {
+      const rect = card.getBoundingClientRect();
+      const width = Math.min(rect.width, innerWidth - 32);
+      const spaceBelow = innerHeight - rect.bottom - 16;
+      cityPopup.style.width = `${width}px`;
+      cityPopup.style.left = `${Math.max(16, rect.left)}px`;
+      if (spaceBelow >= 160) {
+        cityPopup.style.top = `${rect.bottom + 8}px`;
+        cityPopup.style.bottom = 'auto';
+      } else {
+        cityPopup.style.top = 'auto';
+        cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 8)}px`;
+      }
+      return;
+    }
     const rect = form.getBoundingClientRect(), width = Math.min(rect.width, innerWidth - 32);
     cityPopup.style.width = `${width}px`; cityPopup.style.left = `${Math.max(16, rect.left)}px`;
+    cityPopup.style.top = 'auto';
     cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 16)}px`;
   }
   function closeCityPicker(restoreFocus = false) {
@@ -512,14 +680,28 @@
       option.setAttribute('aria-selected', String(routeDraft[cityTrigger.dataset.routeCity] === selectedCity));
       option.textContent = label;
       option.addEventListener('click', () => {
-        if (!cityTrigger || S.step !== 1) return closeCityPicker();
+        if (!cityTrigger) return closeCityPicker();
         const card = cityTrigger.closest('.af-progress'), key = cityTrigger.dataset.routeCity;
-        routeDraft[key] = selectedCity; updateComposerLabel(); const value = cityTrigger.querySelector('.af-route-value'); value.textContent = selectedCity; value.classList.remove('af-placeholder');
+        const editingEarlier = S.step > 1;
+        const targetRoute = editingEarlier ? {...(S.d.route || routeDraft)} : routeDraft;
+        targetRoute[key] = selectedCity;
+        if (!editingEarlier) routeDraft[key] = selectedCity;
+        updateComposerLabel();
+        const value = cityTrigger.querySelector('.af-route-value'); value.textContent = selectedCity; value.classList.remove('af-placeholder');
+        const headRoute = card?.querySelector('.af-qcard-head strong');
+        if (headRoute) headRoute.textContent = targetRoute.o && targetRoute.d ? `${targetRoute.o} → ${targetRoute.d}` : targetRoute.o ? `${targetRoute.o} → Destino` : `Origen → ${targetRoute.d}`;
         closeCityPicker(true);
         if (input.value && !matchMedia('(max-width: 600px)').matches) { input.value = ''; input.dispatchEvent(new Event('input', {bubbles: true})); }
-        if (routeDraft.o && routeDraft.d) {
+        if (editingEarlier) {
+          S.d.route = targetRoute;
+          routeDraft = {...targetRoute};
+          collapseQuoteCard(card);
+          recalculateQuoteFromEdit();
+        } else if (routeDraft.o && routeDraft.d) {
           const route = {...routeDraft};
-          userBubble(`${route.o} a ${route.d}`); completeRoute(route, card);
+          userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route, card);
+        } else {
+          paintVivo();
         }
       });
       cityList.append(option);
@@ -528,7 +710,8 @@
     if (!matches.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; cityList.append(empty); }
   }
   function openCityPicker(trigger) {
-    if (S.step !== 1 || S.busy) return;
+    if (S.busy) return;
+    if (S.step !== 1 && trigger.closest('.af-quote-card')?.classList.contains('is-collapsed')) return;
     if (composerLabel) composerLabel.textContent = `Busca la ciudad de ${trigger.dataset.routeCity === 'o' ? 'origen' : 'destino'}`;
     if (cityTrigger === trigger && !cityLayer.hidden) return closeCityPicker(true);
     closeCityPicker(); cityTrigger = trigger; cityTrigger.setAttribute('aria-expanded', 'true');
@@ -552,7 +735,43 @@
   window.addEventListener('resize', positionCityPopup);
   window.visualViewport?.addEventListener('resize', positionCityPopup);
 
-  /* ======== Conversación (se acumula en #conversation del home) ======== */
+  function collapseQuoteCard(card) {
+    if (!card) return;
+    const step = Number(card.dataset.quoteStep);
+    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : (routeDraft.o && routeDraft.d ? `${routeDraft.o} → ${routeDraft.d}` : 'Origen → Destino');
+    const headRoute = card.querySelector('.af-qcard-head strong');
+    if (headRoute) headRoute.textContent = routeLabel;
+    const sumEl = card.querySelector('.af-qcard-summary');
+    if (sumEl) {
+      if (step === 2 && S.d.item) sumEl.textContent = S.d.item.name;
+      else if (step === 3 && S.d.value != null) sumEl.textContent = fmt(S.d.value);
+      else if (step === 4 && S.quote) sumEl.textContent = S.quote.svc.name;
+      else sumEl.textContent = '';
+    }
+    card.classList.add('is-collapsed');
+    card.querySelector('[data-toggle-card]')?.setAttribute('aria-expanded', 'false');
+  }
+  function collapseTrackingCard(card, summary = '') {
+    if (!card) return;
+    const sumEl = card.querySelector('.af-qcard-summary');
+    if (sumEl) sumEl.textContent = summary;
+    card.classList.add('is-collapsed');
+    card.querySelector('[data-toggle-card]')?.setAttribute('aria-expanded', 'false');
+  }
+  function recalculateQuoteFromEdit() {
+    if (S.quote) S.quote.p = price(S.quote.svc, S.d);
+    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
+    conv.querySelectorAll('.af-quote-card .af-qcard-head strong').forEach(el => { el.textContent = routeLabel; });
+    conv.querySelectorAll('[data-svc]').forEach(btn => {
+      const pEl = btn.querySelector('.af-service-row-price');
+      if (pEl) pEl.textContent = fmt(price(SERVICES[Number(btn.dataset.svc)], S.d).total);
+    });
+    conv.querySelectorAll('[data-svc-card]').forEach(btn => {
+      const pEl = btn.querySelector('.af-svc-card-price');
+      if (pEl) pEl.textContent = fmt(price(SERVICES[Number(btn.dataset.svcCard)], S.d).total);
+    });
+    paintVivo();
+  }
   function syncOtpComposer() {
     const isOtpMobile = window.matchMedia('(max-width: 760px)').matches && S.tr?.auth === 'otp';
     home.classList.toggle('is-otp-entry', isOtpMobile);
@@ -580,6 +799,16 @@
     composerLabel.textContent = prompt;
     input?.setAttribute('aria-label', prompt);
   }
+  let programScrollUntil = 0;
+  function markProgramScroll(ms = 1200) {
+    programScrollUntil = Math.max(programScrollUntil, performance.now() + ms);
+  }
+  function scrollConvTo(top) {
+    const target = Math.max(0, top);
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    markProgramScroll(1200);
+    conv.scrollTo({top: target, behavior});
+  }
   function reveal() { conv.hidden = false; home.classList.add('is-chat'); }
   // Burbuja de usuario con el mismo marcado del home (para acciones con botones).
   function userBubble(text) {
@@ -587,7 +816,7 @@
     message.className = 'message-user';
     const p = document.createElement('p'); p.textContent = text;
     message.append(p); conv.append(message); reveal();
-    conv.scrollTop = conv.scrollHeight;
+    scrollConvTo(conv.scrollHeight);
   }
   let spinEl = null;
   function spin(text = 'Revisando tu solicitud') {
@@ -597,32 +826,26 @@
     spinEl.className = 'af-spin';
     spinEl.innerHTML = `<img src="${A}spinner-sm.svg" width="16" height="16" alt=""><span>${esc(text)}</span>`;
     conv.append(spinEl); reveal();
-    conv.scrollTop = conv.scrollHeight;
+    scrollConvTo(conv.scrollHeight);
   }
   // Las tarjetas interactivas de turnos anteriores quedan como registro.
   function freeze() {
-    conv.querySelectorAll('.af-turn [data-svc], .af-turn [data-opt]').forEach(b => { b.disabled = true; });
+    conv.querySelectorAll('.af-turn [data-svc], .af-turn [data-opt], .af-turn [data-route-city], .af-turn [data-route-swap], .af-turn [data-parcel-size], .af-turn [data-declared-input], .af-turn [data-value-submit]').forEach(b => { b.disabled = true; });
     conv.querySelectorAll('.af-turn .af-frm').forEach(f => f.querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = true; }));
   }
   function agentMessage(html) {
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
-    if (S.step > 0 && VIVO.tipo === 'cotizacion') {
-      islandMessage = html;
-      S.busy = false;
-      paintVivo();
-      speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
-      return;
-    }
     const block = document.createElement('div');
     block.className = 'af-turn';
     block.innerHTML = itemHTML({t: 'agent', html});
+    markProgramScroll(1200);
     conv.append(block); reveal();
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
       const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      conv.scrollTop = top;
+      scrollConvTo(top);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -630,20 +853,13 @@
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     freeze();
-    if (S.step > 0 && (VIVO.tipo === 'cotizacion' || !S.tr?.guia)) {
-      VIVO.tipo = 'cotizacion';
-      islandMessage = html;
-      reveal();
-      S.busy = false;
-      document.body.classList.add('af-vivo-on');
-      paintVivo();
-      syncChatSpacing();
-      speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
-      return;
+    if ([...pre, ...extra].some(item => ['route-empty', 'parcel', 'quote-controls', 'services', 'result'].includes(item.t))) {
+      conv.querySelectorAll('.af-turn .af-quote-card').forEach(collapseQuoteCard);
     }
     const block = document.createElement('div');
     block.className = 'af-turn';
-    block.innerHTML = (S.step > 0 && (VIVO.tipo === 'cotizacion' || !S.tr?.guia) ? [{t: 'agent', html}] : [...pre, {t: 'agent', html}, ...extra]).map(itemHTML).join('');
+    block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
+    markProgramScroll(1200);
     conv.append(block); reveal();
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
@@ -651,10 +867,9 @@
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      conv.scrollTop = top;
-      const hidden = block.getBoundingClientRect().bottom - (chatObstructionTop() - 40);
-      if (hidden > 0) conv.scrollTop += hidden;
+      const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
+      const top = conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
+      scrollConvTo(top);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -690,10 +905,10 @@
 
   /* ======== Lógica de los flujos ======== */
   const ask = {
-    route: 'Para cotizar tu envío cuéntame origen y destino de tu artículo.<br><span class="af-example">También puedes escribirlo en el chat.</span>',
-    item: 'Selecciona el tipo y tamaño de tu envío.<br><span class="af-example">También puedes escribirlo en el chat.</span>',
-    value: 'Selecciona el valor declarado o escríbelo en el chat. Puedes activar o desactivar pago en casa en el artifact de tu cotización.',
-    svc: '¿Con qué servicio quieres enviarla?'
+    route: '¡Claro! Dime la ciudad de origen y destino para empezar la cotización.',
+    item: 'Cuéntame más sobre tu envío: ¿qué tipo de paquete es y cuánto pesa aproximadamente?',
+    value: 'Perfecto. Ahora dime el valor declarado del contenido del paquete para calcular el seguro.',
+    svc: '¿Con qué servicio quieres enviarlo?'
   };
   async function handle(text) {
     if (S.busy) { await wait(300); return handle(text); }
@@ -707,16 +922,17 @@
     if (/cambi|modific|reprogram|devolver|devoluci|redirig|autoriz/i.test(text) && g.length === 13 && S.step !== 3) {
       const want = findCambio(text), verified = t && t.guia === g && t.auth === 'ok';
       S.step = 0;
-      S.tr = {guia: g, tab: 'mapa', want, auth: verified ? 'ok' : undefined, role: verified ? t.role : undefined, hechos: verified ? t.hechos : undefined, addr: verified ? t.addr : undefined};
-      if (verified && want) { S.tr.want = null; return chooseOpt(want, false); }
+      S.tr = {guia: g, tab: 'mapa', want, wantText: text, auth: verified ? 'ok' : undefined, role: verified ? t.role : undefined, hechos: verified ? t.hechos : undefined, addr: verified ? t.addr : undefined};
+      if (verified && want) { S.tr.want = null; S.tr.wantText = null; return chooseOpt(want, false, text); }
       return modify(false);
     }
     if (/rastre|gu[ií]a|seguir|sigue|d[oó]nde (est|va)/i.test(text) || (g.length >= 6 && S.step !== 3) || (t && t.await && g)) {
       spin(); await wait(1300);
-      if (!g) { S.tr = {await: true}; return agent('¿Cuál es el número de guía? Lo encuentras en tu comprobante de envío.'); }
+      if (!g) { S.tr = {await: true}; return agent('Claro. Para seguir tu envío dame el número de guía.'); }
       if (g.length !== 13) { S.tr = {await: true}; return agent(`No encontré la guía <b>${esc(g)}</b>. Revisa que tenga 13 dígitos y escríbela de nuevo.`); }
-      S.tr = {guia: g, tab: 'mapa'}; S.step = 0;
-      return agent('Esta es la información para tu guía', [], [{t: 'track'}]);
+      S.tr = {guia: g, tab: 'mapa'}; S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
+      setVivo('rastreo', null);
+      return agent('Aquí tienes el seguimiento de tu envío. ¿Necesitas hacer algún cambio?');
     }
     if (S.step === 4) {
       const i = parseServiceIndex(text);
@@ -729,18 +945,18 @@
     S.d.route = route;
     routeDraft = {...route};
     S.step = 2;
-    agent(ask.item);
+    agent(ask.item, [], [{t: 'parcel'}]);
   }
   function confirmQuoteDetails(value) {
     S.d.value = value;
     S.step = 4;
-    agent(ask.svc);
+    agent(ask.svc, [], [{t: 'services'}]);
   }
   function respond(text) {
     const isQuoteIntent = /cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text);
-    if (S.step === 0 && isQuoteIntent) { VIVO.tipo = 'cotizacion'; quoteIslandOpen = true; if (quoteSavedStep && !S.quote) S.step = quoteSavedStep; }
+    if (S.step === 0 && isQuoteIntent) { VIVO.tipo = 'cotizacion'; if (quoteSavedStep && !S.quote) S.step = quoteSavedStep; }
     if (S.step === 0 && !isQuoteIntent) return agent('Puedo ayudarte a <b>cotizar un envío</b> o a <b>rastrear una guía</b>. ¿Qué necesitas?');
-    if (S.step >= 5 && isQuoteIntent) { S.d = {}; S.quote = null; S.step = 0; quoteIslandOpen = true; }
+    if (S.step >= 5 && isQuoteIntent) { S.d = {}; S.quote = null; S.step = 0; quoteIslandOpen = false; quoteAutoOpened = false; chatFeesOpen = false; islandFeesOpen = false; }
 
     const route = parseRoute(text);
     const item = parseItem(text);
@@ -755,38 +971,32 @@
     if (item) S.d.item = item;
     if (value && (value.v < 45000 || value.v > 2000000)) {
       S.step = 3;
-      return [...conv.querySelectorAll('.af-quote-controls')].at(-1) ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
+      return [...conv.querySelectorAll('.af-value-card')].at(-1) ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
     }
     if (value) S.d.value = value.v;
     if (cod != null) S.d.cod = cod;
     if (serviceIndex != null) S.d.serviceIndex = serviceIndex;
 
     if (!S.d.route) {
-      S.step = 1; quoteIslandOpen = true; routeDraft = {o: '', d: ''};
+      S.step = 1; routeDraft = {o: '', d: ''};
       return agent(ask.route, [], [{t: 'route-empty'}]);
     }
     if (!S.d.item) {
       S.step = 2;
-      return agent(ask.item, [{t: 'card'}], [{t: 'parcel'}]);
+      return agent(ask.item, [], [{t: 'parcel'}]);
     }
     conv.querySelectorAll('[data-parcel-options] button').forEach(button => { button.disabled = true; });
     if (S.d.value == null) {
       S.step = 3;
-      return [...conv.querySelectorAll('.af-quote-controls')].at(-1) ? agentMessage(ask.value) : agent(ask.value, [], [{t: 'quote-controls'}]);
+      return [...conv.querySelectorAll('.af-value-card')].at(-1) ? agentMessage(ask.value) : agent(ask.value, [], [{t: 'quote-controls'}]);
     }
     if (S.d.value < 45000 || S.d.value > 2000000) {
       S.step = 3;
-      return [...conv.querySelectorAll('.af-quote-controls')].at(-1) ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
+      return [...conv.querySelectorAll('.af-value-card')].at(-1) ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
     }
     if (S.d.serviceIndex == null) {
-      const controls = [...conv.querySelectorAll('.af-quote-controls')].at(-1);
-      if (controls) {
-        const range = controls.querySelector('[data-quote-range]');
-        range.value = String(S.d.value);
-        range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
-        controls.querySelector('[data-declared-output]').textContent = fmt(S.d.value);
-        controls.querySelector('[data-quote-continue]')?.remove();
-      }
+      const valueInput = [...conv.querySelectorAll('[data-declared-input]')].at(-1);
+      if (valueInput) valueInput.value = fmt(S.d.value);
       S.step = 4;
       return agent(ask.svc, [], [{t: 'services'}]);
     }
@@ -799,7 +1009,9 @@
     if (bubble) userBubble(`${svc.name} · ${fmt(p.total)}`);
     spin('Estamos calculando tu cotización'); await wait(1600);
     S.step = 5;
-    agent('Listo, esta es tu cotización, <b>¿Con qué otro servicio quieres que te ayude?</b>', [{t: 'result'}]);
+    quoteIslandOpen = true;
+    quoteAutoOpened = true;
+    agent('Listo, esta es tu cotización. <b>¿Con qué otro servicio quieres que te ayude?</b>');
   }
   async function modify(bubble = true) {
     if (S.busy || !S.tr) return;
@@ -808,24 +1020,39 @@
     spin(); await wait(1200);
     if (!/1/.test(estado()[1])) return agent(`Tu envío está «${esc(estado()[0])}» y en este estado no es posible hacer cambios. Si necesitas ayuda, llámanos al 601 123456.`);
     S.tr.modifying = true;
+    VIVO.tipo = 'rastreo';
+    quoteIslandOpen = true;
+    quoteAutoOpened = true;
     PROCESS_REFS.change = PROCESS_REFS.trackingGuide === S.tr.guia && PROCESS_REFS.tracking?.isConnected ? PROCESS_REFS.tracking : null;
     PROCESS_REFS.changeGuide = PROCESS_REFS.change ? S.tr.guia : null;
     paintVivo();
-    if (S.tr.auth === 'ok') return showOpts();
+    if (S.tr.auth === 'ok') {
+      if (S.tr.want) {
+        const want = S.tr.want, wantText = S.tr.wantText || '';
+        S.tr.want = null; S.tr.wantText = null;
+        return applyOpt(want, wantText);
+      }
+      return showOpts();
+    }
     S.tr.auth = 'role';
-    agent('Para modificar tu envío debemos verificar tu identidad. Cuéntanos, ¿eres remitente o destinatario?', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+    paintIsland();
+    agent('Con gusto te ayudo. ¿Qué cambio necesitas hacer en tu envío?', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede solicitar cambios.'}]);
   }
   function showOpts() {
     S.tr.picking = true;
-    agent('¡Perfecto! Ahora dime, ¿Qué cambio quieres realizar para tu envío?', [], [{t: 'opts'}]);
+    quoteIslandOpen = true;
+    markProgramScroll(1200);
+    paintIsland();
+    agent(`Como ${rolDe()} puedes hacer los siguientes cambios:`, [], [{t: 'opts'}]);
   }
-  async function chooseOpt(id, bubble = true) {
+  async function chooseOpt(id, bubble = true, initialText = '') {
     if (S.busy) return;
+    conv.querySelectorAll('[data-track-card="opts"]').forEach(card => collapseTrackingCard(card, CAMBIOS[id]));
     if (bubble) userBubble(CAMBIOS[id]);
     spin(); await wait(1100);
-    applyOpt(id);
+    applyOpt(id, initialText);
   }
-  function applyOpt(id) {
+  function applyOpt(id, initialText = '') {
     const t = S.tr; t.picking = false;
     const more = cambiosRol().length ? [{t: 'opts'}] : [];
     if (!permEstado(id)) { t.picking = true; return agent(`Tu envío está «${esc(estado()[0])}» y en ese estado no es posible «${esc(CAMBIOS[id])}».${more.length ? ' Estos son los cambios que sí puedes hacer:' : ''}`, [], more); }
@@ -833,22 +1060,40 @@
     if (agotado(id)) { t.picking = true; const n = VECES[rolDe()][id]; return agent(`Ya usaste ${n === 1 ? 'la única vez' : 'las ' + n + ' veces'} que puedes solicitar «${esc(CAMBIOS[id])}» en esta guía.`, [], more); }
     if (id === 'pago' && !COBRO) { t.picking = true; return agent('Este envío no tiene cobro. No hay ningún valor pendiente por pagar en esta guía.', [], [{t: 'opts'}]); }
     t.form = id; t.vals = {}; t.skip = {}; t.errors = {};
-    agent(formPrompt(id), [], [{t: 'form'}]);
+    if (initialText) fillFromText(initialText);
+    quoteIslandOpen = true;
+    paintIsland();
+    const V = t.vals;
+    const missingReq = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim());
+    if (initialText && !missingReq) {
+      agent('Anoté tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).');
+      return;
+    }
+    agent(formPrompt(id));
   }
   async function otpStep(text) {
     const t = S.tr;
     if (t.auth === 'role') {
       spin(); await wait(1200);
-      if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede cambiar la dirección.'}]);
+      if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede solicitar cambios.'}]);
       conv.querySelectorAll('[data-role]').forEach(button => { button.disabled = true; });
-      t.role = /remit/i.test(text) ? 'remitente' : 'destinatario'; t.auth = 'otp'; t.tries = 3;
-      return agent('Confirma el código de 6 dígitos que enviamos al WhatsApp 31*****946', [], [{t: 'otp'}, {t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
+      t.role = /remit/i.test(text) ? 'remitente' : 'destinatario';
+      conv.querySelectorAll('[data-track-card="role"]').forEach(card => collapseTrackingCard(card, t.role === 'remitente' ? 'Remitente' : 'Destinatario'));
+      t.auth = 'otp'; t.tries = 3;
+      quoteIslandOpen = true;
+      paintIsland();
+      return agent('Enviamos un código de 6 dígitos al 314 *** **45.', [], [{t: 'otp'}, {t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
     }
     const code = (text.match(/\d[\d\s]{4,}\d/) || [''])[0].replace(/\s/g, '');
     if (code === '123456') {
       conv.querySelectorAll('[data-otp-form]').forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
+      conv.querySelectorAll('[data-track-card="otp"]').forEach(card => collapseTrackingCard(card, 'Verificado'));
       t.auth = 'ok';
-      t.want = null;
+      if (t.want) {
+        const want = t.want, wantText = t.wantText || '';
+        t.want = null; t.wantText = null;
+        return applyOpt(want, wantText);
+      }
       return showOpts();
     }
     t.tries--;
@@ -873,7 +1118,9 @@
     const t = S.tr;
     if (!t?.form) return;
     userBubble('Cancelar cambio');
-    t.form = null; t.vals = null; t.skip = null; t.picking = true;
+    t.form = null; t.vals = null; t.skip = null; t.errors = null; t.picking = true;
+    quoteIslandOpen = true;
+    paintIsland();
     agent('Cancelaste este cambio. Puedes elegir otra opción para tu envío.', [], [{t: 'opts'}]);
   }
   async function doneChange() {
@@ -882,7 +1129,8 @@
     const val = l => { const i = F.f.findIndex(f => f[1] === l); return i < 0 ? '' : String(V[i] || '').trim(); };
     if (id === 'dir') t.addr = [val('Dirección'), val('Complemento de la dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', Abejorral';
     if (id === 'ciudad') t.addr = [val('Dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', ' + val('Ciudad');
-    t.form = null; t.vals = null; t.picking = true; t.changeDone = true;
+    t.form = null; t.vals = null; t.errors = null; t.picking = true; t.changeDone = true;
+    paintIsland();
     spin(); await wait(1200);
     const rest = cambiosRol().filter(x => !agotado(x));
     const msg = t.role === 'remitente' ? 'Le avisaremos al destinatario y te confirmaremos por WhatsApp cuando el cambio quede aplicado.' : 'Te avisaremos por WhatsApp apenas el cambio quede confirmado. También le avisaremos al remitente.';
@@ -903,11 +1151,13 @@
   const siteHeader = document.querySelector('.site-header');
   const headerProcess = siteHeader?.querySelector('.header-process');
   const headerArtifact = siteHeader?.querySelector('.header-artifact');
-  const floatIsland = window.AntoniaFloatIsland.create({width: 496, label: 'Cotización de envío'});
+  const floatIsland = window.AntoniaFloatIsland.create({width: 560, label: 'Cotización de envío'});
   const quoteIsland = floatIsland.content;
   quoteIsland.classList.add('af-island-quote');
   floatIsland.onClose(() => { quoteIslandOpen = false; paintIsland(); });
-  let quoteIslandOpen = true;
+  let quoteIslandOpen = false;
+  let quoteAutoOpened = false;
+  let lastIslandBottom = 0;
   let quoteSavedStep = 0;
   let islandMessage = '';
   let islandCityKey = null;
@@ -922,32 +1172,125 @@
   }
   function quoteIslandHTML() {
     const d = S.d, route = d.route || routeDraft;
-    const head = `<div class="af-island-head"><span>Cotización <button type="button" class="af-island-info" aria-label="Información de la cotización" data-quote-info><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${route.o && route.d ? `${esc(route.o)} → ${esc(route.d)}` : 'Origen → Destino'}</strong>${processItems().length > 1 ? `<button type="button" class="af-island-processes" aria-label="Ver ${processItems().length} procesos">${processItems().length}</button>` : ''}</div>`;
+    const routeLabel = route.o && route.d ? `${esc(route.o)} → ${esc(route.d)}` : route.o ? `${esc(route.o)} → Destino` : route.d ? `Origen → ${esc(route.d)}` : 'Origen → Destino';
+    const head = `<div class="af-island-head"><span>Cotización <button type="button" class="af-island-info" aria-label="Información de la cotización" data-quote-info><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${routeLabel}</strong>${processItems().length > 1 ? `<button type="button" class="af-island-processes" aria-label="Ver ${processItems().length} procesos">${processItems().length}</button>` : ''}</div>`;
     let body = '';
-    if (S.step === 1) {
-      body = `<div class="af-island-route"><button type="button" data-island-city="o" aria-expanded="${islandCityKey === 'o'}">${esc(route.o || 'Ciudad de origen')}<span>⌄</span></button><button type="button" class="af-island-swap" data-island-swap aria-label="Intercambiar ciudades"><img src="assets/city-swap.svg" width="16" height="16" alt=""></button><button type="button" data-island-city="d" aria-expanded="${islandCityKey === 'd'}">${esc(route.d || 'Ciudad de destino')}<span>⌄</span></button></div>${islandCityKey ? `<div class="af-island-city-popup"><label><img src="assets/city-search.svg" width="16" height="16" alt=""><input type="search" data-island-city-search placeholder="Buscar ciudad" value="${esc(islandCityQuery)}" autocomplete="off"></label><div class="af-island-city-list">${islandCityOptions()}</div></div>` : ''}`;
-    } else if (S.step === 2) {
-      body = `<div class="af-island-options af-island-parcel-options">${PARCEL_SIZES.map(size => { const label = size.id === 'documento' ? 'Documentos' : size.label; const weight = size.weight.replace(' kg', 'Kg'); const detail = size.id === 'documento' ? 'Documentos en general' : `${size.dims.join(' × ')} cm`; return `<button type="button" data-island-parcel="${size.id}" class="af-island-option"><span class="af-island-radio"></span><img src="${size.icon}" width="24" height="24" alt=""><span class="af-island-option-copy"><span class="af-island-option-title"><b>${esc(label)}</b><i aria-hidden="true">|</i><small class="af-island-option-weight">${esc(weight)}</small></span><small class="af-island-option-detail">${esc(detail)}</small></span></button>`; }).join('')}</div>`;
-    } else if (S.step === 3) {
-      const value = d.value ?? 45000;
-      body = `<div class="af-island-content-summary"><span>Contenido</span><div><b>${esc(d.item?.name || '')}</b><strong>${esc(d.item?.weightLabel || '')}</strong></div></div><p class="af-island-value-prompt"><b>Selecciona el valor declarado.</b> <span>También puedes escribirlo en el chat.</span></p><div class="af-island-value-heading"><output data-island-value-output>${fmt(value)}</output></div><input type="range" data-island-value min="45000" max="2000000" step="1000" value="${value}" aria-label="Valor declarado"><div class="af-island-range-labels"><span>$45.000</span><span>$2.000.000</span></div><button type="button" class="af-island-continue" data-island-continue>Continuar</button>`;
-    } else if (S.step === 4) {
-      body = `<div class="af-island-service-summary"><div><span>Contenido</span><div><b>${esc(d.item?.name || '')}</b><strong>${esc(d.item?.weightLabel || '')}</strong></div></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><p class="af-island-service-prompt">¿Con qué servicio quieres enviarla?</p><div class="af-island-options af-island-service-options">${SERVICES.map((service, i) => `<button type="button" class="af-island-option" data-island-service="${i}"><span class="af-island-radio"></span><span class="af-island-service-copy"><span class="af-island-service-title"><b>${esc(service.name)}</b><i aria-hidden="true">|</i><small>${esc(service.days)}</small></span><small class="af-island-service-price">${fmt(price(service, d).total)}</small></span></button>`).join('')}</div>`;
-    } else if (S.step >= 5 && S.quote) {
+    if (S.step >= 5 && S.quote) {
       const p = S.quote.p;
-      body = `<div class="af-island-final"><div class="af-island-final-service"><div><span>Contenido</span><b>${esc(S.quote.svc.name)}</b></div><span class="af-island-days">${esc(S.quote.svc.days)}</span></div><div class="af-island-final-details"><div><span>Contenido</span><div><b>${esc(d.item.name)}</b><strong>${esc(d.item.weightLabel || `${d.item.kg} kg`)}</strong></div></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><div class="af-island-payment"><b>Pago en casa</b><label class="af-toggle-row"><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label></div><div class="af-island-fees"><div><span>Flete</span><b>${fmt(p.flete)}</b></div><div><span>Seguro</span><b>${fmt(p.seguro)}</b></div>${p.cod ? `<div><span>Comisión pago en casa</span><b>${fmt(p.cod)}</b></div>` : ''}</div><div class="af-island-total"><span>Costo aproximado</span><b>${fmt(p.total)}</b></div></div>`;
+      const chevron = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+      body = `${finalServiceCardsHTML()}<div class="af-island-final"><div class="af-island-final-service"><div><span>Tipo de envío</span><b>${esc(S.quote.svc.name)}</b></div><div class="af-island-payment-inline"><b>Pago en casa</b><label class="af-toggle-row"><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label></div></div><div class="af-island-kv"><div><span>Contenido</span><b>${esc(d.item.name)} <strong>${esc(d.item.weightLabel || `${d.item.kg} kg.`)}</strong></b></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><div class="af-island-fees"${islandFeesOpen ? '' : ' hidden'}><div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div><div class="af-island-total"><span>Costo aproximado</span><span class="af-island-total-end"><button type="button" class="af-fees-toggle" data-toggle-fees="island" aria-expanded="${islandFeesOpen}" aria-label="Ver desglose de costos">${chevron}</button><b>${fmt(p.total)}</b></span></div></div>`;
+    } else if (d.item && d.value != null) {
+      body = `<div class="af-island-service-summary"><div><span>Contenido</span><div><b>${esc(d.item.name)}</b><strong>${esc(d.item.weightLabel || '')}</strong></div></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div>`;
+    } else if (d.item) {
+      body = `<div class="af-island-content-summary"><span>Contenido</span><div><b>${esc(d.item.name)}</b><strong>${esc(d.item.weightLabel || '')}</strong></div></div>`;
     }
-    const showMessageBeforeBody = islandMessage && S.step !== 3 && S.step !== 4;
-    return head + (showMessageBeforeBody ? `<p class="af-island-prompt">${islandMessage}</p>` : '') + body;
+    return head + body;
   }
-  function renderQuoteIsland() {
-    if (!quoteIslandOpen || VIVO.tipo !== 'cotizacion' || S.step < 1) return;
-    floatIsland.setContent(quoteIslandHTML());
+  function changeArtifactHTML() {
+    const t = S.tr, id = t.form, F = FORMS[id], V = t.vals || (t.vals = {}), skip = t.skip || (t.skip = {}), errors = t.errors || (t.errors = {});
+    const title = id === 'tercero' ? 'Autorizar entrega en punto Interrapidísimo' : (CAMBIOS[id] || F.t);
+    const fieldsHtml = campos(id).map((f, i) => {
+      const type = f[0], label = f[1];
+      if (type === 'note' || type === 'h') return '';
+      if (type === 'dd') {
+        const opts = f[2] || [];
+        const cur = String(V[i] || '');
+        const chips = opts.map(opt => `<button type="button" class="af-island-dd-chip" data-island-dd="${i}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('');
+        return `<div class="af-island-field"><span class="af-island-field-lbl">${esc(label)}</span><div class="af-island-field-chips" role="group" aria-label="${esc(label)}">${chips}</div></div>`;
+      }
+      const err = errors[i];
+      const val = type === 'ro' ? f[2] : (skip[i] ? 'Omitido' : String(V[i] || '').trim());
+      const cls = err ? 'af-island-field-val is-error' : val ? 'af-island-field-val' : 'af-island-field-val is-empty';
+      return `<div class="af-island-field"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(err || val || '—')}</span></div>`;
+    }).join('');
+    return `<div class="af-island-change" data-island-change="${esc(id)}"><p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label><div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div></div>`;
+  }
+  function trackIslandHTML() {
+    const t = S.tr;
+    if (t.form) {
+      const roleLabel = t.role ? `<span class="af-island-role-chip">${t.role === 'remitente' ? 'Remitente' : 'Destinatario'}</span>` : '';
+      return `<div class="af-island-track-head"><strong>Cambios Guía ${esc(t.guia)}</strong>${roleLabel}</div>${changeArtifactHTML()}`;
+    }
+    if (t.modifying) {
+      const title = t.picking ? `Cambios Guía ${esc(t.guia)}` : `Guía ${esc(t.guia)}`;
+      const roleLabel = t.role ? `<span class="af-island-role-chip">${t.role === 'remitente' ? 'Remitente' : 'Destinatario'}</span>` : '';
+      return `<div class="af-island-track-head"><strong>${title}</strong>${roleLabel}</div>`;
+    }
+    return trackHTML(true);
+  }
+  function renderQuoteIsland(animate = true) {
+    if (!quoteIslandOpen) return;
+    if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
+      floatIsland.setContent(trackIslandHTML(), {animate});
+      return;
+    }
+    if (VIVO.tipo !== 'cotizacion' || S.step < 1) return;
+    floatIsland.setContent(quoteIslandHTML(), {animate});
     const range = quoteIsland.querySelector('[data-island-value]');
     if (range) range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
   }
   quoteIsland.addEventListener('click', event => {
     if (event.target.closest('.af-island-processes')) { processMenuAnchor = 'header'; processMenuOpen = !processMenuOpen; refreshProcessMenu(); placePin(); return; }
+    if (event.target.closest('[data-toggle-fees="island"]')) { islandFeesOpen = !islandFeesOpen; renderQuoteIsland(true); return; }
+    const svcCard = event.target.closest('[data-svc-card]');
+    if (svcCard && !S.busy) {
+      const idx = Number(svcCard.dataset.svcCard);
+      const svc = SERVICES[idx];
+      if (!svc) return;
+      S.d.serviceIndex = idx;
+      S.quote = {svc, p: price(svc, S.d)};
+      renderQuoteIsland(true);
+      return;
+    }
+    const tab = event.target.closest('[data-tab]');
+    if (tab && S.tr?.guia) {
+      S.tr.tab = tab.dataset.tab;
+      renderQuoteIsland(true);
+      const chatCard = [...conv.querySelectorAll('.af-trk')].at(-1);
+      if (chatCard) {
+        const tmp = document.createElement('div'); tmp.innerHTML = trackHTML(false);
+        const fresh = tmp.firstElementChild; chatCard.replaceWith(fresh);
+        if (VIVO.card === chatCard) watchCard(fresh);
+      }
+      return;
+    }
+    if (event.target.closest('[data-modify]') && S.tr?.guia) {
+      modify();
+      return;
+    }
+    const islandDd = event.target.closest('[data-island-dd]');
+    if (islandDd && S.tr?.form && !S.busy) {
+      const idx = Number(islandDd.dataset.islandDd);
+      const val = islandDd.dataset.ddVal;
+      S.tr.vals = S.tr.vals || {};
+      S.tr.vals[idx] = val;
+      if (S.tr.errors) delete S.tr.errors[idx];
+      renderQuoteIsland(true);
+      return;
+    }
+    if (event.target.closest('[data-island-cancel-change]') && S.tr?.form && !S.busy) {
+      cancelChangeForm();
+      return;
+    }
+    if (event.target.closest('[data-island-submit-change]') && S.tr?.form && !S.busy) {
+      const t = S.tr, id = t.form, V = t.vals || (t.vals = {});
+      t.errors = t.errors || {};
+      let hasMissing = false;
+      campos(id).forEach((f, i) => {
+        if (['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()) {
+          t.errors[i] = `Falta ${low(f[1])}`;
+          hasMissing = true;
+        }
+      });
+      if (hasMissing || !V.tyc) {
+        renderQuoteIsland(true);
+        if (hasMissing) agentMessage('Completa los datos marcados en el resumen superior para continuar.');
+        else agentMessage('Acepta los <b>términos y condiciones</b> en el resumen superior para confirmar el cambio.');
+        return;
+      }
+      doneChange();
+      return;
+    }
     const cityButton = event.target.closest('[data-island-city]');
     if (cityButton) { islandCityKey = islandCityKey === cityButton.dataset.islandCity ? null : cityButton.dataset.islandCity; islandCityQuery = ''; renderQuoteIsland(); quoteIsland.querySelector('[data-island-city-search]')?.focus(); return; }
     if (event.target.closest('[data-island-swap]')) { [routeDraft.o, routeDraft.d] = [routeDraft.d, routeDraft.o]; renderQuoteIsland(); return; }
@@ -963,7 +1306,10 @@
     if (event.target.matches('[data-island-city-search]')) { islandCityQuery = event.target.value; quoteIsland.querySelector('.af-island-city-list').innerHTML = islandCityOptions(); }
     if (event.target.matches('[data-island-value]')) { S.d.value = Number(event.target.value); quoteIsland.querySelector('[data-island-value-output]').textContent = fmt(S.d.value); event.target.style.setProperty('--quote-progress', `${100 * (S.d.value - 45000) / (2000000 - 45000)}%`); }
   });
-  quoteIsland.addEventListener('change', event => { if (event.target.matches('[data-artifact-cod]') && S.quote) { S.d.cod = event.target.checked; S.quote.p = price(S.quote.svc, S.d); renderQuoteIsland(); } });
+  quoteIsland.addEventListener('change', event => {
+    if (event.target.matches('[data-artifact-cod]') && S.quote) { S.d.cod = event.target.checked; S.quote.p = price(S.quote.svc, S.d); renderQuoteIsland(); }
+    if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; }
+  });
 
   const pinEl = document.createElement('button');
   pinEl.type = 'button'; pinEl.className = 'af-pin';
@@ -1052,35 +1398,90 @@
     const finished = /entregamos|devuelto|anulado/i.test(currentState);
     return `Seguimiento <span class="af-pin-k">· Guía ${esc(t.guia)} · ${finished ? '' : 'En proceso · '}${esc(currentState)}</span>`;
   }
+  function headerGroupRect() {
+    const headerRect = siteHeader.getBoundingClientRect();
+    if (!headerArtifact || headerArtifact.hidden) return headerRect;
+    const artifactRect = headerArtifact.getBoundingClientRect();
+    if (!artifactRect.width) return headerRect;
+    const left = Math.min(headerRect.left, artifactRect.left);
+    const right = Math.max(headerRect.right, artifactRect.right);
+    const top = Math.min(headerRect.top, artifactRect.top);
+    const bottom = Math.max(headerRect.bottom, artifactRect.bottom);
+    return {left, top, right, bottom, width: right - left, height: Math.max(headerRect.height, artifactRect.height)};
+  }
   function paintIsland() {
     if (!siteHeader || !headerProcess) return;
     const active = Boolean(VIVO.tipo && home.classList.contains('is-chat'));
     const quoteActive = active && VIVO.tipo === 'cotizacion' && S.step > 0;
-    const wasIslandOpen = !floatIsland.element.hidden;
-    const morphFrom = wasIslandOpen ? floatIsland.element.getBoundingClientRect() : siteHeader.getBoundingClientRect();
-    if (quoteActive) quoteSavedStep = S.step;
-    const wasActive = siteHeader.classList.contains('is-process');
-    const fromWidth = siteHeader.getBoundingClientRect().width;
-    const showProcessHeader = active && (!quoteActive || quoteIslandOpen);
-    siteHeader.classList.toggle('is-process', showProcessHeader);
-    siteHeader.classList.toggle('has-float-island', quoteActive && quoteIslandOpen);
-    floatIsland.setOpen(quoteActive && quoteIslandOpen);
-    headerProcess.hidden = !showProcessHeader || (quoteActive && quoteIslandOpen);
-    headerArtifact.hidden = !(quoteActive && !quoteIslandOpen);
-    if (quoteActive && quoteIslandOpen) renderQuoteIsland();
-    if (wasIslandOpen !== (quoteActive && quoteIslandOpen)) {
-      const opening = quoteActive && quoteIslandOpen;
-      floatIsland.animateMorph(morphFrom, opening ? floatIsland.element.getBoundingClientRect() : siteHeader.getBoundingClientRect(), opening);
-      if (!opening && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        siteHeader.animate([{opacity:0}, {opacity:1}], {duration:250, delay:180, fill:'backwards'});
-      }
+    const trackActive = active && VIVO.tipo === 'rastreo' && Boolean(S.tr?.guia);
+    const hasQuoteSelection = Boolean(routeDraft.o || routeDraft.d || S.d.route || S.d.item || S.d.value != null || S.quote);
+    if (quoteActive && hasQuoteSelection && !quoteAutoOpened) {
+      quoteAutoOpened = true;
+      quoteIslandOpen = true;
     }
-    const topArtifact = quoteActive ? (quoteIslandOpen ? floatIsland.element : headerArtifact) : (active && !headerProcess.hidden ? siteHeader : null);
-    conv.style.paddingTop = topArtifact ? `${Math.ceil(topArtifact.getBoundingClientRect().bottom + 24)}px` : '';
+    const canOpenIsland = (quoteActive && hasQuoteSelection) || trackActive;
+    const islandShouldOpen = canOpenIsland && quoteIslandOpen;
+    const wasIslandOpen = !floatIsland.element.hidden && floatIsland.element.dataset.morphing !== 'close';
+    const wasArtifactHidden = headerArtifact ? headerArtifact.hidden : true;
+    const morphFrom = wasIslandOpen ? floatIsland.element.getBoundingClientRect() : headerGroupRect();
+    if (quoteActive) quoteSavedStep = S.step;
+    const wasProcess = siteHeader.classList.contains('is-process');
+    const wasHiddenByIsland = siteHeader.classList.contains('has-float-island');
+    const fromWidth = siteHeader.getBoundingClientRect().width;
+    const showProcessHeader = active && !quoteActive && !trackActive;
+    if (wasHiddenByIsland && !islandShouldOpen) siteHeader.style.transition = 'none';
+    siteHeader.classList.toggle('is-process', showProcessHeader);
+    siteHeader.classList.toggle('has-float-island', islandShouldOpen);
+    floatIsland.setWidth(trackActive ? (S.tr?.modifying ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
+    floatIsland.setLabel(trackActive ? (S.tr?.modifying ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
+    floatIsland.setOpen(islandShouldOpen);
+    headerProcess.hidden = !showProcessHeader || islandShouldOpen;
+    headerArtifact.hidden = !(canOpenIsland && !quoteIslandOpen);
+    headerArtifact.setAttribute('aria-label', trackActive ? 'Ver seguimiento de envío' : 'Volver a la cotización');
+    headerArtifact.title = trackActive ? 'Ver seguimiento de envío' : 'Volver a la cotización';
+    if (wasHiddenByIsland && !islandShouldOpen) {
+      siteHeader.getBoundingClientRect();
+      siteHeader.style.transition = '';
+    }
+    if (islandShouldOpen) renderQuoteIsland(wasIslandOpen);
+    const opening = islandShouldOpen;
+    const targetIslandRect = opening ? floatIsland.element.getBoundingClientRect() : null;
+    lastIslandBottom = opening ? (floatIsland.getTargetBottom?.() || targetIslandRect.bottom) : 0;
+    if (wasIslandOpen !== islandShouldOpen) {
+      floatIsland.animateMorph(morphFrom, opening ? targetIslandRect : siteHeader.getBoundingClientRect(), opening);
+      if (!opening && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        siteHeader.animate([{opacity: 0}, {opacity: 1}], {duration: 180, delay: 250, fill: 'backwards'});
+        if (headerArtifact && !headerArtifact.hidden) {
+          const isMobile = window.innerWidth <= 600;
+          headerArtifact.animate(
+            isMobile
+              ? [{opacity: 0, transform: 'translateY(-12px) scale(0.55)'}, {opacity: 1, transform: 'none'}]
+              : [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
+            {duration: 320, delay: 200, easing: 'cubic-bezier(0.34, 1.45, 0.64, 1)', fill: 'backwards'}
+          );
+        }
+      }
+    } else if (wasArtifactHidden && headerArtifact && !headerArtifact.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const isMobile = window.innerWidth <= 600;
+      headerArtifact.animate(
+        isMobile
+          ? [{opacity: 0, transform: 'translateY(-12px) scale(0.55)'}, {opacity: 1, transform: 'none'}]
+          : [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
+        {duration: 320, easing: 'cubic-bezier(0.34, 1.45, 0.64, 1)'}
+      );
+    }
+    conv.style.paddingTop = (active && !headerProcess.hidden) ? `${Math.ceil(siteHeader.getBoundingClientRect().bottom + 72)}px` : '';
     const animateWidth = () => {
-      if (wasActive === active || matchMedia('(prefers-reduced-motion: reduce)').matches || !siteHeader.animate) return;
+      if (wasProcess === showProcessHeader || matchMedia('(prefers-reduced-motion: reduce)').matches || !siteHeader.animate) return;
       const toWidth = siteHeader.getBoundingClientRect().width;
-      siteHeader.animate([{width: `${fromWidth}px`}, {width: `${toWidth}px`}], {duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)'});
+      if (Math.abs(toWidth - fromWidth) > 2) {
+        siteHeader.animate([{width: `${fromWidth}px`}, {width: `${toWidth}px`}], {duration: 420, easing: 'cubic-bezier(0.32, 1.24, 0.52, 1)'});
+      }
+      const targetContent = showProcessHeader ? headerProcess : siteHeader.querySelector('.header-nav');
+      targetContent?.animate(
+        [{opacity: 0, transform: 'scale(0.96)'}, {opacity: 1, transform: 'scale(1)'}],
+        {duration: 220, delay: 80, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards'}
+      );
     };
     if (!active) { animateWidth(); return; }
     const t = S.tr;
@@ -1114,6 +1515,7 @@
   function watchCard(card) {
     VIVO.card = card;
     VIVO.obs?.disconnect();
+    if (!card) return;
     VIVO.obs = new IntersectionObserver(([en]) => {
       if (en.isIntersecting) VIVO.seen = true;
       pinEl.classList.toggle('visible', VIVO.tipo !== 'cotizacion' && !en.isIntersecting);
@@ -1132,6 +1534,7 @@
   }
   function sinVivo() {
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
+    quoteIslandOpen = false; quoteAutoOpened = false;
     PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
     closeProcessMenu(); processMenu.innerHTML = '';
     document.body.classList.remove('af-vivo-on'); pinEl.classList.remove('visible');
@@ -1168,20 +1571,27 @@
     return top;
   }
   function chatTopInset() {
-    if (!floatIsland.element.hidden) return floatIsland.element.getBoundingClientRect().bottom + 24;
-    if (siteHeader?.classList.contains('is-process')) return siteHeader.getBoundingClientRect().bottom + 24;
-    return 16;
+    if (quoteIslandOpen && !floatIsland.element.hidden) {
+      const bottom = lastIslandBottom || floatIsland.element.getBoundingClientRect().bottom;
+      return Math.max(152, Math.ceil(bottom + 24));
+    }
+    if (siteHeader && !siteHeader.classList.contains('has-float-island')) return siteHeader.getBoundingClientRect().bottom + 72;
+    return 152;
   }
   function syncChatSpacing() {
     if (!home.classList.contains('is-chat')) return;
     placePin();
     const atBottom = conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 4;
     const verticalGap = Math.max(40, Math.round(window.innerHeight * .25));
-    const bottomSpace = Math.max(verticalGap, Math.ceil(conv.getBoundingClientRect().bottom - chatObstructionTop() + verticalGap));
+    const minRunway = conv.children.length ? Math.max(0, Math.ceil(conv.clientHeight - 220)) : 0;
+    const bottomSpace = Math.max(verticalGap, minRunway, Math.ceil(conv.getBoundingClientRect().bottom - chatObstructionTop() + verticalGap));
     const next = `${bottomSpace}px`;
     if (conv.style.getPropertyValue('--chat-bottom-space') === next) return;
     conv.style.setProperty('--chat-bottom-space', next);
-    if (atBottom) conv.scrollTop = conv.scrollHeight;
+    if (atBottom) {
+      markProgramScroll(700);
+      conv.scrollTop = conv.scrollHeight;
+    }
   }
   function openVSheet() {
     if (!VIVO.tipo) return;
@@ -1218,7 +1628,10 @@
       refreshProcessMenu(); placePin(); syncChatSpacing();
     } else irAlVivo();
   });
-  headerArtifact?.addEventListener('click', () => { if (S.step > 0) { VIVO.tipo = 'cotizacion'; quoteIslandOpen = true; paintIsland(); } });
+  headerArtifact?.addEventListener('click', () => {
+    if (VIVO.tipo === 'rastreo' && S.tr?.guia) { quoteIslandOpen = true; paintIsland(); return; }
+    if (S.step > 0) { VIVO.tipo = 'cotizacion'; quoteIslandOpen = true; paintIsland(); }
+  });
   headerProcess?.addEventListener('click', () => {
     if (VIVO.tipo === 'cotizacion' && S.step > 0) { quoteIslandOpen = true; paintIsland(); return; }
     const items = processItems();
@@ -1263,6 +1676,25 @@
   vsheet.querySelector('.af-vs-x').addEventListener('click', () => { closeVSheet(); pinEl.focus({preventScroll: true}); });
   vsheet.querySelector('.af-vs-ir').addEventListener('click', irAlVivo);
   window.addEventListener('scroll', placePin, {passive: true});
+  const collapseIslandOnUserScroll = () => {
+    if (quoteIslandOpen && !floatIsland.element.hidden && performance.now() > programScrollUntil) {
+      quoteIslandOpen = false;
+      paintIsland();
+    }
+  };
+  conv.addEventListener('wheel', () => {
+    if (quoteIslandOpen && !floatIsland.element.hidden) {
+      quoteIslandOpen = false;
+      paintIsland();
+    }
+  }, {passive: true});
+  conv.addEventListener('touchmove', () => {
+    if (quoteIslandOpen && !floatIsland.element.hidden) {
+      quoteIslandOpen = false;
+      paintIsland();
+    }
+  }, {passive: true});
+  conv.addEventListener('scroll', collapseIslandOnUserScroll, {passive: true});
   window.addEventListener('resize', syncChatSpacing);
   window.visualViewport?.addEventListener('resize', syncChatSpacing);
   new ResizeObserver(syncChatSpacing).observe(document.querySelector('.interaction'));
@@ -1321,21 +1753,64 @@
   form.addEventListener('genui:voice-submit', () => { S.voicePending = true; });
   conv.addEventListener('click', e => {
     if (e.target.closest('[data-cancel-change]')) return cancelChangeForm();
+    const cardToggle = e.target.closest('[data-toggle-card]');
+    if (cardToggle) {
+      const card = cardToggle.closest('.af-quote-card');
+      if (!card) return;
+      const collapsed = card.classList.toggle('is-collapsed');
+      cardToggle.setAttribute('aria-expanded', String(!collapsed));
+      if (!collapsed) {
+        card.querySelectorAll('.af-qcard-body input, .af-qcard-body button').forEach(el => { el.disabled = false; });
+      }
+      return;
+    }
+    const svcCard = e.target.closest('[data-svc-card]');
+    if (svcCard && !S.busy) {
+      const idx = Number(svcCard.dataset.svcCard);
+      const svc = SERVICES[idx];
+      if (!svc) return;
+      S.d.serviceIndex = idx;
+      S.quote = {svc, p: price(svc, S.d)};
+      svcCard.closest('.af-svc-cards')?.querySelectorAll('[data-svc-card]').forEach(btn => { btn.setAttribute('aria-pressed', String(btn === svcCard)); });
+      quoteIslandOpen = true;
+      paintVivo();
+      return;
+    }
     const parcelChoice = e.target.closest('[data-parcel-size]');
-    if (parcelChoice && !parcelChoice.disabled && S.step === 2 && !S.busy) {
+    if (parcelChoice && !parcelChoice.disabled && S.step >= 2 && !S.busy) {
       const size = PARCEL_SIZES.find(entry => entry.id === parcelChoice.dataset.parcelSize);
+      if (!size) return;
       S.d.parcelPreset = size;
       parcelChoice.closest('[data-parcel-options]').querySelectorAll('[data-parcel-size]').forEach(button => { button.setAttribute('aria-pressed', String(button === parcelChoice)); button.disabled = true; });
-      userBubble(size.label);
       const dims = size.dims?.slice() || null;
       const vol = dims ? dims[0] * dims[1] * dims[2] / 5000 : 0;
-      return finishParcel({name: size.label, kg: size.max, weightLabel: size.weight, dims, vol, bill: Math.max(size.max, vol)});
+      const item = {name: size.label, kg: size.max, weightLabel: size.weight, dims, vol, bill: Math.max(size.max, vol)};
+      if (S.step > 2) {
+        S.d.item = item;
+        collapseQuoteCard(parcelChoice.closest('.af-quote-card'));
+        recalculateQuoteFromEdit();
+        return;
+      }
+      userBubble(size.label);
+      return finishParcel(item);
     }
     const routeCity = e.target.closest('[data-route-city]');
     if (routeCity) return openCityPicker(routeCity);
     const swap = e.target.closest('[data-route-swap]');
-    if (swap && S.step === 1) {
+    if (swap && S.step >= 1) {
       closeCityPicker();
+      if (S.step > 1 && S.d.route) {
+        [S.d.route.o, S.d.route.d] = [S.d.route.d, S.d.route.o];
+        routeDraft = {...S.d.route};
+        const card = swap.closest('.af-route-card');
+        for (const key of ['o', 'd']) {
+          const field = card.querySelector(`[data-route-city="${key}"] .af-route-value`);
+          if (field) { field.textContent = S.d.route[key]; field.classList.remove('af-placeholder'); }
+        }
+        collapseQuoteCard(card);
+        recalculateQuoteFromEdit();
+        return;
+      }
       [routeDraft.o, routeDraft.d] = [routeDraft.d, routeDraft.o];
       for (const key of ['o', 'd']) {
         const field = swap.closest('.af-route-card').querySelector(`[data-route-city="${key}"] .af-route-value`);
@@ -1353,8 +1828,28 @@
     }
     const next = e.target.closest('[data-quote-continue]');
     if (next && !next.disabled && S.step === 3) { const card = next.closest('.af-quote-controls'); return confirmQuoteDetails(Number(card.querySelector('[data-quote-range]').value), !!S.d.cod, card); }
-    const svc = e.target.closest('[data-svc]'); if (svc && !svc.disabled) return choose(+svc.dataset.svc);
+    const feesToggle = e.target.closest('[data-toggle-fees="chat"]');
+    if (feesToggle) {
+      chatFeesOpen = !chatFeesOpen;
+      const resultCard = feesToggle.closest('.af-quote-result');
+      const feesEl = resultCard?.querySelector('.af-fees');
+      if (feesEl) feesEl.hidden = !chatFeesOpen;
+      feesToggle.setAttribute('aria-expanded', String(chatFeesOpen));
+      return;
+    }
+    const svc = e.target.closest('[data-svc]');
+    if (svc && !svc.disabled) {
+      svc.closest('.af-service-list')?.querySelectorAll('[data-svc]').forEach(btn => { btn.setAttribute('aria-pressed', String(btn === svc)); btn.disabled = true; });
+      return choose(+svc.dataset.svc);
+    }
     const opt = e.target.closest('[data-opt]'); if (opt && !opt.disabled && S.tr && S.tr.picking) return chooseOpt(opt.dataset.opt);
+    const bubbleDd = e.target.closest('[data-bubble-dd]');
+    if (bubbleDd && !bubbleDd.disabled && S.tr?.form && !S.busy) {
+      bubbleDd.closest('.af-bubble-chips')?.querySelectorAll('[data-bubble-dd]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn === bubbleDd));
+      });
+      return formReply(bubbleDd.dataset.ddVal || bubbleDd.textContent);
+    }
     const tab = e.target.closest('[data-tab]');
     if (tab && S.tr) {
       S.tr.tab = tab.dataset.tab;
@@ -1378,7 +1873,37 @@
     }
     if (e.target.closest('[data-modify]')) modify();
   });
+  conv.addEventListener('submit', e => {
+    const valueForm = e.target.closest('[data-value-form]');
+    if (!valueForm || S.step < 3 || S.busy) return;
+    e.preventDefault();
+    const card = valueForm.closest('.af-value-card');
+    const field = valueForm.querySelector('[data-declared-input]');
+    const errEl = card?.querySelector('[data-value-error]');
+    const raw = Number(String(field?.value || '').replace(/\D/g, ''));
+    if (!raw || raw < 45000 || raw > 2000000) {
+      if (errEl) { errEl.textContent = 'Ingresa un valor entre $45.000 y $2.000.000.'; errEl.hidden = false; }
+      field?.focus();
+      return;
+    }
+    if (errEl) errEl.hidden = true;
+    field.disabled = true;
+    field.value = fmt(raw);
+    if (S.step > 3) {
+      S.d.value = raw;
+      collapseQuoteCard(card);
+      recalculateQuoteFromEdit();
+      return;
+    }
+    userBubble(fmt(raw));
+    confirmQuoteDetails(raw);
+  });
   const onField = e => {
+    if (e.target.matches('[data-declared-input]')) {
+      const errEl = e.target.closest('.af-value-card')?.querySelector('[data-value-error]');
+      if (errEl) errEl.hidden = true;
+      return;
+    }
     if (e.target.matches('[data-otp-digit]')) {
       const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
       const index = digits.indexOf(e.target), value = e.target.value.replace(/\D/g, '');
