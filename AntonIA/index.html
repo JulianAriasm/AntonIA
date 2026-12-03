@@ -698,7 +698,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   color: var(--white);
 }
 .field.is-dictating > .send img {
-  content: url('../sistema-de-dise-o-caos-main/icons/caos/line/close.svg');
+  content: url('assets/modal-close.svg');
   filter: brightness(0) invert(1);
 }
 .field.is-dictating > .input-aura { inset: calc(var(--voice-aura-spread) * -1) 0; opacity: var(--voice-aura-opacity); }
@@ -1420,7 +1420,7 @@ dialog p {
 <button class="input-add" id="attachment-toggle" type="button" popovertarget="attachment-menu" aria-label="Adjuntar archivo" aria-haspopup="menu" aria-expanded="false" aria-controls="attachment-menu"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTggMkM4LjM2ODE5IDIgOC42NjY2NyAyLjI5ODQ4IDguNjY2NjcgMi42NjY2N1Y3LjMzMzMzSDEzLjMzMzNDMTMuNzAxNSA3LjMzMzMzIDE0IDcuNjMxODEgMTQgOEMxNCA4LjM2ODE5IDEzLjcwMTUgOC42NjY2NyAxMy4zMzMzIDguNjY2NjdIOC42NjY2N1YxMy4zMzMzQzguNjY2NjcgMTMuNzAxNSA4LjM2ODE5IDE0IDggMTRDNy42MzE4MSAxNCA3LjMzMzMzIDEzLjcwMTUgNy4zMzMzMyAxMy4zMzMzVjguNjY2NjdIMi42NjY2N0MyLjI5ODQ4IDguNjY2NjcgMiA4LjM2ODE5IDIgOEMyIDcuNjMxODEgMi4yOTg0OCA3LjMzMzMzIDIuNjY2NjcgNy4zMzMzM0g3LjMzMzMzVjIuNjY2NjdDNy4zMzMzMyAyLjI5ODQ4IDcuNjMxODEgMiA4IDJaIiBmaWxsPSIjRkVGRUZFIi8+Cjwvc3ZnPgo=" alt="" width="16" height="16"></button>
 <label id="message-label" for="message" aria-live="polite">Cuéntame qué necesitas</label>
 <textarea id="message" name="message" rows="1" enterkeyhint="send" required maxlength="2000" aria-describedby="message-error"></textarea>
-<button class="round-button send" type="submit" aria-label="Enviar mensaje"><img src="../sistema-de-dise-o-caos-main/icons/caos/fill/send-message.svg" alt="" width="16" height="16"></button>
+<button class="round-button send" type="submit" aria-label="Enviar mensaje"><img src="assets/send.svg" alt="" width="16" height="16"></button>
 <button class="round-button expand" id="expand" type="button" aria-label="Dictar mensaje" aria-pressed="false" aria-controls="voice-capture"><img src="assets/input-microphone.svg" alt="" width="16" height="16"></button>
 <!-- Controles CAOS del modo voz: micrófono, adjuntar, sonido de IA y terminar. -->
 <div class="voice-capture" id="voice-capture" role="group" aria-label="Controles de conversación por voz" hidden>
@@ -2173,12 +2173,12 @@ dialog p {
         : 'assets/caos-voice-speaker.svg';
       sendButton.setAttribute('aria-label', 'Terminar conversación por voz');
       sendButton.setAttribute('aria-disabled', String(current.phase === 'finishing'));
-      sendButton.querySelector('img').src = '../sistema-de-dise-o-caos-main/icons/caos/line/close.svg';
+      sendButton.querySelector('img').src = 'assets/modal-close.svg';
     } else {
       if (originalTabIndex === null) input.removeAttribute('tabindex'); else input.setAttribute('tabindex', originalTabIndex);
       pauseButton.removeAttribute('aria-pressed');
       deleteButton.removeAttribute('aria-pressed');
-      sendButton.querySelector('img').src = '../sistema-de-dise-o-caos-main/icons/caos/fill/send-message.svg';
+      sendButton.querySelector('img').src = 'assets/send.svg';
       sendButton.setAttribute('aria-label', 'Enviar mensaje');
       sendButton.removeAttribute('aria-disabled'); delete panel.dataset.state;
     }
