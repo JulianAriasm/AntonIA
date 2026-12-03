@@ -154,14 +154,21 @@
     if (/\b(activar|activa|con|incluir|incluye)\b.{0,24}\b(pago en casa|contra entrega|recaudo)\b|pago en casa\s*(si|activo)/.test(text)) return true;
     return null;
   }
+  function normalizeDeclaredAmount(raw) {
+    let s = String(raw || '').trim().replace(/[$\s]/g, '');
+    if (!s) return NaN;
+    s = s.replace(/([.,]\d{1,2})$/, (m, dec, offset, full) => (/\.\d{3}/.test(full) && dec.startsWith('.')) ? m : '');
+    const digits = s.replace(/[^\d]/g, '');
+    return digits ? parseInt(digits, 10) : NaN;
+  }
   function parseValue(t) {
     const text = String(t);
     const dimensionFree = text.replace(/\d+(?:[.,]\d+)?\s*(?:cm)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:cm)?\s*[x×]\s*\d+(?:[.,]\d+)?/ig, ' ');
-    const match = dimensionFree.match(/\$\s*(\d[\d.,]*)|\bvalor(?:\s+declarado)?\s*(?:es|de|:)?\s*\$?\s*(\d[\d.,]*)|\b(\d{1,3}(?:[.,]\d{3})+|\d{5,})\s*(?:cop|pesos)\b/i);
-    const bare = S.step === 3 && /^\s*\$?\d[\d.,]*\s*$/.test(text) ? text.replace(/[$\s]/g, '') : null;
+    const match = dimensionFree.match(/\$\s*(\d[\d.,\s]*\d|\d+)|\bvalor(?:\s+declarado)?\s*(?:es|de|:)?\s*\$?\s*(\d[\d.,\s]*\d|\d+)|\b(\d{1,3}(?:[.,\s]\d{3})+|\d{5,})\s*(?:cop|pesos)\b/i);
+    const bare = S.step === 3 ? (dimensionFree.match(/^\s*\$?\s*([\d.,\s]+)\s*$/)?.[1] || dimensionFree.match(/\b(\d{1,3}(?:[.,\s]\d{3})+|\d{5,})\b/)?.[1] || null) : null;
     if (!match && !bare) return null;
     const raw = bare || match.slice(1).find(Boolean);
-    const v = parseInt(raw.replace(/[.,]/g, ''), 10);
+    const v = normalizeDeclaredAmount(raw);
     return Number.isFinite(v) ? {v, cod: parseCodDirective(text)} : null;
   }
   function price(svc, d) {
@@ -1943,8 +1950,8 @@
     const card = valueForm.closest('.af-value-card');
     const field = valueForm.querySelector('[data-declared-input]');
     const errEl = card?.querySelector('[data-value-error]');
-    const raw = Number(String(field?.value || '').replace(/\D/g, ''));
-    if (!raw || raw < 45000 || raw > 2000000) {
+    const raw = normalizeDeclaredAmount(field?.value);
+    if (!Number.isFinite(raw) || raw < 45000 || raw > 2000000) {
       if (errEl) { errEl.textContent = 'Ingresa un valor entre $45.000 y $2.000.000.'; errEl.hidden = false; }
       field?.focus();
       return;
