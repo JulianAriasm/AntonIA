@@ -1448,6 +1448,8 @@
     const targetIslandRect = opening ? floatIsland.element.getBoundingClientRect() : null;
     lastIslandBottom = opening ? (floatIsland.getTargetBottom?.() || targetIslandRect.bottom) : 0;
     if (wasIslandOpen !== islandShouldOpen) {
+      islandScrollAnchor = islandShouldOpen ? conv.scrollTop : null;
+      userWheelTravel = 0;
       floatIsland.animateMorph(morphFrom, opening ? targetIslandRect : siteHeader.getBoundingClientRect(), opening);
       if (!opening && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         siteHeader.animate([{opacity: 0}, {opacity: 1}], {duration: 180, delay: 250, fill: 'backwards'});
@@ -1676,25 +1678,47 @@
   vsheet.querySelector('.af-vs-x').addEventListener('click', () => { closeVSheet(); pinEl.focus({preventScroll: true}); });
   vsheet.querySelector('.af-vs-ir').addEventListener('click', irAlVivo);
   window.addEventListener('scroll', placePin, {passive: true});
-  const collapseIslandOnUserScroll = () => {
-    if (quoteIslandOpen && !floatIsland.element.hidden && performance.now() > programScrollUntil) {
+  let islandScrollAnchor = null;
+  let userWheelTravel = 0;
+  let lastTouchY = null;
+  const SCROLL_COLLAPSE_PX = 500;
+  const collapseIslandIfScrolledEnough = () => {
+    if (!quoteIslandOpen || floatIsland.element.hidden) return;
+    if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
+    const scrolledDist = Math.abs(conv.scrollTop - islandScrollAnchor);
+    if (scrolledDist >= SCROLL_COLLAPSE_PX || userWheelTravel >= SCROLL_COLLAPSE_PX) {
       quoteIslandOpen = false;
+      islandScrollAnchor = null;
+      userWheelTravel = 0;
       paintIsland();
     }
   };
-  conv.addEventListener('wheel', () => {
-    if (quoteIslandOpen && !floatIsland.element.hidden) {
-      quoteIslandOpen = false;
-      paintIsland();
-    }
+  conv.addEventListener('wheel', event => {
+    if (!quoteIslandOpen || floatIsland.element.hidden) return;
+    if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
+    userWheelTravel += Math.abs(event.deltaY || 0);
+    collapseIslandIfScrolledEnough();
   }, {passive: true});
-  conv.addEventListener('touchmove', () => {
-    if (quoteIslandOpen && !floatIsland.element.hidden) {
-      quoteIslandOpen = false;
-      paintIsland();
-    }
+  conv.addEventListener('touchstart', event => {
+    lastTouchY = event.touches?.[0]?.clientY ?? null;
   }, {passive: true});
-  conv.addEventListener('scroll', collapseIslandOnUserScroll, {passive: true});
+  conv.addEventListener('touchmove', event => {
+    if (!quoteIslandOpen || floatIsland.element.hidden) return;
+    if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
+    const y = event.touches?.[0]?.clientY;
+    if (y != null && lastTouchY != null) userWheelTravel += Math.abs(y - lastTouchY);
+    lastTouchY = y ?? lastTouchY;
+    collapseIslandIfScrolledEnough();
+  }, {passive: true});
+  conv.addEventListener('scroll', () => {
+    if (!quoteIslandOpen || floatIsland.element.hidden) return;
+    if (performance.now() <= programScrollUntil) {
+      islandScrollAnchor = conv.scrollTop;
+      userWheelTravel = 0;
+      return;
+    }
+    collapseIslandIfScrolledEnough();
+  }, {passive: true});
   window.addEventListener('resize', syncChatSpacing);
   window.visualViewport?.addEventListener('resize', syncChatSpacing);
   new ResizeObserver(syncChatSpacing).observe(document.querySelector('.interaction'));
