@@ -682,12 +682,12 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-island-role-chip { padding: 6px 12px; border: .5px solid #7e8187; border-radius: 48px; color: #fefefe; font: 300 12px/16px var(--font, sans-serif); white-space: nowrap; }
 
 /* Dynamic Island · Artifact cambios (Figma 4199:9904 · 3938:60511) */
-.af-island-change { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.af-island-change { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .af-island-change-title { margin: 0; padding-right: 44px; color: #fefefe; font: 600 14px/18px var(--font, sans-serif); }
-.af-island-change-fields { display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; padding-right: 4px; }
+.af-island-change-fields { display: flex; flex-direction: column; gap: 6px; max-height: 290px; overflow-y: auto; padding-right: 4px; }
 .af-island-change-fields::-webkit-scrollbar { width: 4px; }
 .af-island-change-fields::-webkit-scrollbar-thumb { background: #45484d; border-radius: 4px; }
-.af-island-field { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; }
+.af-island-field { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px; }
 .af-island-field-lbl { color: #adb0b4; font: 300 12px/16px var(--font, sans-serif); }
 .af-island-field-val { color: #fefefe; font: 600 14px/18px var(--font, sans-serif); word-break: break-word; }
 .af-island-field-val.is-empty { color: #adb0b4; font-weight: 400; }

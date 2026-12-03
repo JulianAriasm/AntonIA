@@ -491,8 +491,8 @@
       if (cand.length) { put(cand.find(empty) || cand[0], p); continue; }
       rest.push(p);
     }
-    // Lo que no tiene etiqueta ni formato reconocible llena, en orden, los datos libres que falten (nombre, barrio, complemento, indicaciones…).
-    const libres = tf.filter(x => empty(x) && ['name', 'barrio', 'compl', 'free', 'addr'].includes(x.kind));
+    // Lo que no tiene etiqueta ni formato reconocible llena primero los datos obligatorios faltantes y luego los opcionales.
+    const libres = tf.filter(x => empty(x) && ['name', 'barrio', 'compl', 'free', 'addr'].includes(x.kind)).sort((a, b) => Number(a.opt) - Number(b.opt));
     rest.forEach((p, j) => { if (libres[j]) put(libres[j], p); });
     return {bad};
   }
@@ -920,7 +920,10 @@
   async function handle(text) {
     if (S.busy) { await wait(300); return handle(text); }
     const t = S.tr;
-    if (t && t.form) return formReply(text);
+    if (t && t.form) {
+      if (/^cancelar(\s+cambio)?$/i.test(text.trim())) return cancelChangeForm(false);
+      return formReply(text);
+    }
     if (t && (t.auth === 'role' || t.auth === 'otp')) return otpStep(text);
     if (t && t.picking) { const id = findCambio(text); if (id) return chooseOpt(id, false); }
     if (t && t.guia && /modific|cambi/i.test(text)) return modify(false);
@@ -928,9 +931,11 @@
     // Atajo por intención: «cambiar … guía X» va directo a la validación, sin pasar por el rastreo.
     if (/cambi|modific|reprogram|devolver|devoluci|redirig|autoriz/i.test(text) && g.length === 13 && S.step !== 3) {
       const want = findCambio(text), verified = t && t.guia === g && t.auth === 'ok';
+      const cleanedText = text.replace(/\b\d{13}\b/g, '').replace(/\b(quiero|necesito|deseo|por favor|cambiar|modificar|el|la|los|las|de|mi|gu[ií]a|env[ií]o|direcci[oó]n|ciudad|destinatario|entrega)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+      const extraDetails = cleanedText.length >= 6 && /[,;]|\d|#/.test(cleanedText) ? text : '';
       S.step = 0;
-      S.tr = {guia: g, tab: 'mapa', want, wantText: text, auth: verified ? 'ok' : undefined, role: verified ? t.role : undefined, hechos: verified ? t.hechos : undefined, addr: verified ? t.addr : undefined};
-      if (verified && want) { S.tr.want = null; S.tr.wantText = null; return chooseOpt(want, false, text); }
+      S.tr = {guia: g, tab: 'mapa', want, wantText: extraDetails, auth: verified ? 'ok' : undefined, role: verified ? t.role : undefined, hechos: verified ? t.hechos : undefined, addr: verified ? t.addr : undefined};
+      if (verified && want) { S.tr.want = null; S.tr.wantText = null; return chooseOpt(want, false, extraDetails); }
       return modify(false);
     }
     if (/rastre|gu[ií]a|seguir|sigue|d[oó]nde (est|va)/i.test(text) || (g.length >= 6 && S.step !== 3) || (t && t.await && g)) {
@@ -961,7 +966,7 @@
   }
   function respond(text) {
     const isQuoteIntent = /cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text);
-    if (S.step === 0 && isQuoteIntent) { VIVO.tipo = 'cotizacion'; if (quoteSavedStep && !S.quote) S.step = quoteSavedStep; }
+    if (S.step === 0 && isQuoteIntent) { S.tr = null; VIVO.tipo = 'cotizacion'; if (quoteSavedStep && !S.quote) S.step = quoteSavedStep; }
     if (S.step === 0 && !isQuoteIntent) return agent('Puedo ayudarte a <b>cotizar un envío</b> o a <b>rastrear una guía</b>. ¿Qué necesitas?');
     if (S.step >= 5 && isQuoteIntent) { S.d = {}; S.quote = null; S.step = 0; quoteIslandOpen = false; quoteAutoOpened = false; chatFeesOpen = false; islandFeesOpen = false; }
 
@@ -1043,7 +1048,7 @@
     }
     S.tr.auth = 'role';
     paintIsland();
-    agent('Con gusto te ayudo. ¿Qué cambio necesitas hacer en tu envío?', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede solicitar cambios.'}]);
+    agent('Con gusto te ayudo. Para continuar, indícame si eres <b>remitente</b> o <b>destinatario</b>:', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede solicitar cambios.'}]);
   }
   function showOpts() {
     S.tr.picking = true;
@@ -1121,10 +1126,10 @@
   }
 
   window.matchMedia('(max-width: 760px)').addEventListener?.('change', syncOtpComposer);
-  function cancelChangeForm() {
+  function cancelChangeForm(bubble = true) {
     const t = S.tr;
     if (!t?.form) return;
-    userBubble('Cancelar cambio');
+    if (bubble) userBubble('Cancelar cambio');
     t.form = null; t.vals = null; t.skip = null; t.errors = null; t.picking = true;
     quoteIslandOpen = true;
     paintIsland();
@@ -1136,10 +1141,11 @@
     const val = l => { const i = F.f.findIndex(f => f[1] === l); return i < 0 ? '' : String(V[i] || '').trim(); };
     if (id === 'dir') t.addr = [val('Dirección'), val('Complemento de la dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', Abejorral';
     if (id === 'ciudad') t.addr = [val('Dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', ' + val('Ciudad');
-    t.form = null; t.vals = null; t.errors = null; t.picking = true; t.changeDone = true;
-    paintIsland();
-    spin(); await wait(1200);
+    t.form = null; t.vals = null; t.errors = null; t.changeDone = true;
     const rest = cambiosRol().filter(x => !agotado(x));
+    t.picking = rest.length > 0;
+    spin(); await wait(1200);
+    paintIsland();
     const msg = t.role === 'remitente' ? 'Le avisaremos al destinatario y te confirmaremos por WhatsApp cuando el cambio quede aplicado.' : 'Te avisaremos por WhatsApp apenas el cambio quede confirmado. También le avisaremos al remitente.';
     agent(`<b>¡Listo, recibimos tu solicitud!</b> ${msg}`, [], [{t: 'receipt', id}, ...(rest.length ? [{t: 'agent', html: '¿Quieres hacer otro cambio? Puedes ajustar otros datos de tu guía:'}, {t: 'opts', rest: true}] : [])]);
   }
@@ -1285,7 +1291,7 @@
       let hasMissing = false;
       campos(id).forEach((f, i) => {
         if (['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()) {
-          t.errors[i] = `Falta ${low(f[1])}`;
+          if (!t.errors[i]) t.errors[i] = `Falta ${low(f[1])}`;
           hasMissing = true;
         }
       });
