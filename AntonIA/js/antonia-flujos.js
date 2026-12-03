@@ -1468,21 +1468,15 @@
       if (!opening && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         siteHeader.animate([{opacity: 0}, {opacity: 1}], {duration: 180, delay: 250, fill: 'backwards'});
         if (headerArtifact && !headerArtifact.hidden) {
-          const isMobile = window.innerWidth <= 600;
           headerArtifact.animate(
-            isMobile
-              ? [{opacity: 0, transform: 'translateY(-12px) scale(0.55)'}, {opacity: 1, transform: 'none'}]
-              : [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
+            [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
             {duration: 320, delay: 200, easing: 'cubic-bezier(0.34, 1.45, 0.64, 1)', fill: 'backwards'}
           );
         }
       }
     } else if (wasArtifactHidden && headerArtifact && !headerArtifact.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const isMobile = window.innerWidth <= 600;
       headerArtifact.animate(
-        isMobile
-          ? [{opacity: 0, transform: 'translateY(-12px) scale(0.55)'}, {opacity: 1, transform: 'none'}]
-          : [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
+        [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
         {duration: 320, easing: 'cubic-bezier(0.34, 1.45, 0.64, 1)'}
       );
     }
