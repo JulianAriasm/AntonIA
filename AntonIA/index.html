@@ -1200,14 +1200,16 @@ dialog p {
 </style>
 <style>
 @media (max-width: 760px) {
-  .site-header { width: calc(100vw - 20px); max-width: none; padding: 5px; gap: 3px; }
-  .header-brand { width: 34px; height: 36px; }
-  .header-nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .site-header { width: max-content; max-width: calc(100vw - 32px); padding: 4px; gap: 8px; min-height: 48px; }
+  .header-brand { min-width: 56px; height: 40px; }
+  .header-nav { min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 8px; }
   .header-nav::-webkit-scrollbar { display: none; }
-  .header-nav a { min-height: 36px; gap: 5px; padding-inline: 9px; font-size: 12px; }
-  .header-nav a img { width: 14px; height: 14px; }
+  .header-nav a { min-width: 56px; height: 40px; min-height: 40px; padding: 8px; gap: 0; }
+  .header-nav a span { display: none; }
+  .header-nav a .header-nav-icon { display: block; width: 16px; height: 16px; opacity: 1; }
 }
 @media (min-width: 761px) {
+  .header-nav a .header-nav-icon { display: none; }
   #home:not(.is-chat) > .interaction { top: 0; }
 }
 #home .suggestions { display: none !important; }
@@ -1383,9 +1385,9 @@ dialog p {
 <header class="site-header">
   <a class="header-brand" href="#home" aria-label="Inter Rapidísimo, inicio"><img src="assets/logo.svg" alt="" width="14" height="20"></a>
   <nav class="header-nav" aria-label="Servicios principales">
-    <a href="#composer"><span>Centro de ayuda</span></a>
-    <a href="#composer"><span>Portal clientes</span></a>
-    <a href="#composer"><span>Crear PRQ</span></a>
+    <a href="#composer" aria-label="Centro de ayuda"><img class="header-nav-icon" src="assets/header-help.svg" width="16" height="16" alt=""><span>Centro de ayuda</span></a>
+    <a href="#composer" aria-label="Portal clientes"><img class="header-nav-icon" src="assets/header-portal.svg" width="16" height="16" alt=""><span>Portal clientes</span></a>
+    <a href="#composer" aria-label="Crear PRQ"><img class="header-nav-icon" src="assets/header-prq.svg" width="16" height="16" alt=""><span>Crear PRQ</span></a>
   </nav>
   <button class="header-process" type="button" hidden aria-label="Ver proceso en el chat" aria-haspopup="menu" aria-expanded="false">
     <span class="header-process-dot" aria-hidden="true"></span>
