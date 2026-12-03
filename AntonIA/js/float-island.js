@@ -95,8 +95,8 @@
       element.dataset.morphing = opening ? 'open' : 'close';
       const dx = (from.left + from.width / 2) - (to.left + to.width / 2);
       const dy = from.top - to.top;
-      const duration = opening ? 560 : 460;
-      const samples = sampleSpring(opening ? 260 : 280, opening ? 18.2 : 22.5, duration);
+      const duration = opening ? 620 : 480;
+      const samples = sampleSpring(opening ? 280 : 260, opening ? 13.0 : 15.5, duration);
       const pillRadius = (opening ? Math.min(from.width, from.height) : Math.min(to.width, to.height)) / 2;
       const frames = samples.map(({offset, progress}) => {
         const p = 1 - progress;
@@ -182,8 +182,8 @@
         if (!shouldResize) return;
         if (Math.abs(nextRect.width - prevRect.width) < 3 && Math.abs(nextRect.height - prevRect.height) < 3) return;
         element.dataset.resizing = '1';
-        const resizeDuration = 480;
-        const resizeSamples = sampleSpring(260, 18.8, resizeDuration);
+        const resizeDuration = 560;
+        const resizeSamples = sampleSpring(280, 13.2, resizeDuration);
         const resizeFrames = resizeSamples.map(({offset, progress}) => {
           const p = 1 - progress;
           const width = nextRect.width + (prevRect.width - nextRect.width) * p;
