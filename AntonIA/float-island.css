@@ -18,23 +18,21 @@
 }
 .float-island:has(.af-island-quote) { --float-island-width: 560px; }
 .float-island[hidden] { display: none !important; }
-.float-island[data-morphing] .float-island__surface {
+.float-island[data-morphing] .float-island__surface,
+.float-island[data-resizing] .float-island__surface {
   height: 100%;
   min-height: 0;
   overflow: hidden;
   border-radius: inherit;
 }
-.float-island[data-morphing] .float-island__surface::before {
+.float-island[data-morphing] .float-island__surface::before,
+.float-island[data-resizing] .float-island__surface::before {
   clip-path: none;
   -webkit-clip-path: none;
 }
-.float-island[data-morphing] .float-island__frame { display: none; }
+.float-island[data-morphing] .float-island__frame,
+.float-island[data-resizing] .float-island__frame { display: none; }
 .float-island:not([data-morphing]) .float-island__surface::after { display: none; }
-.float-island[data-resizing] .float-island__surface {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
 .float-island__surface {
   position: relative;
   isolation: isolate;

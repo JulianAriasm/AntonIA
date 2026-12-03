@@ -95,8 +95,8 @@
       element.dataset.morphing = opening ? 'open' : 'close';
       const dx = (from.left + from.width / 2) - (to.left + to.width / 2);
       const dy = from.top - to.top;
-      const duration = opening ? 500 : 400;
-      const samples = sampleSpring(opening ? 230 : 250, opening ? 19.5 : 22.5, duration);
+      const duration = opening ? 560 : 460;
+      const samples = sampleSpring(opening ? 260 : 280, opening ? 18.2 : 22.5, duration);
       const pillRadius = (opening ? Math.min(from.width, from.height) : Math.min(to.width, to.height)) / 2;
       const frames = samples.map(({offset, progress}) => {
         const p = 1 - progress;
@@ -113,7 +113,7 @@
           transform: `translate(calc(-50% + ${tx}px), ${ty}px)`
         };
         if (!opening) {
-          frame.opacity = offset < 0.72 ? 1 : Math.max(0, 1 - (offset - 0.72) / 0.28);
+          frame.opacity = offset < 0.85 ? 1 : Math.max(0, 1 - (offset - 0.85) / 0.15);
         }
         return frame;
       });
@@ -134,10 +134,10 @@
       if (opening) {
         contentAnim = content.animate(
           [
-            {opacity: 0, transform: 'translateY(-6px) scale(0.97)', filter: 'blur(4px)'},
+            {opacity: 0, transform: 'translateY(-4px) scale(0.92)', filter: 'blur(6px)'},
             {opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)'}
           ],
-          {duration: 280, delay: 130, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards'}
+          {duration: 300, delay: 110, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards'}
         );
         closeBtnAnim = closeButton.animate(
           [
@@ -182,22 +182,33 @@
         if (!shouldResize) return;
         if (Math.abs(nextRect.width - prevRect.width) < 3 && Math.abs(nextRect.height - prevRect.height) < 3) return;
         element.dataset.resizing = '1';
-        const currentResize = element.animate(
-          [
-            {width: `${prevRect.width}px`, height: `${prevRect.height}px`},
-            {width: `${nextRect.width}px`, height: `${nextRect.height}px`}
-          ],
-          {duration: 380, easing: 'cubic-bezier(0.28, 1.18, 0.52, 1)'}
-        );
+        const resizeDuration = 480;
+        const resizeSamples = sampleSpring(260, 18.8, resizeDuration);
+        const resizeFrames = resizeSamples.map(({offset, progress}) => {
+          const p = 1 - progress;
+          const width = nextRect.width + (prevRect.width - nextRect.width) * p;
+          const height = nextRect.height + (prevRect.height - nextRect.height) * p;
+          return {
+            offset,
+            width: `${Math.max(36, width)}px`,
+            height: `${Math.max(36, height)}px`,
+            borderRadius: '32px'
+          };
+        });
+        const currentResize = element.animate(resizeFrames, {duration: resizeDuration, easing: 'linear'});
         resizeAnim = currentResize;
         currentResize.onfinish = () => {
           if (resizeAnim !== currentResize) return;
           resizeAnim = null;
           delete element.dataset.resizing;
+          syncNotchFrame();
         };
         content.animate(
-          [{opacity: 0.35, transform: 'translateY(4px)'}, {opacity: 1, transform: 'translateY(0)'}],
-          {duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'}
+          [
+            {opacity: 0.25, transform: 'scale(0.96)', filter: 'blur(3px)'},
+            {opacity: 1, transform: 'scale(1)', filter: 'blur(0px)'}
+          ],
+          {duration: 240, delay: 40, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards'}
         );
       },
       setWidth(value) {
