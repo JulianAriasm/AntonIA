@@ -526,7 +526,8 @@
       const firstDd = missingItems.find(m => m.dd);
       const chips = firstDd ? formBubbleChips(id, firstDd.i) : '';
       if (missingItems.length === 1) {
-        msg = `${prefix}¿Cuál es ${low(missingItems[0].label)}?${chips}`;
+        const art = /^(direcci|ciudad|fecha|franja|raz[oó]n)/i.test(missingItems[0].label) ? 'la' : 'el';
+        msg = `${prefix}¿Cuál es ${art} ${low(missingItems[0].label)}?${chips}`;
       } else {
         msg = `${prefix}Me faltan estos datos:<ul>${missingItems.map(m => `<li>${esc(m.label)}</li>`).join('')}</ul>${chips}`;
       }
