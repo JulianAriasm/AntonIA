@@ -2071,8 +2071,9 @@ dialog p {
   const transcript = document.querySelector('#voice-transcript'), status = document.querySelector('#status');
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
-  // AudioContext mide amplitud local; el audio no se almacena ni se transmite.
-  const canMeter = AudioContext && navigator.mediaDevices?.getUserMedia;
+  const isMobileVoice = window.matchMedia('(pointer: coarse)').matches || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // En móvil SpeechRecognition requiere acceso exclusivo al micrófono (getUserMedia simultáneo lo bloquea).
+  const canMeter = !isMobileVoice && AudioContext && navigator.mediaDevices?.getUserMedia;
   const FINAL_RESULT_WAIT_MS = 4000;
   const network = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const originalTabIndex = input.getAttribute('tabindex');
@@ -2313,15 +2314,13 @@ dialog p {
   function startRecognition(current) {
     if (session !== current || !['preparing', 'recording'].includes(current.phase)) return;
     if (!Recognition) {
-      current.phase = 'recording'; current.startedAt = performance.now(); syncControls();
-      if (canMeter) void startMeter(current);
-      updateRecording(current);
+      recognitionFailed(current, 'Tu navegador no soporta dictado por voz. Escribe tu mensaje o usa Chrome/Safari.');
       return;
     }
     let recognition;
     try { recognition = new Recognition(); }
     catch { recognitionFailed(current, 'No se pudo iniciar el dictado.'); return; }
-    recognition.lang = 'es-CO'; recognition.continuous = true;
+    recognition.lang = 'es-CO'; recognition.continuous = !isMobileVoice;
     recognition.interimResults = true; recognition.maxAlternatives = 1;
     const run = {recognition, text: ''}; current.run = run;
     const isCurrent = () => session === current && current.run === run;
@@ -2364,7 +2363,13 @@ dialog p {
       if (!isCurrent()) return;
       sealRun(current, run);
       if (current.phase === 'finishing') finishPause(current);
-      else if (current.phase === 'recording') current.restart = setTimeout(() => startRecognition(current), 180);
+      else if (current.phase === 'recording') {
+        if (isMobileVoice && current.text.trim()) {
+          clearTimeout(current.turnTimer);
+          current.turnTimer = setTimeout(() => sendVoiceTurn(current), 1200);
+        }
+        current.restart = setTimeout(() => startRecognition(current), isMobileVoice ? 260 : 180);
+      }
       else recognitionFailed(current, 'El navegador no pudo iniciar el micrófono.');
     };
     try { recognition.start(); }
@@ -2444,7 +2449,7 @@ dialog p {
     document.querySelectorAll('audio[data-ai-audio]').forEach(audio => { audio.muted = outputMuted; });
   });
   function submitVoice(event) {
-    if (!session) return;
+    if (!session || session.phase === 'finishing') return;
     if (event.type === 'pointerdown' && (event.button !== 0 || !event.isPrimary)) return;
     event.preventDefault(); event.stopImmediatePropagation();
     session.endConversation = true;
