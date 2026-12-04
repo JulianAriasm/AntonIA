@@ -2097,15 +2097,7 @@ dialog p {
   document.addEventListener('genui:ai-response-start', () => setAiSpeaking(true));
   document.addEventListener('genui:ai-response-end', () => {
     setAiSpeaking(false);
-    if (session?.phase === 'waiting') {
-      if (isMobileVoice) {
-        session.phase = 'paused';
-        syncControls();
-        announce('Toca el micrófono para continuar hablando.');
-      } else {
-        record(session);
-      }
-    }
+    if (session?.phase === 'waiting') record(session);
   });
   document.addEventListener('genui:ai-speaking', event => setAiSpeaking(event.detail?.active ?? event.detail));
   document.addEventListener('genui:ai-audio', event => {
