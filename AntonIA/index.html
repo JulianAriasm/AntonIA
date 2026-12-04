@@ -714,12 +714,12 @@ body:has(#home.is-chat) { overflow: hidden; }
 @media (max-width: 760px) {
   .mobile-voice-aurora:not([hidden]) {
     --v-dim: #452b8c; --v-base: #7e4fff; --v-mid: #9872ff; --v-soft: #b295ff; --v-lite: #cbb8ff;
-    display: block; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    display: block; position: fixed; inset: 0; border-radius: 24px; overflow: hidden; pointer-events: none; z-index: 1;
   }
   .mobile-voice-aurora.is-ai-speaking {
     --v-dim: #898e98; --v-base: #e4e7ea; --v-mid: #eef0f2; --v-soft: #f5f6f8; --v-lite: #ffffff;
   }
-  .mobile-voice-aurora .aurora-ring { position: fixed; inset: 0; overflow: hidden; z-index: 1; pointer-events: none; }
+  .mobile-voice-aurora .aurora-ring { position: fixed; inset: 0; border-radius: 24px; overflow: hidden; z-index: 1; pointer-events: none; }
   .mobile-voice-aurora .aurora-blob {
     position: absolute; inset: -48px;
     border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%;
@@ -747,14 +747,14 @@ body:has(#home.is-chat) { overflow: hidden; }
       );
   }
   .mobile-voice-aurora .phone-vignette {
-    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    position: fixed; inset: 0; border-radius: 24px; z-index: 2; pointer-events: none;
     background: radial-gradient(ellipse 83% 87% at 50% 50%,
       #0a0a0a 0%, #0a0a0a 52%,
       rgba(10, 10, 10, .96) 65%, rgba(10, 10, 10, .82) 76%,
       rgba(10, 10, 10, .44) 88%, rgba(10, 10, 10, .12) 95%, transparent 100%);
   }
   .mobile-voice-aurora .glow-frame {
-    position: fixed; inset: 0; z-index: 30; pointer-events: none;
+    position: fixed; inset: 0; border-radius: 24px; z-index: 30; pointer-events: none;
     transition: box-shadow 150ms ease;
   }
   #home { position: relative; z-index: 4; }
