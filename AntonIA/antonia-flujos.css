@@ -586,14 +586,15 @@
 .af-parcel-row-detail { color: #adb0b4; font-size: 14px; line-height: 18px; }
 
 /* Paso 3: input de valor declarado en el chat · Figma 4036:12016 */
-.af-value-form { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 4px; }
-.af-value-input { flex: 1; min-width: 0; height: 54px; padding: 0 16px; box-sizing: border-box; border: .5px solid #45484d; border-radius: 16px; background: transparent; color: #fefefe; font: 400 14px/18px var(--font, sans-serif); }
+.af-value-form { position: relative; display: flex; align-items: center; width: 100%; margin-top: 4px; }
+.af-value-input { flex: 1; min-width: 0; height: 54px; padding: 0 56px 0 16px; box-sizing: border-box; border: .5px solid #45484d; border-radius: 16px; background: transparent; color: #fefefe; font: 400 14px/18px var(--font, sans-serif); }
 .af-value-input::placeholder { color: #adb0b4; }
 .af-value-input:focus { outline: none; border-color: #fefefe; }
 .af-value-input:disabled { opacity: .55; }
-.af-value-submit { flex: none; height: 54px; padding: 0 20px; border: 0; border-radius: 16px; background: #fefefe; color: #1d1c1c; font: 600 14px/18px var(--font, sans-serif); cursor: pointer; }
+.af-value-submit { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #fefefe; cursor: pointer; transition: background .15s, opacity .15s; }
+.af-value-submit img { display: block; width: 16px; height: 16px; }
 .af-value-submit:hover:not(:disabled) { background: #e4e7ea; }
-.af-value-submit:disabled { opacity: .45; cursor: default; }
+.af-value-submit:disabled { opacity: .35; cursor: default; }
 .af-value-error { margin: 4px 0 0; color: #ffc2c2; font-size: 12px; line-height: 16px; }
 
 /* Paso 4: lista de servicios en el chat · Figma 4036:12196 */
