@@ -719,7 +719,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   .mobile-voice-aurora.is-ai-speaking {
     --v-dim: #898e98; --v-base: #e4e7ea; --v-mid: #eef0f2; --v-soft: #f5f6f8; --v-lite: #ffffff;
   }
-  .mobile-voice-aurora .aurora-ring { position: fixed; inset: 0; border-radius: 24px; overflow: hidden; z-index: 1; pointer-events: none; }
+  .mobile-voice-aurora .aurora-ring { display: none; }
   .mobile-voice-aurora .aurora-blob {
     position: absolute; inset: -48px;
     border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%;
@@ -746,18 +746,13 @@ body:has(#home.is-chat) { overflow: hidden; }
         var(--v-soft) 165deg, var(--v-lite) 195deg, var(--v-base) 265deg, var(--v-dim) 360deg
       );
   }
-  .mobile-voice-aurora .phone-vignette {
-    position: fixed; inset: 0; border-radius: 24px; z-index: 2; pointer-events: none;
-    background: radial-gradient(ellipse 83% 87% at 50% 50%,
-      #0a0a0a 0%, #0a0a0a 52%,
-      rgba(10, 10, 10, .96) 65%, rgba(10, 10, 10, .82) 76%,
-      rgba(10, 10, 10, .44) 88%, rgba(10, 10, 10, .12) 95%, transparent 100%);
-  }
+  .mobile-voice-aurora .phone-vignette { display: none; }
   .mobile-voice-aurora .glow-frame {
     position: fixed; inset: 0; border-radius: 24px; z-index: 30; pointer-events: none;
     transition: box-shadow 150ms ease;
   }
   #home { position: relative; z-index: 4; }
+  body:has(#mobile-voice-aurora:not([hidden])) .input-aura { display: none; }
 }
 @keyframes shimmer-flow { from { --shimmer-angle: 0deg; } to { --shimmer-angle: 360deg; } }
 @keyframes shimmer-orbit { from { --shimmer-orbit: 0deg; } to { --shimmer-orbit: 360deg; } }
@@ -2176,7 +2171,7 @@ dialog p {
     }
     if (mobileAurora) mobileAurora.hidden = false;
     mobileSpeechEnergy *= 0.92;
-    let target = 0.18;
+    let target = 0.18 + 0.07 * Math.sin(performance.now() * 0.0024);
     if (aiSpeaking) {
       target = 0.65 + 0.18 * Math.sin(performance.now() * 0.006);
     } else if (session.phase === 'recording') {
