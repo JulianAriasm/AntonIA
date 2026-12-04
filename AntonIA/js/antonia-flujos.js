@@ -329,9 +329,9 @@
     const isDest = t?.role !== 'remitente';
     switch (id) {
       case 'dir':
-        return `${isDest ? 'Para cambiar la dirección donde recibirás tu paquete, necesito estos datos:' : 'Para realizar el cambio de tu dirección, necesito que me proporciones los siguientes datos:'}<ol><li>Nueva dirección</li><li>Complemento de dirección${isDest ? ' (opcional)' : ''}</li><li>Barrio</li><li>Tipo de vivienda${isDest ? ' (opcional)' : ''}</li></ol>`;
+        return `${isDest ? 'Para cambiar la dirección donde recibirás tu paquete, necesito estos datos:' : 'Para realizar el cambio de tu dirección, necesito que me proporciones los siguientes datos:'}<ul><li>Nueva dirección</li><li>Complemento de dirección${isDest ? ' (opcional)' : ''}</li><li>Barrio</li><li>Tipo de vivienda${isDest ? ' (opcional)' : ''}</li></ul>`;
       case 'ciudad':
-        return `${isDest ? 'Para cambiar la ciudad donde recibirás tu paquete, necesito estos datos:' : 'Para cambiar la ciudad de destino, necesito estos datos:'}<ol><li>Nueva ciudad</li><li>Dirección en la nueva ciudad</li><li>Complemento (opcional)</li><li>Barrio</li><li>Tipo de vivienda</li></ol><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>`;
+        return `${isDest ? 'Para cambiar la ciudad donde recibirás tu paquete, necesito estos datos:' : 'Para cambiar la ciudad de destino, necesito estos datos:'}<ul><li>Nueva ciudad</li><li>Dirección en la nueva ciudad</li><li>Complemento (opcional)</li><li>Barrio</li><li>Tipo de vivienda</li></ul><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>`;
       case 'reprog': {
         const idx = campos(id).findIndex(f => f[0] === 'dd' && /franja/i.test(f[1]));
         return `¿Para qué fecha deseas ${isDest ? 'recibir tu paquete' : 'reprogramar la entrega'}? Elige también una franja horaria. Este cambio tiene un costo adicional.${idx >= 0 ? formBubbleChips(id, idx) : ''}`;
@@ -341,15 +341,15 @@
         return `¿Cuándo quieres que intentemos entregar ${isDest ? 'tu paquete ' : ''}de nuevo? Si deseas, también puedes dejar una nota para el repartidor.${idx >= 0 ? formBubbleChips(id, idx) : ''}`;
       }
       case 'dest':
-        return 'Para cambiar el destinatario del envío, necesito los datos de la nueva persona:<ol><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Teléfono de contacto</li><li>Correo electrónico</li><li>Ciudad y dirección de entrega</li></ol>';
+        return 'Para cambiar el destinatario del envío, necesito los datos de la nueva persona:<ul><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Teléfono de contacto</li><li>Correo electrónico</li><li>Ciudad y dirección de entrega</li></ul>';
       case 'vecino':
-        return `${isDest ? 'Para que un vecino reciba tu paquete, necesito:' : 'Para autorizar a un vecino a recibir el paquete, necesito:'}<ol><li>Nombre completo</li><li>Número de documento</li><li>Celular</li><li>Apartamento o casa</li></ol>`;
+        return `${isDest ? 'Para que un vecino reciba tu paquete, necesito:' : 'Para autorizar a un vecino a recibir el paquete, necesito:'}<ul><li>Nombre completo</li><li>Número de documento</li><li>Celular</li><li>Apartamento o casa</li></ul>`;
       case 'punto':
         return '¿En qué ciudad y punto Inter quieres recoger tu paquete? El horario indicado es de lunes a sábado, de 8 a.m. a 6 p.m.';
       case 'tercero':
-        return 'Para autorizar a otra persona a recoger el paquete, necesito:<ol><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Número de celular</li></ol>';
+        return 'Para autorizar a otra persona a recoger el paquete, necesito:<ul><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Número de celular</li></ul>';
       case 'factura':
-        return 'Para modificar la factura electrónica, necesito:<ol><li>Razón social o nombre</li><li>Tipo de documento</li><li>Número de documento o NIT</li><li>Correo electrónico</li></ol>';
+        return 'Para modificar la factura electrónica, necesito:<ul><li>Razón social o nombre</li><li>Tipo de documento</li><li>Número de documento o NIT</li><li>Correo electrónico</li></ul>';
       case 'origen': {
         const idx = campos(id).findIndex(f => f[0] === 'dd' && /motivo/i.test(f[1]));
         return `¿Por qué quieres ${isDest ? 'devolver el paquete al remitente' : 'que el paquete vuelva al remitente'}? Si deseas, cuéntame más.${idx >= 0 ? formBubbleChips(id, idx) : ''}`;
@@ -357,7 +357,7 @@
       case 'valor':
         return 'El valor actual a cobrar es $0. ¿Cuál es el nuevo valor? Si deseas, también puedes dejar una nota. Este cambio tiene un costo adicional.';
       case 'retener':
-        return 'Para retener la entrega, necesito saber:<ol><li>Hasta cuándo deseas retenerla</li><li>Motivo de la retención (opcional)</li></ol><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>';
+        return 'Para retener la entrega, necesito saber:<ul><li>Hasta cuándo deseas retenerla</li><li>Motivo de la retención (opcional)</li></ul><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>';
       default: {
         const tf = textFields(id), req = tf.filter(x => !x.opt).map(x => low(x.f[1]));
         return `${esc(FORMS[id].t)}.${req.length ? ` Indícame ${esc(listar(req))}.` : ''}`;
@@ -528,7 +528,7 @@
       if (missingItems.length === 1) {
         msg = `${prefix}¿Cuál es ${low(missingItems[0].label)}?${chips}`;
       } else {
-        msg = `${prefix}Me faltan estos datos:<ol>${missingItems.map(m => `<li>${esc(m.label)}</li>`).join('')}</ol>${chips}`;
+        msg = `${prefix}Me faltan estos datos:<ul>${missingItems.map(m => `<li>${esc(m.label)}</li>`).join('')}</ul>${chips}`;
       }
     } else if (!V.tyc) {
       if (/acepto|t[eé]rminos/i.test(text)) {

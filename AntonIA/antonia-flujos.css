@@ -668,7 +668,8 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-change-item-copy span.af-change-item-desc { font: 300 12px/16px var(--font, sans-serif); color: #adb0b4; }
 
 /* Burbuja IA conversacional · listas numeradas y chips rápidos (Figma 4243:31107) */
-.af-txt ol { margin: 6px 0 0; padding-left: 20px; }
+.af-txt ol, .af-txt ul { margin: 6px 0 0; padding-left: 18px; }
+.af-txt ul { list-style: disc; }
 .af-txt li { margin: 2px 0; }
 .af-bubble-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .af-bubble-chip { padding: 8px 12px; border: .5px solid #7e8187; border-radius: 48px; background: transparent; color: #fefefe; font: 300 12px/16px var(--font, sans-serif); cursor: pointer; transition: background .15s, border-color .15s; }
