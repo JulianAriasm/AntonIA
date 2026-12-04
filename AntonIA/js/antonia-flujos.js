@@ -898,7 +898,9 @@
   function speak(plain) {
     if (!S.voiceTurn) return;
     S.voiceTurn = false;
-    const end = () => document.dispatchEvent(new CustomEvent('genui:ai-response-end'));
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; clearTimeout(fallback); document.dispatchEvent(new CustomEvent('genui:ai-response-end')); };
+    const fallback = setTimeout(end, 8000);
     if (document.querySelector('#voice-delete.is-sound-muted') || !('speechSynthesis' in window)) { end(); return; }
     try {
       speechSynthesis.cancel();

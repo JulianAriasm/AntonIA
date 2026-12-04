@@ -2097,7 +2097,15 @@ dialog p {
   document.addEventListener('genui:ai-response-start', () => setAiSpeaking(true));
   document.addEventListener('genui:ai-response-end', () => {
     setAiSpeaking(false);
-    if (session?.phase === 'waiting') record(session);
+    if (session?.phase === 'waiting') {
+      if (isMobileVoice) {
+        session.phase = 'paused';
+        syncControls();
+        announce('Toca el micrófono para continuar hablando.');
+      } else {
+        record(session);
+      }
+    }
   });
   document.addEventListener('genui:ai-speaking', event => setAiSpeaking(event.detail?.active ?? event.detail));
   document.addEventListener('genui:ai-audio', event => {
@@ -2246,8 +2254,10 @@ dialog p {
     if (current.endConversation) {
       const text = current.text !== current.original ? current.text : '';
       dispose();
-      if (text.trim()) form.dispatchEvent(new CustomEvent('genui:voice-submit', {detail: {text}}));
-      else input.focus({preventScroll: true});
+      if (text.trim()) {
+        form.dispatchEvent(new CustomEvent('genui:voice-submit', {detail: {text}}));
+        form.requestSubmit();
+      } else input.focus({preventScroll: true});
       return;
     }
     if (current.sendAfterPause && current.text?.trim()) {
@@ -2255,6 +2265,7 @@ dialog p {
       // Entrega atómica al chat: la transcripción nunca pasa por el textarea visible.
       dispose();
       form.dispatchEvent(new CustomEvent('genui:voice-submit', {detail: {text}}));
+      form.requestSubmit();
       return;
     }
     const wantedSend = current.sendAfterPause; current.sendAfterPause = false;
@@ -2334,11 +2345,13 @@ dialog p {
     recognition.onresult = event => {
       if (!isCurrent() || input.disabled) return;
       beginListening(current);
-      run.text = Array.from(event.results, result => result[0]?.transcript || '').filter(Boolean).join(' ').trim();
+      current.silentRetries = 0;
+      const nextText = Array.from(event.results, result => result[0]?.transcript || '').filter(Boolean).join(' ').trim();
+      if (nextText) run.text = nextText;
       updateTranscript(current);
       clearTimeout(current.turnTimer);
       if (current.phase === 'recording' && run.text && Array.from(event.results).every(result => result.isFinal)) {
-        current.turnTimer = setTimeout(() => sendVoiceTurn(current), 1500);
+        current.turnTimer = setTimeout(() => sendVoiceTurn(current), isMobileVoice ? 900 : 1500);
       }
       if (current.phase === 'finishing' && current.sendAfterPause && Array.from(event.results).every(result => result.isFinal)) finishPause(current);
     };
@@ -2366,7 +2379,17 @@ dialog p {
       else if (current.phase === 'recording') {
         if (isMobileVoice && current.text.trim()) {
           clearTimeout(current.turnTimer);
-          current.turnTimer = setTimeout(() => sendVoiceTurn(current), 1200);
+          current.turnTimer = setTimeout(() => sendVoiceTurn(current), 800);
+          return;
+        }
+        if (isMobileVoice) {
+          current.silentRetries = (current.silentRetries || 0) + 1;
+          if (current.silentRetries > 1) {
+            current.phase = 'paused';
+            syncControls();
+            announce('No detecté voz. Toca el micrófono para hablar de nuevo.', true);
+            return;
+          }
         }
         current.restart = setTimeout(() => startRecognition(current), isMobileVoice ? 260 : 180);
       }
@@ -2488,6 +2511,6 @@ dialog p {
 <script src="js/antonia-map.js?v=20261129-1030"></script>
 <script src="assets/municipios-colombia.js?v=20261129-1"></script>
 <script src="js/float-island.js?v=20261203-apple-spring2"></script>
-<script src="js/antonia-flujos.js?v=20261204-articulo"></script>
+<script src="js/antonia-flujos.js?v=20261204-voice-mobile"></script>
 </body>
 </html>
