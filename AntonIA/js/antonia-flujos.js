@@ -909,6 +909,7 @@
       u.voice = voices.find(v => /CO|419|MX|US/.test(v.lang)) || voices[0] || null;
       u.onstart = () => document.dispatchEvent(new CustomEvent('genui:ai-response-start'));
       u.onend = end; u.onerror = end;
+      document.dispatchEvent(new CustomEvent('genui:ai-response-start'));
       speechSynthesis.speak(u);
     } catch { end(); }
   }

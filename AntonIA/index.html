@@ -707,6 +707,67 @@ body:has(#home.is-chat) { overflow: hidden; }
 .field.is-connection-unstable { --aurora-tone: var(--aurora-alert); }
 .field.is-connection-lost { --aurora-tone: var(--error); }
 
+/* === Aurora Body Animation (solo voz en móvil) · #7E4FFF usuario / #E4E7EA sistema === */
+@property --shimmer-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@property --shimmer-orbit { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.mobile-voice-aurora { display: none; }
+@media (max-width: 760px) {
+  .mobile-voice-aurora:not([hidden]) {
+    --v-dim: #452b8c; --v-base: #7e4fff; --v-mid: #9872ff; --v-soft: #b295ff; --v-lite: #cbb8ff;
+    display: block; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  }
+  .mobile-voice-aurora.is-ai-speaking {
+    --v-dim: #898e98; --v-base: #e4e7ea; --v-mid: #eef0f2; --v-soft: #f5f6f8; --v-lite: #ffffff;
+  }
+  .mobile-voice-aurora .aurora-ring { position: fixed; inset: 0; overflow: hidden; z-index: 1; pointer-events: none; }
+  .mobile-voice-aurora .aurora-blob {
+    position: absolute; inset: -48px;
+    border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(178, 149, 255, .55), transparent 62%),
+      conic-gradient(
+        from calc(var(--shimmer-angle) + var(--shimmer-orbit)) at 43% 64%,
+        var(--v-dim) 0deg, var(--v-base) 55deg, var(--v-mid) 115deg,
+        var(--v-soft) 165deg, var(--v-lite) 195deg, var(--v-base) 265deg, var(--v-dim) 360deg
+      );
+    background-size: 145% 180%, 100% 100%;
+    background-position: 0% 40%, center;
+    filter: blur(40px) saturate(130%);
+    opacity: .55;
+    transition: opacity 160ms ease;
+    animation: shimmer-flow 5000ms linear infinite, shimmer-orbit 20000ms linear infinite, shimmer-plasma 5700ms linear infinite;
+  }
+  .mobile-voice-aurora.is-ai-speaking .aurora-blob {
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(228, 231, 234, .45), transparent 62%),
+      conic-gradient(
+        from calc(var(--shimmer-angle) + var(--shimmer-orbit)) at 43% 64%,
+        var(--v-dim) 0deg, var(--v-base) 55deg, var(--v-mid) 115deg,
+        var(--v-soft) 165deg, var(--v-lite) 195deg, var(--v-base) 265deg, var(--v-dim) 360deg
+      );
+  }
+  .mobile-voice-aurora .phone-vignette {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse 83% 87% at 50% 50%,
+      #0a0a0a 0%, #0a0a0a 52%,
+      rgba(10, 10, 10, .96) 65%, rgba(10, 10, 10, .82) 76%,
+      rgba(10, 10, 10, .44) 88%, rgba(10, 10, 10, .12) 95%, transparent 100%);
+  }
+  .mobile-voice-aurora .glow-frame {
+    position: fixed; inset: 0; z-index: 30; pointer-events: none;
+    transition: box-shadow 150ms ease;
+  }
+  #home { position: relative; z-index: 4; }
+}
+@keyframes shimmer-flow { from { --shimmer-angle: 0deg; } to { --shimmer-angle: 360deg; } }
+@keyframes shimmer-orbit { from { --shimmer-orbit: 0deg; } to { --shimmer-orbit: 360deg; } }
+@keyframes shimmer-plasma {
+  0%, 100% { opacity: .55; transform: translate(-2px, 1px) scale(1, 1.02); border-radius: 38% 62% 54% 46% / 65% 35% 58% 42%; background-position: 0% 40%, center; }
+  35% { opacity: .8; transform: translate(2px, -2px) scale(1.005, 1.13); border-radius: 57% 43% 65% 35% / 35% 60% 40% 65%; background-position: 70% 60%, center; }
+  72% { opacity: .65; transform: translate(-1px, 2px) scale(.997, 1.06); border-radius: 45% 55% 30% 70% / 55% 40% 65% 35%; background-position: 100% 30%, center; }
+}
+@media (prefers-reduced-motion: reduce) { .mobile-voice-aurora .aurora-blob { animation: none; } }
+
 /* === Botón + y dropdown CAOS · Figma 2520:34691 === */
 .field > .input-add {
   position: absolute;
@@ -1381,6 +1442,11 @@ dialog p {
 </style>
 </head>
 <body>
+<div class="mobile-voice-aurora" id="mobile-voice-aurora" aria-hidden="true" hidden>
+  <div class="aurora-ring"><div class="aurora-blob" id="mobile-aurora-blob"></div></div>
+  <div class="phone-vignette"></div>
+  <div class="glow-frame" id="mobile-glow-frame"></div>
+</div>
 <!-- Enlace de accesibilidad -->
 <a class="skip" href="#message">Ir al mensaje</a>
 <!-- Fondo de puntos: spotlight, magnetismo y ondas de opacidad -->
@@ -2079,12 +2145,61 @@ dialog p {
   const originalTabIndex = input.getAttribute('tabindex');
   let session = null, writing = false, sendingVoiceTurn = false, noticeTimer = 0, outputMuted = false, aiSpeaking = false, networkWarning = false;
 
+  const mobileAurora = document.querySelector('#mobile-voice-aurora');
+  const mobileAuroraBlob = document.querySelector('#mobile-aurora-blob');
+  const mobileGlowFrame = document.querySelector('#mobile-glow-frame');
+  const isMobileAuroraViewport = () => window.matchMedia('(max-width: 760px)').matches;
+  let mobileAuroraRaf = 0, mobileSpeechEnergy = 0, mobileAuroraLevel = 0.18;
+  function applyMobileAurora(v, speakingAi) {
+    if (!mobileAurora || !mobileAuroraBlob || !mobileGlowFrame) return;
+    mobileAurora.classList.toggle('is-ai-speaking', speakingAi);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const clamped = Math.max(0, Math.min(1, v));
+    mobileAuroraBlob.style.opacity = lerp(0.45, 1.0, clamped).toFixed(3);
+    const rgb = speakingAi ? '228,231,234' : '126,79,255';
+    const s = lerp(0.32, 0.95, clamped).toFixed(3);
+    const m = lerp(0.20, 0.70, clamped).toFixed(3);
+    const l = lerp(0.10, 0.46, clamped).toFixed(3);
+    const xl = lerp(0.04, 0.22, clamped).toFixed(3);
+    mobileGlowFrame.style.boxShadow = [
+      `inset 0 0 1px 1.5px rgba(${rgb},${s})`,
+      `inset 0 0 4px 3px rgba(${rgb},${m})`,
+      `inset 0 0 10px 5px rgba(${rgb},${l})`,
+      `inset 0 0 26px 10px rgba(${rgb},${xl})`
+    ].join(',');
+  }
+  function tickMobileAurora() {
+    if (!session || !isMobileAuroraViewport()) {
+      mobileAuroraRaf = 0;
+      if (mobileAurora) mobileAurora.hidden = true;
+      return;
+    }
+    if (mobileAurora) mobileAurora.hidden = false;
+    mobileSpeechEnergy *= 0.92;
+    let target = 0.18;
+    if (aiSpeaking) {
+      target = 0.65 + 0.18 * Math.sin(performance.now() * 0.006);
+    } else if (session.phase === 'recording') {
+      target = Math.max(0.28, mobileSpeechEnergy);
+    }
+    mobileAuroraLevel += (target - mobileAuroraLevel) * 0.16;
+    applyMobileAurora(mobileAuroraLevel, aiSpeaking);
+    mobileAuroraRaf = requestAnimationFrame(tickMobileAurora);
+  }
+  function syncMobileAurora() {
+    if (!mobileAurora) return;
+    const active = Boolean(session && isMobileAuroraViewport());
+    mobileAurora.hidden = !active;
+    if (active && !mobileAuroraRaf) mobileAuroraRaf = requestAnimationFrame(tickMobileAurora);
+    if (!active && mobileAuroraRaf) { cancelAnimationFrame(mobileAuroraRaf); mobileAuroraRaf = 0; }
+  }
   function syncAuraState() {
     const lost = navigator.onLine === false;
     const unstable = !lost && (networkWarning || ['slow-2g', '2g'].includes(network?.effectiveType) || network?.rtt > 500 || (network?.downlink > 0 && network.downlink < .6));
     field.classList.toggle('is-connection-lost', lost);
     field.classList.toggle('is-connection-unstable', unstable);
     field.classList.toggle('is-ai-speaking', aiSpeaking && !lost && !unstable);
+    syncMobileAurora();
   }
   function setVoiceLevel(value = 0) {
     const level = Math.max(0, Math.min(1, (value - .025) / .34));
@@ -2155,6 +2270,7 @@ dialog p {
     panel.hidden = !active; field.classList.toggle('is-dictating', active);
     field.classList.toggle('is-listening', current?.phase === 'recording');
     microphone.setAttribute('aria-pressed', String(current?.phase === 'recording'));
+    syncMobileAurora();
     if (active) {
       input.tabIndex = -1; panel.dataset.state = current.phase;
       const paused = current.phase === 'paused';
@@ -2333,11 +2449,12 @@ dialog p {
       beginListening(current);
       if (canMeter && current.phase === 'recording' && !current.context) void startMeter(current);
     };
-    recognition.onspeechstart = () => { if (isCurrent()) clearTimeout(current.turnTimer); };
+    recognition.onspeechstart = () => { if (isCurrent()) { clearTimeout(current.turnTimer); mobileSpeechEnergy = 0.85; } };
     recognition.onresult = event => {
       if (!isCurrent() || input.disabled) return;
       beginListening(current);
       current.silentRetries = 0;
+      mobileSpeechEnergy = 0.92;
       const nextText = Array.from(event.results, result => result[0]?.transcript || '').filter(Boolean).join(' ').trim();
       if (nextText) run.text = nextText;
       updateTranscript(current);
@@ -2503,6 +2620,6 @@ dialog p {
 <script src="js/antonia-map.js?v=20261129-1030"></script>
 <script src="assets/municipios-colombia.js?v=20261129-1"></script>
 <script src="js/float-island.js?v=20261203-apple-spring2"></script>
-<script src="js/antonia-flujos.js?v=20261204-value-arrow"></script>
+<script src="js/antonia-flujos.js?v=20261204-mobile-aurora"></script>
 </body>
 </html>
