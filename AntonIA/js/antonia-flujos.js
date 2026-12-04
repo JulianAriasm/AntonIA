@@ -230,7 +230,7 @@
     if ((S.step === 4 && d.value != null) || showControls) {
       const routeLabel = d.route ? `${d.route.o} → ${d.route.d}` : 'Origen → Destino';
       const val = d.value != null ? fmt(d.value) : '';
-      return `<div class="af-card af-progress af-quote-card af-value-card" data-quote-step="3">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><form class="af-value-form" data-value-form novalidate><input type="text" inputmode="numeric" enterkeyhint="send" class="af-value-input" data-declared-input placeholder="Ingresa el valor declarado" value="${esc(val)}" aria-label="Ingresa el valor declarado" autocomplete="off"><button type="submit" class="af-value-submit" data-value-submit aria-label="Confirmar valor declarado"><img src="assets/send.svg" width="16" height="16" alt=""></button></form><p class="af-value-error" data-value-error hidden></p></div></div>`;
+      return `<div class="af-card af-progress af-quote-card af-value-card" data-quote-step="3">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><form class="af-value-form" data-value-form novalidate><input type="text" inputmode="numeric" enterkeyhint="send" class="af-value-input" data-declared-input placeholder="Ingresa el valor declarado" value="${esc(val)}" aria-label="Ingresa el valor declarado" autocomplete="off"><button type="submit" class="af-value-submit" data-value-submit aria-label="Confirmar valor declarado"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d1c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><p class="af-value-error" data-value-error hidden></p></div></div>`;
     }
     return '';
   }
