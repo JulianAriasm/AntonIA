@@ -2138,6 +2138,8 @@ dialog p {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   const isMobileVoice = window.matchMedia('(pointer: coarse)').matches || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const voiceLang = isIOS ? (/^es\b/i.test(navigator.language) ? navigator.language : 'es-MX') : 'es-CO';
   // En móvil SpeechRecognition requiere acceso exclusivo al micrófono (getUserMedia simultáneo lo bloquea).
   const canMeter = !isMobileVoice && AudioContext && navigator.mediaDevices?.getUserMedia;
   const FINAL_RESULT_WAIT_MS = 4000;
@@ -2212,7 +2214,7 @@ dialog p {
   document.addEventListener('genui:ai-response-start', () => setAiSpeaking(true));
   document.addEventListener('genui:ai-response-end', () => {
     setAiSpeaking(false);
-    if (session?.phase === 'waiting') record(session);
+    if (session?.phase === 'waiting') record(session, true);
   });
   document.addEventListener('genui:ai-speaking', event => setAiSpeaking(event.detail?.active ?? event.detail));
   document.addEventListener('genui:ai-audio', event => {
@@ -2439,7 +2441,7 @@ dialog p {
     let recognition;
     try { recognition = new Recognition(); }
     catch { recognitionFailed(current, 'No se pudo iniciar el dictado.'); return; }
-    recognition.lang = 'es-CO'; recognition.continuous = !isMobileVoice;
+    recognition.lang = voiceLang; recognition.continuous = !isMobileVoice;
     recognition.interimResults = true; recognition.maxAlternatives = 1;
     const run = {recognition, text: ''}; current.run = run;
     const isCurrent = () => session === current && current.run === run;
@@ -2472,6 +2474,12 @@ dialog p {
       }
       // Silencio y cierres transitorios no terminan la captura: onend retoma la escucha.
       if (['no-speech', 'aborted'].includes(event.error)) return;
+      if (isIOS && current.autoResume && ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) {
+        clearTimers(current); releaseAudio(current);
+        current.run = null; current.phase = 'paused'; syncControls();
+        announce('Toca el micrófono para continuar hablando.');
+        return;
+      }
       const messages = {
         'not-allowed': 'No se autorizó el micrófono. Revisa el permiso del navegador.',
         'service-not-allowed': 'El navegador bloqueó el dictado. Revisa sus permisos.',
@@ -2505,7 +2513,15 @@ dialog p {
       else recognitionFailed(current, 'El navegador no pudo iniciar el micrófono.');
     };
     try { recognition.start(); }
-    catch { recognitionFailed(current, 'No se pudo activar el dictado. Revisa los permisos del navegador.'); }
+    catch {
+      if (isIOS && current.autoResume) {
+        clearTimers(current); releaseAudio(current);
+        current.run = null; current.phase = 'paused'; syncControls();
+        announce('Toca el micrófono para continuar hablando.');
+        return;
+      }
+      recognitionFailed(current, 'No se pudo activar el dictado. Revisa los permisos del navegador.');
+    }
   }
 
   function beginListening(current) {
@@ -2517,8 +2533,8 @@ dialog p {
     if (!pauseButton.disabled) pauseButton.focus({preventScroll: true});
   }
 
-  function record(current) {
-    current.phase = 'preparing'; current.sendAfterPause = false; current.sampleTime = null; current.drawTime = null;
+  function record(current, autoResume = false) {
+    current.phase = 'preparing'; current.sendAfterPause = false; current.autoResume = autoResume; current.sampleTime = null; current.drawTime = null;
     current.acquisition++;
     syncControls(); transcript.textContent = '';
     clearTimeout(noticeTimer); status.textContent = ''; status.classList.remove('voice-status');
@@ -2566,7 +2582,9 @@ dialog p {
       accent: colors.getPropertyValue('--background-accent-thiertiary').trim(),
       neutral: colors.getPropertyValue('--background-general-gray-fifth-unicolor').trim()
     };
-    session = current; record(current);
+    session = current;
+    try { window.speechSynthesis?.getVoices?.(); } catch {}
+    record(current, false);
   }
 
   microphone.addEventListener('click', start);
