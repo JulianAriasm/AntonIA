@@ -12,6 +12,13 @@
 <title>Genui · Tus envíos en un solo lugar</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <style data-source="style.css">
+@font-face {
+  font-family: "Prospero";
+  src: url("assets/fonts/Prospero-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
 /* === Variables generales y tokens CAOS === */
 :root {
   /* CAOS tokens, resolved from the referenced Figma components. */
@@ -447,6 +454,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   --title-base-size: 28px;
   width: 100%;
   margin: 0;
+  font-family: "Prospero", var(--font);
   font-size: var(--title-fitted-size, calc(var(--title-base-size) - 2pt));
   line-height: 32px;
   font-weight: 600;
