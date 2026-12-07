@@ -25,14 +25,11 @@
   overflow: hidden;
   border-radius: inherit;
 }
-.float-island[data-morphing]:not([data-notch-ready]) .float-island__surface::before,
-.float-island[data-resizing]:not([data-notch-ready]) .float-island__surface::before {
+.float-island:not([data-notch-ready]) .float-island__surface::before {
   clip-path: none;
   -webkit-clip-path: none;
 }
-.float-island[data-morphing]:not([data-notch-ready]) .float-island__frame,
-.float-island[data-resizing]:not([data-notch-ready]) .float-island__frame { display: none; }
-.float-island:not([data-morphing]):not([data-resizing]) .float-island__surface::after,
+.float-island:not([data-notch-ready]) .float-island__frame { display: none; }
 .float-island[data-notch-ready] .float-island__surface::after { display: none; }
 .float-island__surface {
   position: relative;
