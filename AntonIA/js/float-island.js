@@ -34,12 +34,30 @@
       return `M${l + rl} ${t}L${x1} ${t}A${c1} ${c1} 0 0 1 ${x1 + c1} ${yMid}A${c2} ${c2} 0 0 0 ${xNotchEnd} ${yNotchBottom}${rightTail}L${l + rl} ${b}A${rl} ${rl} 0 0 1 ${l} ${b - rl}L${l} ${t + rl}A${rl} ${rl} 0 0 1 ${l + rl} ${t}Z`;
     }
     function syncNotchFrame() {
-      if (element.hidden || element.dataset.morphing) return;
+      if (element.hidden) return;
       const w = surface.offsetWidth, h = surface.offsetHeight;
-      if (w < 100 || h < 52) return;
+      if (w < 120 || h < 68) {
+        delete element.dataset.notchReady;
+        surface.style.removeProperty('--island-clip');
+        framePath.removeAttribute('d');
+        return;
+      }
+      element.dataset.notchReady = '1';
       frameSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
       surface.style.setProperty('--island-clip', `path('${buildNotchPath(w, h, 0)}')`);
       framePath.setAttribute('d', buildNotchPath(w, h, 0.5));
+    }
+    let notchRaf = 0;
+    function pumpNotchFrame() {
+      syncNotchFrame();
+      if (!element.hidden && (element.dataset.morphing || element.dataset.resizing)) {
+        notchRaf = requestAnimationFrame(pumpNotchFrame);
+      } else {
+        notchRaf = 0;
+      }
+    }
+    function startNotchPump() {
+      if (!notchRaf) notchRaf = requestAnimationFrame(pumpNotchFrame);
     }
     if ('ResizeObserver' in window) {
       new ResizeObserver(syncNotchFrame).observe(surface);
@@ -59,6 +77,8 @@
       closeBtnAnim?.cancel();
       resizeAnim?.cancel();
       morph = surfaceMorph = contentAnim = closeBtnAnim = resizeAnim = null;
+      cancelAnimationFrame(notchRaf);
+      notchRaf = 0;
       delete element.dataset.morphing;
       delete element.dataset.resizing;
       element.style.opacity = '';
@@ -124,6 +144,7 @@
       const currentMorph = element.animate(frames, {duration, easing: 'linear'});
       surfaceMorph = surface.animate(radiusFrames, {duration, easing: 'linear'});
       morph = currentMorph;
+      startNotchPump();
       currentMorph.onfinish = () => {
         if (morph !== currentMorph) return;
         morph = surfaceMorph = null;
@@ -197,6 +218,7 @@
         });
         const currentResize = element.animate(resizeFrames, {duration: resizeDuration, easing: 'linear'});
         resizeAnim = currentResize;
+        startNotchPump();
         currentResize.onfinish = () => {
           if (resizeAnim !== currentResize) return;
           resizeAnim = null;
