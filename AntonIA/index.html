@@ -1238,6 +1238,18 @@ dialog p {
   }
   .suggestion-chip { min-height: 44px; padding: 8px; white-space: normal; text-align: center; }
   .composer { width: 100%; }
+  #home.is-chat::after {
+    content: '';
+    position: fixed;
+    z-index: 9;
+    bottom: var(--chat-viewport-inset, 0px);
+    left: 0;
+    right: 0;
+    height: calc(176px + env(safe-area-inset-bottom));
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, .55) 24%, rgba(10, 10, 10, .92) 42%, #0a0a0a 58%, #0a0a0a 100%);
+  }
+  #home.is-chat.is-otp-entry::after { display: none; }
   #home.is-otp-entry > .interaction { display: none; }
   .field label { left: 22px; right: 22px; }
   .field textarea { padding-inline: 22px; }
