@@ -36,7 +36,8 @@
     function syncNotchFrame() {
       if (element.hidden) return;
       const w = surface.offsetWidth, h = surface.offsetHeight;
-      if (w < 140 || h < 104) {
+      const minH = element.dataset.morphing ? 104 : 52;
+      if (w < 100 || h < minH) {
         delete element.dataset.notchReady;
         surface.style.removeProperty('--island-clip');
         framePath.removeAttribute('d');
