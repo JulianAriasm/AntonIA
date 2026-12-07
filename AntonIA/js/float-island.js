@@ -36,8 +36,7 @@
     function syncNotchFrame() {
       if (element.hidden) return;
       const w = surface.offsetWidth, h = surface.offsetHeight;
-      const minH = element.dataset.morphing ? 104 : 52;
-      if (w < 100 || h < minH) {
+      if (w < 100 || h < 52) {
         delete element.dataset.notchReady;
         surface.style.removeProperty('--island-clip');
         framePath.removeAttribute('d');
@@ -87,6 +86,7 @@
       element.style.height = '';
       element.style.borderRadius = '';
       element.style.transform = '';
+      element.style.transformOrigin = '';
       surface.style.borderRadius = '';
       content.style.opacity = '';
       content.style.transform = '';
@@ -113,43 +113,39 @@
         return;
       }
       element.hidden = false;
+      syncNotchFrame();
       element.dataset.morphing = opening ? 'open' : 'close';
-      const dx = (from.left + from.width / 2) - (to.left + to.width / 2);
-      const dy = from.top - to.top;
-      const duration = opening ? 620 : 480;
-      const samples = sampleSpring(opening ? 280 : 260, opening ? 13.0 : 15.5, duration);
-      const pillRadius = (opening ? Math.min(from.width, from.height) : Math.min(to.width, to.height)) / 2;
+      const islandRect = opening ? to : from;
+      const pillRect = opening ? from : to;
+      const dx = (pillRect.left + pillRect.width / 2) - (islandRect.left + islandRect.width / 2);
+      const dy = pillRect.top - islandRect.top;
+      const sxTarget = Math.max(0.18, Math.min(1, pillRect.width / Math.max(1, islandRect.width)));
+      const syTarget = Math.max(0.14, Math.min(1, pillRect.height / Math.max(1, islandRect.height)));
+      const duration = opening ? 460 : 340;
+      const samples = sampleSpring(opening ? 300 : 280, opening ? 16.0 : 18.0, duration);
+      element.style.transformOrigin = 'top center';
       const frames = samples.map(({offset, progress}) => {
-        const p = 1 - progress;
-        const width = to.width + (from.width - to.width) * p;
-        const height = to.height + (from.height - to.height) * p;
-        const radius = Math.max(16, 32 + (pillRadius - 32) * p);
+        const p = opening ? (1 - progress) : progress;
+        const sx = 1 + (sxTarget - 1) * p;
+        const sy = 1 + (syTarget - 1) * p;
         const tx = dx * p;
         const ty = dy * p;
-        const frame = {
+        const opacity = opening
+          ? (offset === 0 ? 0 : Math.min(1, offset / 0.16))
+          : (offset < 0.72 ? 1 : Math.max(0, 1 - (offset - 0.72) / 0.28));
+        return {
           offset,
-          width: `${Math.max(36, width)}px`,
-          height: `${Math.max(36, height)}px`,
-          borderRadius: `${radius}px`,
-          transform: `translate(calc(-50% + ${tx}px), ${ty}px)`
+          opacity,
+          transform: `translate(calc(-50% + ${tx.toFixed(2)}px), ${ty.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`
         };
-        if (!opening) {
-          frame.opacity = offset < 0.85 ? 1 : Math.max(0, 1 - (offset - 0.85) / 0.15);
-        }
-        return frame;
-      });
-      const radiusFrames = frames.map(({offset, borderRadius}) => {
-        const alpha = opening ? Math.min(1, offset / 0.6) * 0.16 : Math.max(0, 1 - offset / 0.65) * 0.16;
-        return {offset, borderRadius, borderColor: `rgba(255, 255, 255, ${alpha.toFixed(3)})`};
       });
       const currentMorph = element.animate(frames, {duration, easing: 'linear'});
-      surfaceMorph = surface.animate(radiusFrames, {duration, easing: 'linear'});
       morph = currentMorph;
-      startNotchPump();
       currentMorph.onfinish = () => {
         if (morph !== currentMorph) return;
-        morph = surfaceMorph = null;
+        morph = null;
         delete element.dataset.morphing;
+        element.style.transformOrigin = '';
         if (!opening) element.hidden = true;
         else syncNotchFrame();
       };
