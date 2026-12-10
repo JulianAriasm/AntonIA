@@ -28,7 +28,7 @@ body:has(#home.is-chat) .portal-home {
   --p-muted: #babbbd;
   --p-font-display: "Prospero", var(--font);
   position: relative;
-  z-index: 1;
+  z-index: 0;
   background: var(--p-black);
   color: var(--p-white);
   font-family: var(--p-font-display);
@@ -271,7 +271,7 @@ body:has(#home.is-chat) .portal-home {
 
 .portal-eco-inner {
   position: relative;
-  z-index: 1;
+  z-index: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -389,7 +389,8 @@ body:has(#home.is-chat) { overflow: hidden; }
   pointer-events: none;
   background: linear-gradient(180deg, #0a0a0a 0%, rgba(10, 10, 10, .92) 45%, rgba(10, 10, 10, .55) 75%, rgba(10, 10, 10, 0) 100%);
 }
-#home.is-chat::after {
+#home.is-chat::after,
+#home.is-floating-composer:not(.is-chat)::after {
   content: '';
   position: fixed;
   z-index: 9;
@@ -401,16 +402,30 @@ body:has(#home.is-chat) { overflow: hidden; }
   background: linear-gradient(180deg, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, .55) 24%, rgba(10, 10, 10, .92) 42%, #0a0a0a 58%, #0a0a0a 100%);
 }
 #home.is-chat > .intro { display: none; }
-#home.is-chat > .interaction {
+.interaction-sentinel { width: 100%; height: 0; pointer-events: none; }
+#home.is-floating-composer:not(.is-chat) .interaction-sentinel { height: var(--floating-composer-h, 118px); }
+#home.is-floating-composer:not(.is-chat) { position: relative; z-index: 15; }
+#home.is-chat > .interaction,
+#home.is-floating-composer:not(.is-chat) > .interaction {
   position: fixed;
   z-index: 10;
+  top: auto;
   left: 50%;
   bottom: calc(16px + var(--chat-viewport-inset, 0px) + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(792px, calc(100vw - 32px));
   max-width: none;
 }
-#home.is-chat > .interaction .composer { width: 100%; }
+#home.is-floating-composer:not(.is-chat) > .interaction {
+  animation: floating-composer-in .22s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes floating-composer-in {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+#home.is-chat > .interaction .composer,
+#home.is-floating-composer:not(.is-chat) > .interaction .composer { width: 100%; }
+#home.is-floating-composer:not(.is-chat) .suggestions { display: none; }
 .conversation {
   display: flex;
   flex-direction: column;
@@ -1502,6 +1517,7 @@ dialog p {
 </section>
 <section class="conversation" id="conversation" aria-label="Conversación" aria-live="polite" hidden></section>
 <!-- Contenedor del Input y acciones sugeridas -->
+<div class="interaction-sentinel" id="interaction-sentinel" aria-hidden="true"></div>
 <div class="interaction">
 <!-- Formulario del asistente de envíos -->
 <form class="composer" id="composer" novalidate aria-label="Asistente de envíos">
@@ -1748,6 +1764,31 @@ dialog p {
 document.getElementById('portal-home')?.addEventListener('click', (e) => {
   if (e.target.closest('a, button')) e.preventDefault();
 });
+(() => {
+  const homeEl = document.getElementById('home');
+  const sentinel = document.getElementById('interaction-sentinel');
+  const interaction = homeEl?.querySelector('.interaction');
+  if (!homeEl || !sentinel || !interaction) return;
+  const syncFloatingComposer = () => {
+    if (homeEl.classList.contains('is-chat')) {
+      if (homeEl.classList.contains('is-floating-composer')) homeEl.classList.remove('is-floating-composer');
+      return;
+    }
+    const floating = homeEl.classList.contains('is-floating-composer');
+    if (!floating && interaction.offsetHeight > 0) {
+      homeEl.style.setProperty('--floating-composer-h', `${interaction.offsetHeight}px`);
+    }
+    const rect = sentinel.getBoundingClientRect();
+    const shouldFloat = floating ? rect.bottom <= 0 : (rect.top + interaction.offsetHeight) <= 0;
+    if (shouldFloat !== floating) homeEl.classList.toggle('is-floating-composer', shouldFloat);
+  };
+  window.addEventListener('scroll', syncFloatingComposer, { passive: true });
+  window.addEventListener('resize', syncFloatingComposer, { passive: true });
+  document.getElementById('composer')?.addEventListener('submit', () => {
+    homeEl.classList.remove('is-floating-composer');
+  }, { capture: true });
+  syncFloatingComposer();
+})();
 </script>
 <!-- Avisos accesibles -->
 <div id="status" role="status" aria-live="polite"></div>
