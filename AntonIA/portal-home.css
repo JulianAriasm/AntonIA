@@ -393,7 +393,7 @@ body:has(#home.is-chat) .portal-home {
 /* Footer */
 .portal-footer {
   width: 100%;
-  padding: 64px 24px 48px;
+  padding: 64px 24px calc(168px + env(safe-area-inset-bottom));
   background: var(--p-black);
   display: flex;
   justify-content: center;
@@ -505,6 +505,6 @@ body:has(#home.is-chat) .portal-home {
   .portal-reel-wrap { width: calc(100% - 32px); border-radius: 24px; }
   .portal-stories-heading { margin: 48px 0 24px; }
   .portal-story-card { flex: 0 0 260px; height: 152px; }
-  .portal-footer { padding: 48px 16px 36px; }
+  .portal-footer { padding: 48px 16px calc(168px + env(safe-area-inset-bottom)); }
   .portal-footer-grid { grid-template-columns: 1fr; gap: 24px; }
 }
