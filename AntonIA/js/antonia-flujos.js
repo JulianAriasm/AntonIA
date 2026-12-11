@@ -597,38 +597,98 @@
   }
   function trackHTML(isIsland = false) {
     const t = S.tr;
+    if (!['mapa', 'historial', 'vermas'].includes(t.tab)) t.tab = 'mapa';
     const tabIcons = {
       mapa: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></svg>',
-      datos: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5M9 13h6M9 17h4"/></svg>',
-      historial: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+      historial: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      vermas: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
     };
-    const tabs = [['mapa', 'Mapa'], ['datos', 'Estado'], ['historial', 'Detalles']];
-    const head = `<div class="af-qcard-head"><span class="af-result-title">Guía ${esc(t.guia)} <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la guía" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Información simulada del envío para seguimiento de ejemplo.</span></span><strong>Medellín → Abejorral</strong></div>`;
+    const tabs = [['mapa', 'Mapa'], ['historial', 'Historial'], ['vermas', 'Ver más']];
+    const head = `<div class="af-trk-head"><div class="af-trk-title-row"><strong>Guía ${esc(t.guia)}</strong><strong>Medellín → Abejorral</strong></div><div class="af-track-meta"><span class="af-track-service">Mensajería expresa</span><span class="af-track-dot">·</span><span>${esc(estado()[0] || 'Entrega en dirección')}</span><span class="af-track-dot">·</span><span>Sin cobro</span></div></div>`;
     let h = `<div class="af-trk${isIsland ? ' af-trk-island' : ''}">${head}`;
-    h += `<div class="af-track-meta"><span class="af-track-meta-copy">Entrega en dirección · Sin cobro</span><span class="af-chip">Mensajería expresa</span></div>`;
     h += `<div class="af-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}">${tabIcons[k]}${l}</button>`).join('')}</div>`;
     h += '<div class="af-tab-panel">';
     if (t.tab === 'mapa') {
       h += mapHTML(false);
-    } else if (t.tab === 'datos') {
+    } else if (t.tab === 'historial') {
       const activeStep = trackStepIndex();
-      const pct = Math.round(((activeStep + 0.5) / TRACK_STEPS.length) * 100);
-      const dots = TRACK_STEPS.map((_, index) => `<span class="af-track-hdot ${index < activeStep ? 'is-complete' : index === activeStep ? 'is-current' : ''}"></span>`).join('');
-      const steps = TRACK_STEPS.map(({title: name, date}, index) => {
-        const sub = index === activeStep ? (date || 'En curso') : index > activeStep ? 'Próximo' : (date || 'Completado');
-        return `<div class="af-track-hstep ${index === activeStep ? 'is-current' : ''}"><strong>${esc(name)}</strong><small>${esc(sub)}</small></div>`;
-      }).join('');
-      h += `<div class="af-track-hwrap" aria-label="Progreso del envío"><div class="af-track-hrail" style="--track-progress:${pct}%">${dots}</div><div class="af-track-hsteps">${steps}</div></div>`;
-      h += `<div class="af-track-places"><div class="af-track-place"><img src="${A}buildings.svg" width="20" height="20" alt=""><div class="af-track-place-copy"><strong>Medellín · Centro Logístico Principal</strong><span>Origen</span></div></div><div class="af-track-place"><img src="${A}location.svg" width="20" height="20" alt=""><div class="af-track-place-copy"><strong>${t.addr ? esc(t.addr) : 'Abejorral · Andrea López'}</strong><span>Destino</span></div></div></div>`;
-    } else {
-      const activeStep = trackStepIndex();
-      const pct = Math.round(((activeStep + 0.5) / TRACK_STEPS.length) * 100);
       const events = TRACK_STEPS.map((step, index) => {
-        const cls = index < activeStep ? 'is-complete' : index === activeStep ? 'is-current' : '';
+        const cls = index < activeStep ? 'ok' : index === activeStep ? 'cur' : '';
         const when = index > activeStep ? 'Próximo' : (step.date || '');
-        return `<div class="af-hist-item ${cls}"><span class="af-hist-dot" aria-hidden="true"></span><strong>${esc(step.title)}</strong><span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}</div>`;
+        return `<div class="af-ev ${cls}"><span class="af-ind" aria-hidden="true"></span><div class="af-tx"><b>${esc(step.title)}</b><span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}</div></div>`;
       }).join('');
-      h += `<div class="af-hist-wrap" aria-label="Historial del envío"><div class="af-hist-list" style="--hist-progress:${pct}%">${events}</div></div>`;
+      h += `<div class="af-trk-scroll"><div class="af-evs" aria-label="Historial del envío">${events}</div></div>`;
+    } else {
+      const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
+      if (!unlocked) {
+        const lockIcon = `<div class="af-vermas-lock-icon" aria-hidden="true"><span class="af-vermas-lock-dashed"></span><span class="af-vermas-lock-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6ccff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></span></div>`;
+        if (t.verMasPrompt) {
+          h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Ingresa el código de verificación</strong><p>Enviamos un código de 6 dígitos al 314 *** **45 (usa <b>123456</b>).</p><div class="af-vermas-otp-row"><input type="text" inputmode="numeric" maxlength="6" class="af-vermas-otp-input" data-vermas-otp placeholder="123456" aria-label="Código de verificación"><button type="button" class="af-cta af-cta--sm" data-vermas-confirm>Confirmar</button></div></div></div>`;
+        } else {
+          h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Verifica tu identidad</strong><p>Para acceder a la información completa de este envío debes ser el remitente o el destinatario</p><button type="button" class="af-cta af-cta--sm" data-vermas-verify>Recibir código</button></div></div>`;
+        }
+      } else {
+        const envioOpen = t.envioOpen !== false;
+        const envioRows = [
+          ['Tipo de empaque:', 'Paquete pequeño'],
+          ['Peso:', '1 Kg'],
+          ['Servicio:', 'Mensajería'],
+          ['Valor comercial:', '$ 25.000'],
+          ['Valor del servicio:', '$ 16.500'],
+          ['Forma de pago:', 'Al cobro'],
+          ['Dice contener:', 'Bisutería'],
+          ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']
+        ].map(([k, v]) => `<div class="af-vermas-kv"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
+        const dlSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+        const chevSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
+        h += `<div class="af-trk-scroll">
+          <div class="af-vermas-card">
+            <div class="af-vermas-card-head">
+              <span class="af-vermas-card-title">Datos del envío</span>
+              <button type="button" class="af-vermas-round" data-toggle-envio aria-expanded="${envioOpen}" aria-label="Mostrar u ocultar datos del envío">${chevSvg}</button>
+            </div>
+            ${envioOpen ? `<div class="af-vermas-kv-list">${envioRows}</div>` : ''}
+          </div>
+          <div class="af-vermas-card">
+            <span class="af-vermas-card-title">Datos de entrega</span>
+            <div class="af-vermas-dl-row">
+              <span>Descargar evidencia de entrega</span>
+              <button type="button" class="af-vermas-dl" data-download-evidencia aria-label="Descargar evidencia de entrega">${dlSvg}</button>
+            </div>
+          </div>
+          <div class="af-vermas-card">
+            <span class="af-vermas-card-title">Datos de remitente</span>
+            <ul class="af-vermas-bullets">
+              <li><b>Nombre:</b> Pedro Pascal</li>
+              <li><b>Documento:</b> C.C. 10268839494</li>
+              <li><b>Ciudad:</b> Bogotá D.C.</li>
+              <li><b>Dirección:</b> Cll 72 # 6-36</li>
+              <li><b>Teléfono:</b> 3506328967</li>
+              <li><b>Email:</b> pepascal@gmail.com</li>
+            </ul>
+          </div>
+          <div class="af-vermas-card">
+            <span class="af-vermas-card-title">Datos de destino</span>
+            <ul class="af-vermas-bullets">
+              <li><b>Nombre:</b> Camilo Rodríguez Villa</li>
+              <li><b>Ciudad:</b> Abejorral</li>
+            </ul>
+          </div>
+          <button type="button" class="af-cta" data-modify>Modificar envío</button>
+          <div class="af-vermas-others">
+            <span class="af-vermas-others-lbl">Tus otros 2 envíos</span>
+            <button type="button" class="af-vermas-other" data-switch-guia="3000202719044">
+              <div><strong>Guía 3000202719044</strong><span>Bogotá → Medellín · En bodega de origen</span></div>
+              <span class="af-vermas-round">${chevSvg}</span>
+            </button>
+            <button type="button" class="af-vermas-other" data-switch-guia="3000202845512">
+              <div><strong>Guía 3000202845512</strong><span>Cali → Pereira · Entregado</span></div>
+              <span class="af-vermas-round">${chevSvg}</span>
+            </button>
+          </div>
+        </div>`;
+        return h + '</div></div>';
+      }
     }
     return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></div>';
   }
@@ -1318,6 +1378,35 @@
       modify();
       return;
     }
+    if (event.target.closest('[data-vermas-verify]') && S.tr?.guia) {
+      S.tr.verMasPrompt = true;
+      renderQuoteIsland(true);
+      return;
+    }
+    if (event.target.closest('[data-vermas-confirm]') && S.tr?.guia) {
+      const otpIn = quoteIsland.querySelector('[data-vermas-otp]');
+      const val = (otpIn?.value || '').replace(/\s/g, '');
+      if (val === '123456') {
+        S.tr.verMasVerified = true;
+        S.tr.verMasPrompt = false;
+        renderQuoteIsland(true);
+      } else if (otpIn) {
+        otpIn.classList.add('is-error');
+        otpIn.focus();
+      }
+      return;
+    }
+    if (event.target.closest('[data-toggle-envio]') && S.tr?.guia) {
+      S.tr.envioOpen = S.tr.envioOpen === false;
+      renderQuoteIsland(true);
+      return;
+    }
+    const switchGuia = event.target.closest('[data-switch-guia]');
+    if (switchGuia && S.tr) {
+      S.tr.guia = switchGuia.dataset.switchGuia;
+      renderQuoteIsland(true);
+      return;
+    }
     const islandDd = event.target.closest('[data-island-dd]');
     if (islandDd && S.tr?.form && !S.busy) {
       const idx = Number(islandDd.dataset.islandDd);
@@ -1369,6 +1458,15 @@
   quoteIsland.addEventListener('change', event => {
     if (event.target.matches('[data-artifact-cod]') && S.quote) { S.d.cod = event.target.checked; S.quote.p = price(S.quote.svc, S.d); renderQuoteIsland(); }
     if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; }
+    if (event.target.matches('[data-vermas-otp]') && S.tr?.guia) {
+      const val = event.target.value.replace(/\D/g, '').slice(0, 6);
+      event.target.value = val;
+      if (val === '123456') {
+        S.tr.verMasVerified = true;
+        S.tr.verMasPrompt = false;
+        renderQuoteIsland(true);
+      }
+    }
   });
 
   const pinEl = document.createElement('button');
