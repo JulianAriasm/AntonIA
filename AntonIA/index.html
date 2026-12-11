@@ -1482,9 +1482,9 @@ dialog p {
 .header-artifact img { display:block; width:16px; height:16px; }
 .header-artifact:hover { background:#0a0a0a !important; }
 .header-artifact:focus-visible { outline:2px solid var(--field-active); outline-offset:2px; }
-.header-brand { position: relative; z-index: 2; }
+.header-brand { position: relative; z-index: 2; min-width: 40px; padding-left: 4px; }
 .header-back-scroll { flex:none; position:relative; z-index:1; display:grid; place-items:center; width:28px; height:32px; margin-inline-end:0; padding:0; border:0; border-radius:999px; background:transparent; color:var(--white); cursor:pointer; overflow:hidden; transition:width .36s cubic-bezier(.22,1,.36,1), margin-inline-end .36s cubic-bezier(.22,1,.36,1), opacity .26s ease, transform .38s cubic-bezier(.22,1,.36,1); }
-.header-back-scroll[hidden] { display:grid !important; width:0; margin-inline-end:-16px; opacity:0; transform:translateX(20px) scale(.72); pointer-events:none; }
+.header-back-scroll[hidden] { display:grid !important; width:0; margin-inline-end:-4px; opacity:0; transform:translateX(20px) scale(.72); pointer-events:none; }
 @media (max-width: 760px) { .header-back-scroll[hidden] { margin-inline-end: -8px; } }
 .header-back-scroll:not([hidden]):hover { opacity:.72; transform:translateX(-2px); }
 .header-back-scroll:focus-visible { outline:2px solid var(--field-active); outline-offset:2px; }
