@@ -622,11 +622,7 @@
       const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
       if (!unlocked) {
         const lockIcon = `<div class="af-vermas-lock-icon" aria-hidden="true"><span class="af-vermas-lock-solid"></span><span class="af-vermas-lock-dashed"></span><span class="af-vermas-lock-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6ccff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></span></div>`;
-        if (t.verMasPrompt) {
-          h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Ingresa el código de verificación</strong><p>Enviamos un código de 6 dígitos al 314 *** **45 (usa <b>123456</b>).</p><div class="af-vermas-otp-row"><input type="text" inputmode="numeric" maxlength="6" class="af-vermas-otp-input" data-vermas-otp placeholder="123456" aria-label="Código de verificación"><button type="button" class="af-cta af-cta--sm" data-vermas-confirm>Confirmar</button></div></div></div>`;
-        } else {
-          h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Verifica tu identidad</strong><p>Para acceder a la información completa de este envío debes ser el remitente o el destinatario</p><button type="button" class="af-cta af-cta--sm" data-vermas-verify>Recibir código</button></div></div>`;
-        }
+        h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Verifica tu identidad</strong><p>Para acceder a la información completa de este envío debes ser el remitente o el destinatario</p><button type="button" class="af-cta af-cta--sm" data-vermas-verify>Recibir código</button></div></div>`;
         return h + '</div></div>';
       } else {
         const envioOpen = t.envioOpen !== false;
@@ -1199,7 +1195,7 @@
       t.role = /remit/i.test(text) ? 'remitente' : 'destinatario';
       conv.querySelectorAll('[data-track-card="role"]').forEach(card => collapseTrackingCard(card, t.role === 'remitente' ? 'Remitente' : 'Destinatario'));
       t.auth = 'otp'; t.tries = 3;
-      quoteIslandOpen = true;
+      quoteIslandOpen = t.want !== 'vermas';
       paintIsland();
       return agent('Enviamos un código de 6 dígitos al 314 *** **45.', [], [{t: 'otp'}, {t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
     }
@@ -1208,6 +1204,19 @@
       conv.querySelectorAll('[data-otp-form]').forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
       conv.querySelectorAll('[data-track-card="otp"]').forEach(card => collapseTrackingCard(card, 'Verificado'));
       t.auth = 'ok';
+      if (t.want === 'vermas') {
+        t.want = null; t.wantText = null;
+        t.verMasVerified = true; t.tab = 'vermas';
+        quoteIslandOpen = true; quoteAutoOpened = true;
+        paintIsland(); renderQuoteIsland(true);
+        const chatCard = [...conv.querySelectorAll('.af-trk')].at(-1);
+        if (chatCard) {
+          const tmp = document.createElement('div'); tmp.innerHTML = trackHTML(false);
+          const fresh = tmp.firstElementChild; chatCard.replaceWith(fresh);
+          if (VIVO.card === chatCard) watchCard(fresh);
+        }
+        return agentMessage('¡Identidad verificada! Ya puedes ver la información completa de tu envío.');
+      }
       if (t.want) {
         const want = t.want, wantText = t.wantText || '';
         t.want = null; t.wantText = null;
@@ -1379,22 +1388,13 @@
       modify();
       return;
     }
-    if (event.target.closest('[data-vermas-verify]') && S.tr?.guia) {
-      S.tr.verMasPrompt = true;
-      renderQuoteIsland(true);
-      return;
-    }
-    if (event.target.closest('[data-vermas-confirm]') && S.tr?.guia) {
-      const otpIn = quoteIsland.querySelector('[data-vermas-otp]');
-      const val = (otpIn?.value || '').replace(/\s/g, '');
-      if (val === '123456') {
-        S.tr.verMasVerified = true;
-        S.tr.verMasPrompt = false;
-        renderQuoteIsland(true);
-      } else if (otpIn) {
-        otpIn.classList.add('is-error');
-        otpIn.focus();
-      }
+    if (event.target.closest('[data-vermas-verify]') && S.tr?.guia && !S.busy) {
+      S.tr.want = 'vermas';
+      S.tr.auth = 'role';
+      quoteIslandOpen = false;
+      paintIsland();
+      userBubble('Recibir código');
+      agent('Para ver los datos completos del envío necesito validar tu identidad. Indícame si eres <b>remitente</b> o <b>destinatario</b>:', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede ver esta información.'}]);
       return;
     }
     if (event.target.closest('[data-toggle-envio]') && S.tr?.guia) {
@@ -1459,15 +1459,6 @@
   quoteIsland.addEventListener('change', event => {
     if (event.target.matches('[data-artifact-cod]') && S.quote) { S.d.cod = event.target.checked; S.quote.p = price(S.quote.svc, S.d); renderQuoteIsland(); }
     if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; }
-    if (event.target.matches('[data-vermas-otp]') && S.tr?.guia) {
-      const val = event.target.value.replace(/\D/g, '').slice(0, 6);
-      event.target.value = val;
-      if (val === '123456') {
-        S.tr.verMasVerified = true;
-        S.tr.verMasPrompt = false;
-        renderQuoteIsland(true);
-      }
-    }
   });
 
   const pinEl = document.createElement('button');
