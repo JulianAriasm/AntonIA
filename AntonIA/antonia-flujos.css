@@ -177,9 +177,10 @@
 .af-vermas-lock-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 12px 8px; }
 .af-vermas-lock-body strong { font-size: 17px; font-weight: 600; color: #fefefe; }
 .af-vermas-lock-body p { margin: 0; max-width: 340px; font-size: 13px; line-height: 18px; color: #adb0b4; }
-.af-vermas-lock-icon { position: relative; width: 72px; height: 72px; margin-bottom: 6px; }
-.af-vermas-lock-dashed { position: absolute; right: 2px; bottom: 0; width: 44px; height: 44px; border-radius: 12px; border: 1px dashed #5e6165; }
-.af-vermas-lock-box { position: relative; width: 48px; height: 48px; border-radius: 14px; border: 1px solid #5e6165; background: #18191a; display: grid; place-items: center; }
+.af-vermas-lock-icon { position: relative; width: 92px; height: 92px; margin-bottom: 6px; }
+.af-vermas-lock-solid { position: absolute; left: 0; top: 0; width: 64px; height: 64px; border-radius: 18px; border: 1px solid #45484d; }
+.af-vermas-lock-dashed { position: absolute; right: 0; bottom: 0; width: 64px; height: 64px; border-radius: 18px; border: 1px dashed #45484d; }
+.af-vermas-lock-box { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 12px; border: 1px solid #45484d; background: #1d1c1c; display: grid; place-items: center; }
 .af-cta--sm { height: 40px !important; padding: 0 20px !important; font-size: 14px !important; align-self: center !important; }
 .af-vermas-otp-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .af-vermas-otp-input { width: 120px; height: 40px; border-radius: 12px; border: 1px solid #5e6165; background: transparent; color: #fefefe; text-align: center; font: 600 16px/20px var(--font); letter-spacing: 2px; }

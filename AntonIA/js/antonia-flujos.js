@@ -621,12 +621,13 @@
     } else {
       const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
       if (!unlocked) {
-        const lockIcon = `<div class="af-vermas-lock-icon" aria-hidden="true"><span class="af-vermas-lock-dashed"></span><span class="af-vermas-lock-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6ccff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></span></div>`;
+        const lockIcon = `<div class="af-vermas-lock-icon" aria-hidden="true"><span class="af-vermas-lock-solid"></span><span class="af-vermas-lock-dashed"></span><span class="af-vermas-lock-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6ccff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></span></div>`;
         if (t.verMasPrompt) {
           h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Ingresa el código de verificación</strong><p>Enviamos un código de 6 dígitos al 314 *** **45 (usa <b>123456</b>).</p><div class="af-vermas-otp-row"><input type="text" inputmode="numeric" maxlength="6" class="af-vermas-otp-input" data-vermas-otp placeholder="123456" aria-label="Código de verificación"><button type="button" class="af-cta af-cta--sm" data-vermas-confirm>Confirmar</button></div></div></div>`;
         } else {
           h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Verifica tu identidad</strong><p>Para acceder a la información completa de este envío debes ser el remitente o el destinatario</p><button type="button" class="af-cta af-cta--sm" data-vermas-verify>Recibir código</button></div></div>`;
         }
+        return h + '</div></div>';
       } else {
         const envioOpen = t.envioOpen !== false;
         const envioRows = [
