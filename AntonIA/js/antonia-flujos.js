@@ -939,7 +939,10 @@
     try {
       speechSynthesis.cancel();
       const speechText = String(plain || '')
-        .replace(/\$\s*([\d.,]+)/g, '$1 pesos')
+        .replace(/\$\s*(\d{1,3}(?:\.\d{3})+|\d+)/g, (_, num) => {
+          const clean = num.replace(/\./g, '');
+          return clean === '2000000' ? '2 millones de pesos' : `${clean} pesos`;
+        })
         .replace(/\bCOP\b/gi, 'pesos');
       const u = new SpeechSynthesisUtterance(speechText); u.lang = 'es-CO'; u.rate = 1.05;
       const voices = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
