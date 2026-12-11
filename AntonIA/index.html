@@ -451,6 +451,7 @@ body:has(#home.is-chat) { overflow: hidden; }
     max(16px, calc((100vw - 792px) / 2))
     var(--chat-bottom-space, calc(158px + env(safe-area-inset-bottom)));
 }
+#home:not(.is-chat) > .conversation { display: none; }
 .conversation[hidden] { display: none; }
 .message-user {
   display: flex;
@@ -1481,6 +1482,10 @@ dialog p {
 .header-artifact img { display:block; width:16px; height:16px; }
 .header-artifact:hover { background:#0a0a0a !important; }
 .header-artifact:focus-visible { outline:2px solid var(--field-active); outline-offset:2px; }
+.header-back-scroll { flex:none; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid rgba(255,255,255,.14); border-radius:50%; background:rgba(255,255,255,.06); color:var(--white); cursor:pointer; transition:background var(--transition), border-color var(--transition), transform var(--transition); }
+.header-back-scroll[hidden] { display:none !important; }
+.header-back-scroll:hover { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28); }
+.header-back-scroll:focus-visible { outline:2px solid var(--field-active); outline-offset:2px; }
 @media(max-width:600px) {
   .site-header:has(.header-artifact:not([hidden])) { transform: translateX(calc(-50% - 28px)); }
   .site-header:not(.is-process) .header-artifact:not([hidden]) { top:50%; right:-56px; transform:translateY(-50%); width:48px; height:48px; }
@@ -1499,6 +1504,7 @@ dialog p {
 <!-- Navegación principal CAOS -->
 <header class="site-header">
   <a class="header-brand" href="#home" aria-label="Inter Rapidísimo, inicio"><img src="assets/logo.svg" alt="" width="14" height="20"></a>
+  <button class="header-back-scroll" id="header-back-scroll" type="button" hidden aria-label="Volver al Home" title="Volver al Home"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
   <nav class="header-nav" aria-label="Servicios principales">
     <a href="#composer" aria-label="Centro de ayuda"><img class="header-nav-icon" src="assets/header-help.svg" width="16" height="16" alt=""><span>Centro de ayuda</span></a>
     <a href="#composer" aria-label="Portal clientes"><img class="header-nav-icon" src="assets/header-portal.svg" width="16" height="16" alt=""><span>Portal clientes</span></a>
@@ -1790,9 +1796,29 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   };
   window.addEventListener('scroll', syncFloatingComposer, { passive: true });
   window.addEventListener('resize', syncFloatingComposer, { passive: true });
-  document.getElementById('composer')?.addEventListener('submit', () => {
+  const composerEl = document.getElementById('composer');
+  const backScrollBtn = document.getElementById('header-back-scroll');
+  let savedScrollY = 0;
+  const captureScrollBeforeChat = () => {
+    if (homeEl.classList.contains('is-chat')) return;
+    const fromScroll = homeEl.classList.contains('is-floating-composer') || window.scrollY > 40;
+    savedScrollY = fromScroll ? window.scrollY : 0;
+    if (backScrollBtn) backScrollBtn.hidden = !fromScroll;
     homeEl.classList.remove('is-floating-composer');
-  }, { capture: true });
+    if (fromScroll) window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  composerEl?.addEventListener('submit', captureScrollBeforeChat, { capture: true });
+  composerEl?.addEventListener('genui:voice-submit', captureScrollBeforeChat, { capture: true });
+  backScrollBtn?.addEventListener('click', () => {
+    const targetY = savedScrollY;
+    document.querySelector('.float-island:not([hidden]) .float-island__close')?.click();
+    homeEl.classList.remove('is-chat');
+    backScrollBtn.hidden = true;
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: 'instant' });
+      syncFloatingComposer();
+    });
+  });
   syncFloatingComposer();
 })();
 </script>
