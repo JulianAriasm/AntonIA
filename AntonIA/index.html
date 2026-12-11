@@ -1482,9 +1482,9 @@ dialog p {
 .header-artifact img { display:block; width:16px; height:16px; }
 .header-artifact:hover { background:#0a0a0a !important; }
 .header-artifact:focus-visible { outline:2px solid var(--field-active); outline-offset:2px; }
-.header-back-scroll { flex:none; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid rgba(255,255,255,.14); border-radius:50%; background:rgba(255,255,255,.06); color:var(--white); cursor:pointer; transition:background var(--transition), border-color var(--transition), transform var(--transition); }
+.header-back-scroll { flex:none; display:grid; place-items:center; width:28px; height:32px; padding:0; border:0; border-radius:999px; background:transparent; color:var(--white); cursor:pointer; transition:opacity var(--transition), transform var(--transition); }
 .header-back-scroll[hidden] { display:none !important; }
-.header-back-scroll:hover { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28); }
+.header-back-scroll:hover { opacity:.72; transform:translateX(-1px); }
 .header-back-scroll:focus-visible { outline:2px solid var(--field-active); outline-offset:2px; }
 @media(max-width:600px) {
   .site-header:has(.header-artifact:not([hidden])) { transform: translateX(calc(-50% - 28px)); }
@@ -1503,8 +1503,8 @@ dialog p {
 <!-- Fondo de puntos: spotlight, magnetismo y ondas de opacidad -->
 <!-- Navegación principal CAOS -->
 <header class="site-header">
+  <button class="header-back-scroll" id="header-back-scroll" type="button" hidden aria-label="Volver al Home" title="Volver al Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
   <a class="header-brand" href="#home" aria-label="Inter Rapidísimo, inicio"><img src="assets/logo.svg" alt="" width="14" height="20"></a>
-  <button class="header-back-scroll" id="header-back-scroll" type="button" hidden aria-label="Volver al Home" title="Volver al Home"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
   <nav class="header-nav" aria-label="Servicios principales">
     <a href="#composer" aria-label="Centro de ayuda"><img class="header-nav-icon" src="assets/header-help.svg" width="16" height="16" alt=""><span>Centro de ayuda</span></a>
     <a href="#composer" aria-label="Portal clientes"><img class="header-nav-icon" src="assets/header-portal.svg" width="16" height="16" alt=""><span>Portal clientes</span></a>
