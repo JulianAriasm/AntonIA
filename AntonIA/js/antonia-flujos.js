@@ -161,9 +161,43 @@
     const digits = s.replace(/[^\d]/g, '');
     return digits ? parseInt(digits, 10) : NaN;
   }
+  function parseSpokenWordsNumber(raw) {
+    const words = norm(raw).replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return NaN;
+    const UNITS = {cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29};
+    const TENS = {treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90};
+    const HUNDREDS = {cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900};
+    let total = 0, current = 0, matched = false;
+    for (const w of words) {
+      if (w === 'y') continue;
+      if (w in UNITS) { current += UNITS[w]; matched = true; }
+      else if (w in TENS) { current += TENS[w]; matched = true; }
+      else if (w in HUNDREDS) { current += HUNDREDS[w]; matched = true; }
+      else if (w === 'mil') { total += (current || 1) * 1000; current = 0; matched = true; }
+      else if (w === 'millon' || w === 'millones') { total += (current || 1) * 1000000; current = 0; matched = true; }
+    }
+    return matched ? total + current : NaN;
+  }
   function parseValue(t) {
     const text = String(t);
     const dimensionFree = text.replace(/\d+(?:[.,]\d+)?\s*(?:cm)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:cm)?\s*[x×]\s*\d+(?:[.,]\d+)?/ig, ' ');
+    const normText = norm(dimensionFree);
+    const millionNum = normText.match(/\b(\d+(?:[.,]\d+)?)\s*millon(?:es)?(?:\s+(\d+(?:[.,]\d+)?)\s*mil)?\b/);
+    if (millionNum) {
+      const m = parseFloat(millionNum[1].replace(',', '.')) * 1000000;
+      const k = millionNum[2] ? parseFloat(millionNum[2].replace(',', '.')) * 1000 : 0;
+      return {v: Math.round(m + k), cod: parseCodDirective(text)};
+    }
+    if (/\bmedio\s+millon\b/.test(normText)) return {v: 500000, cod: parseCodDirective(text)};
+    const thousandNum = normText.match(/\b(\d+(?:[.,]\d+)?)\s*(?:mil|k)\b/);
+    if (thousandNum) {
+      return {v: Math.round(parseFloat(thousandNum[1].replace(',', '.')) * 1000), cod: parseCodDirective(text)};
+    }
+    const wordScale = normText.match(/\b((?:[a-z]+\s+){0,4}(?:mil|millon|millones)(?:\s+(?:[a-z]+\s+){0,3}mil)?)\b/);
+    if (wordScale) {
+      const wordVal = parseSpokenWordsNumber(wordScale[1]);
+      if (Number.isFinite(wordVal) && wordVal >= 1000) return {v: wordVal, cod: parseCodDirective(text)};
+    }
     const match = dimensionFree.match(/\$\s*(\d[\d.,\s]*\d|\d+)|\bvalor(?:\s+declarado)?\s*(?:es|de|:)?\s*\$?\s*(\d[\d.,\s]*\d|\d+)|\b(\d{1,3}(?:[.,\s]\d{3})+|\d{5,})\s*(?:cop|pesos)\b/i);
     const bare = S.step === 3 ? (dimensionFree.match(/^\s*\$?\s*([\d.,\s]+)\s*$/)?.[1] || dimensionFree.match(/\b(\d{1,3}(?:[.,\s]\d{3})+|\d{5,})\b/)?.[1] || null) : null;
     if (!match && !bare) return null;
@@ -904,7 +938,10 @@
     if (document.querySelector('#voice-delete.is-sound-muted') || !('speechSynthesis' in window)) { end(); return; }
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(plain); u.lang = 'es-CO'; u.rate = 1.05;
+      const speechText = String(plain || '')
+        .replace(/\$\s*([\d.,]+)/g, '$1 pesos')
+        .replace(/\bCOP\b/gi, 'pesos');
+      const u = new SpeechSynthesisUtterance(speechText); u.lang = 'es-CO'; u.rate = 1.05;
       const voices = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
       u.voice = voices.find(v => /CO|419|MX|US/.test(v.lang)) || voices[0] || null;
       u.onstart = () => document.dispatchEvent(new CustomEvent('genui:ai-response-start'));
@@ -1004,7 +1041,9 @@
     conv.querySelectorAll('[data-parcel-options] button').forEach(button => { button.disabled = true; });
     if (S.d.value == null) {
       S.step = 3;
-      return [...conv.querySelectorAll('.af-value-card')].at(-1) ? agentMessage(ask.value) : agent(ask.value, [], [{t: 'quote-controls'}]);
+      return [...conv.querySelectorAll('.af-value-card')].at(-1)
+        ? agentMessage('Indica el valor declarado en pesos (entre $45.000 y $2.000.000).')
+        : agent(ask.value, [], [{t: 'quote-controls'}]);
     }
     if (S.d.value < 45000 || S.d.value > 2000000) {
       S.step = 3;
