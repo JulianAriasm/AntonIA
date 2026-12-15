@@ -1249,3 +1249,150 @@ body.af-vivo-on .af-pin { display: none !important; }
 /* La etiqueta no hereda el punto de 7 px de los pines del seguimiento. */
 .af-map-pin.af-point-pin .af-point-label { width: auto; height: auto; border-radius: 48px; background: rgb(16 16 18 / .78); }
 .af-map-pin.af-point-pin.is-selected .af-point-label { background: #fefefe; color: #0a0a0a; }
+
+/* Chips de guías por fuera del artifact: fila sobre la tarjeta del mapa, con scroll horizontal si no caben. */
+.float-island .af-guide-chips { position: static; box-sizing: border-box; display: flex; gap: 8px; width: 100%; margin: 0 0 12px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.float-island .af-guide-chips::-webkit-scrollbar { display: none; }
+.float-island .af-guide-chips .af-guide-chip { border-color: var(--artifact-stroke, #2e3033); background: var(--artifact-bg, #0a0a0a); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.float-island .af-guide-chips .af-guide-chip:not(.is-active):hover { background: #1d1c1c; }
+.float-island .af-guide-chips .af-guide-chip.is-active { border-color: transparent; background: #fefefe; }
+
+/* Chips de guías como pestañas de navegador integradas al artifact: la activa se une a la tarjeta,
+   las demás quedan detrás; la × quita la guía de la consulta. */
+.float-island .af-guide-chips { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 2px; margin: 0 0 -1px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.float-island .af-guide-chips .af-guide-chip { position: relative; flex: 0 1 auto; min-width: 0; max-width: 220px; height: 40px; border: 1px solid transparent; border-bottom: 0; border-radius: 14px 14px 0 0; background: transparent; color: #adb0b4; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .32s var(--ease-sheet), color .32s var(--ease-sheet), border-color .32s var(--ease-sheet); }
+.float-island .af-guide-chips .af-guide-chip:not(.is-active)::after { content: ''; position: absolute; right: -2px; top: 12px; bottom: 12px; width: 1px; background: #2e3033; }
+.float-island .af-guide-chips .af-guide-chip:not(.is-active):hover { background: #141414; color: #fefefe; }
+.float-island .af-guide-chips .af-guide-chip.is-active { z-index: 1; height: 41px; border-color: var(--artifact-stroke, #2e3033); background: var(--artifact-bg, #0a0a0a); color: #fefefe; }
+.float-island .af-guide-chips .af-guide-chip-main { overflow: hidden; min-width: 0; padding: 0 6px 0 16px; text-overflow: ellipsis; white-space: nowrap; font: 500 13px/1 var(--font, sans-serif); }
+.float-island .af-guide-chips .af-guide-chip-x { flex: none; width: 24px; height: 24px; margin-right: 8px; color: inherit; opacity: .6; }
+.float-island .af-guide-chips .af-guide-chip-x:hover { opacity: 1; background: rgb(255 255 255 / .1); }
+.float-island .af-guide-chips .af-guide-chip.is-active .af-guide-chip-x:hover { background: rgb(255 255 255 / .1); }
+
+/* Pestañas integradas al borde del artifact (como Chrome): el artifact enmarca la barra de pestañas y el contenido.
+   La pestaña activa tiene "pies" curvos que se funden con la línea inferior; las inactivas son redondeadas y planas. */
+.float-island__content:has(> .af-guide-chips) { overflow: hidden; border: 1px solid var(--artifact-stroke, #2e3033); border-radius: 32px; background: var(--artifact-bg, #0a0a0a); }
+.float-island__content:has(> .af-guide-chips) > .af-trk.af-trk-map { border: 0; border-radius: 0 0 31px 31px; }
+.float-island .af-guide-chips { gap: 0; margin: 0; padding: 10px 24px 0; border-bottom: 1px solid var(--artifact-stroke, #2e3033); overflow-x: auto; overflow-y: visible; }
+.float-island .af-guide-chips .af-guide-chip { height: 36px; margin: 0 0 4px; border: 0; border-radius: 10px; }
+.float-island .af-guide-chips .af-guide-chip:not(.is-active)::after { right: 0; top: 10px; bottom: 10px; }
+.float-island .af-guide-chips .af-guide-chip:not(.is-active):has(+ .is-active)::after,
+.float-island .af-guide-chips .af-guide-chip:last-child::after { display: none; }
+.float-island .af-guide-chips .af-guide-chip.is-active { height: 41px; margin: 0 12px -1px; border: 1px solid var(--artifact-stroke, #2e3033); border-bottom: 0; border-radius: 12px 12px 0 0; overflow: visible; }
+.float-island .af-guide-chips .af-guide-chip.is-active:first-child { margin-left: 0; }
+.float-island .af-guide-chips .af-guide-chip.is-active::before,
+.float-island .af-guide-chips .af-guide-chip.is-active::after { content: ''; position: absolute; bottom: 0; width: 12px; height: 12px; pointer-events: none; }
+.float-island .af-guide-chips .af-guide-chip.is-active::before { left: -13px; background: radial-gradient(circle at 0 0, transparent 11px, var(--artifact-stroke, #2e3033) 11.5px, var(--artifact-stroke, #2e3033) 12.5px, var(--artifact-bg, #0a0a0a) 13px); }
+.float-island .af-guide-chips .af-guide-chip.is-active::after { right: -13px; background: radial-gradient(circle at 100% 0, transparent 11px, var(--artifact-stroke, #2e3033) 11.5px, var(--artifact-stroke, #2e3033) 12.5px, var(--artifact-bg, #0a0a0a) 13px); }
+
+/* Sigue tu envío con varias guías: el mapa ocupa todo el artifact (sin divider) y las guías vuelven a ser chips
+   flotando arriba sobre el mapa. El panel de info usa el glass de CAOS (Figma 30433:16792). */
+.float-island__content:has(> .af-guide-chips) { position: relative; }
+.float-island__content:has(> .af-guide-chips) > .af-trk.af-trk-map { border: 0; border-radius: 31px; }
+.float-island .af-guide-chips { position: absolute; z-index: 4; top: 16px; left: 16px; right: 72px; gap: 8px; margin: 0; padding: 2px; border: 0; overflow-x: auto; overflow-y: hidden; }
+.float-island .af-guide-chips .af-guide-chip,
+.float-island .af-guide-chips .af-guide-chip.is-active { flex: none; max-width: none; height: 36px; margin: 0; border: .5px solid rgb(255 255 255 / .16); border-radius: 48px; background: rgb(16 16 18 / .58); color: #dbdde0; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); overflow: hidden; }
+.float-island .af-guide-chips .af-guide-chip::before,
+.float-island .af-guide-chips .af-guide-chip::after { display: none !important; }
+.float-island .af-guide-chips .af-guide-chip:not(.is-active):hover { background: rgb(46 48 51 / .8); color: #dbdde0; }
+.float-island .af-guide-chips .af-guide-chip.is-active { border-color: transparent; background: #fefefe; color: #0a0a0a; }
+.float-island .af-guide-chips .af-guide-chip-main { padding: 0 4px 0 14px; overflow: visible; }
+.float-island .af-guide-chips .af-guide-chip-x { width: 28px; height: 28px; margin-right: 4px; opacity: .7; }
+.float-island .af-guide-chips .af-guide-chip.is-active .af-guide-chip-x:hover { background: rgb(0 0 0 / .08); }
+/* Con chips, el panel y los controles del mapa empiezan debajo de la fila de chips. */
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { height: calc(100% - 84px); max-height: calc(100% - 84px); }
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-map-controls { top: 68px; }
+/* Panel de información · glass CAOS: negro al 40 %, stroke interior #1d1c1c, radio 32 y blur 16. */
+.af-trk-map .af-trk-panel { border: 1px solid #1d1c1c; border-radius: 32px; background: rgb(0 0 0 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: none; }
+@container seguimiento (max-width: 619px) {
+  .af-trk-map .af-trk-panel { border-radius: 32px 32px 0 0; border-width: 1px 0 0; }
+  .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { height: 72%; max-height: 72%; }
+}
+
+/* Margen derecho respetado: los chips y la atribución del mapa (OpenFreeMap) no tocan el borde del artifact. */
+.float-island .af-guide-chips { width: auto; right: 16px; scroll-padding-inline: 16px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+.af-trk-map .maplibregl-ctrl-bottom-right { right: 16px; bottom: 16px; }
+.af-trk-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0; }
+
+/* Sigue tu envío con dos pestañas (Mapa e Historial): el indicador ocupa la mitad. */
+.af-trk-map .af-trk-panel .af-tabs-pill { width: calc((100% - 8px) / 2); }
+/* Información completa del envío (primera opción de «Realizar cambios»). */
+.af-full-info .af-vm-scroll { display: flex; flex-direction: column; gap: 12px; max-height: none; overflow: visible; padding: 0; }
+.af-full-info .af-vm-card { border: 1px solid var(--artifact-stroke, #2e3033); border-radius: 24px; background: var(--artifact-bg, #0a0a0a); box-shadow: none; }
+
+/* Hover un poco más notable en las cards de selección, y el mismo para el dropdown de ciudades. */
+.af-parcel-row:hover:not(:disabled), .af-service-row:hover:not(:disabled), .af-change-item:hover:not(:disabled) { background: rgba(254, 254, 254, .035); }
+.af-city-option:is(:hover, :focus-visible),
+.af-island-city-option:is(:hover, :focus-visible) { background: rgba(254, 254, 254, .035); outline: none; transition: background-color .32s var(--ease-out); }
+.af-city-option[aria-selected="true"] { background: rgba(254, 254, 254, .05); }
+
+/* Estado actual del envío con pulso (como en la referencia): deja claro dónde está la guía.
+   Solo se agrega el pulso; el componente de CAOS (riel, puntos y textos) no cambia. */
+.af-ev.cur .af-ind { position: relative; overflow: visible; }
+.af-ev.cur .af-ind::before { position: relative; z-index: 1; box-shadow: 0 0 0 2px var(--af-accent-soft, #d6ccff), 0 0 12px 2px rgb(126 79 255 / .75); }
+.af-ev.cur .af-ind::after { content: ''; position: absolute; z-index: 0; top: 16px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: rgb(126 79 255 / .55); animation: af-now-pulse 1.8s var(--ease-out, ease-out) infinite; pointer-events: none; }
+.af-trk-stops li.is-now::before { animation: af-now-glow 1.8s var(--ease-out, ease-out) infinite; }
+@keyframes af-now-pulse { 0% { transform: scale(1); opacity: .85; } 70%, 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes af-now-glow { 0% { box-shadow: 0 0 0 0 rgb(126 79 255 / .6), 0 0 10px 1px rgb(126 79 255 / .6); } 70%, 100% { box-shadow: 0 0 0 9px rgb(126 79 255 / 0), 0 0 10px 1px rgb(126 79 255 / .6); } }
+@media (prefers-reduced-motion: reduce) { .af-ev.cur .af-ind::after, .af-trk-stops li.is-now::before { animation: none; } }
+/* El pulso necesita aire para no recortarse contra el borde del panel; y un poco más de intensidad sobre el riel claro. */
+.af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { padding-left: 8px; margin-left: -8px; }
+.af-ev.cur .af-ind::after { background: rgb(126 79 255 / .9); box-shadow: 0 0 10px 2px rgb(126 79 255 / .7); }
+@keyframes af-now-pulse { 0% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(3); opacity: 0; } }
+/* Aire suficiente para el anillo y su resplandor: el borde del área de scroll ya no lo recorta (sin "máscara" visible). */
+.af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { padding: 16px 0 16px 20px; margin: -16px 0 -16px -20px; }
+/* El pulso de Mapa (línea Origen → actual → Destino) también necesita aire: el área de scroll lo recortaba a los lados. */
+.af-trk-map[data-view="mapa"] .af-trk-panel > .af-tab-panel { padding: 12px 0 12px 20px; margin: -12px 0 -12px -20px; }
+
+/* Final de la ruta cuando el envío aún no llega: anillo tenue, como el tramo pendiente. */
+.af-map-pin.end { width: 18px; height: 18px; margin: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
+.af-map-pin.end span { width: 14px; height: 14px; box-sizing: border-box; border: 3px solid rgb(254 254 254 / .35); border-radius: 50%; background: #0a0a0a; }
+.af-map-pin.end[hidden] { display: none; }
+
+/* Historial con el tracking de la pestaña Mapa: hechos en blanco, actual en lila con pulso, próximos atenuados. */
+.af-trk-history { gap: 18px; }
+.af-trk-history li.is-next::before { border-color: rgb(254 254 254 / .3); }
+.af-trk-history li.is-next b { color: #adb0b4; }
+.af-trk-history li.is-done:not(:last-child)::after { border-left-style: solid; border-left-color: rgb(254 254 254 / .7); }
+.af-trk-history li.is-next:not(:last-child)::after { border-left-color: rgb(254 254 254 / .25); }
+.af-trk-history li.is-now:not(:last-child)::after { border-left-color: rgb(254 254 254 / .35); }
+.af-trk-history li.is-now b { color: #d6ccff; }
+.af-trk-history small { margin-top: 2px; color: #7e8187; font: 400 11px/14px var(--font, sans-serif); }
+
+/* Historial colapsable: por defecto solo origen, estado actual (con pulso) y destino; el chevron lo expande. */
+.af-trk-history-wrap { position: relative; }
+.af-trk-history-wrap .af-trk-history { overflow: visible; }
+.af-trk-history-wrap:not(.is-open) .af-trk-history li.is-extra { display: none; }
+.af-trk-history-toggle { position: absolute; z-index: 2; top: -4px; right: 0; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #45484d; border-radius: 50%; background: transparent; cursor: pointer; transition: background-color .24s var(--ease-out), border-color .24s var(--ease-out); }
+.af-trk-history-toggle:hover { background: rgb(254 254 254 / .06); border-color: #7e8187; }
+.af-trk-history-toggle:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
+.af-trk-history-toggle img { display: block; width: 16px; height: 16px; }
+.af-trk-history li { padding-right: 40px; }
+
+/* Chevron del historial sin contenedor (sin círculo). */
+.af-trk-history-toggle { border: 0; border-radius: 8px; background: transparent; }
+.af-trk-history-toggle:hover { border: 0; background: rgb(254 254 254 / .06); }
+/* Panel de info en hug: colapsado se ve compacto; expandido crece hasta todo el alto disponible (con scroll si hace falta). */
+.af-trk-map .af-trk-panel,
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: 16px; bottom: auto; height: auto; max-height: calc(100% - 32px); }
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: 68px; max-height: calc(100% - 84px); }
+.af-trk-map .af-trk-panel > .af-tab-panel { flex: 0 1 auto; }
+@container seguimiento (max-width: 619px) {
+  .af-trk-map .af-trk-panel,
+  .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: auto; bottom: 0; height: auto; max-height: 78%; }
+}
+/* Panel anclado abajo a la izquierda (16 px de margen), creciendo hacia arriba según su contenido. */
+.af-trk-map .af-trk-panel,
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: auto; bottom: 16px; left: 16px; }
+@container seguimiento (max-width: 619px) {
+  .af-trk-map .af-trk-panel,
+  .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { bottom: 0; left: 0; }
+}
+
+/* Scroll del historial a 4 px del borde del panel; el contenido (y el chevron) sigue alineado con «Modificar envío». */
+.af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { margin-right: -20px; padding-right: 14px; }
+/* Chevron: al hacer hover aparece un contenedor redondo. */
+.af-trk-history-toggle { right: 0; border-radius: 50%; }
+.af-trk-history-toggle:hover { border-radius: 50%; background: rgb(254 254 254 / .08); }
+.af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { width: calc(100% + 40px); max-width: none; box-sizing: border-box; }
+.af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { padding-right: 20px; }

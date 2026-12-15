@@ -325,8 +325,9 @@
   function optsHTML(rest) {
     const ids = cambiosRol().filter(id => !rest || !agotado(id));
     const roleLabel = rolDe() === 'remitente' ? 'Cambios remitente' : 'Cambios destinatario';
+    const infoRow = `<button type="button" class="af-change-item af-change-info" data-opt="info"><span class="af-change-item-copy"><span class="af-change-item-desc">Remitente, destinatario y datos del envío</span><span class="af-change-item-title"><strong>Ver información completa del envío</strong></span></span></button>`;
     const rows = ids.map(id => `<button type="button" class="af-change-item" data-opt="${id}"${agotado(id) ? ' disabled' : ''}><span class="af-change-item-copy"><span class="af-change-item-desc">${esc(DESC[id])}</span><span class="af-change-item-title"><strong>${esc(CAMBIOS[id])}</strong></span></span>${COBRA[id] ? '<span class="af-change-cost-inline">Con costo</span>' : ''}</button>`).join('');
-    return `<div class="af-card af-quote-card" data-track-card="opts"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}${cardChevronButton()}</div><div class="af-qcard-body"><div class="af-changes-list" role="list">${rows}</div></div></div>`;
+    return `<div class="af-card af-quote-card" data-track-card="opts"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}${cardChevronButton()}</div><div class="af-qcard-body"><div class="af-changes-list" role="list">${infoRow}${rows}</div></div></div>`;
   }
   const campos = id => {
     const f = FORMS[id].f.slice();
@@ -596,8 +597,13 @@
   const receiptHTML = id => `<div class="af-card af-rcp"><div class="af-pair"><span class="af-lbl">Número de guía</span><span class="af-val">${esc(S.tr.guia)}</span></div><div class="af-pair"><span class="af-lbl">Cambio</span><span class="af-val">${esc(CAMBIOS[id])}</span></div><div class="af-pair"><span class="af-lbl">Estado</span><span class="af-val">${COBRA[id] ? 'Pendiente de pago' : 'En revisión'}</span></div></div>`;
   const alertHTML = html => `<div class="af-alert"><img src="${A}info-circle-20.svg" width="20" height="20" alt=""><p>${html}</p></div>`;
   // Mapa interactivo de ejemplo: aún no hay coordenadas reales de la guía.
+  // Cada guía muestra la ruta real de su origen a su destino (js/antonia-routes.js).
+  const routeKeyFor = guia => window.ANTONIA_GUIDE_ROUTES?.[guia] || 'med-abe';
+  // Avance sobre la ruta según el paso actual del envío (Admisión → Entregado).
+  const trackProgress = () => [.03, .08, .5, .82, .92, 1][trackStepIndex()] ?? 1;
   function mapHTML(mini) {
-    return `<div class="af-map-wrap"><div class="af-map" data-map role="region" aria-label="Mapa interactivo de una ruta de ejemplo en Medellín"></div></div>`;
+    const guia = S.tr?.guia, info = guia ? guideInfo(guia) : null;
+    return `<div class="af-map-wrap"><div class="af-map" data-map data-route="${routeKeyFor(guia)}" data-progress="${trackProgress()}" role="region" aria-label="Mapa interactivo de la ruta ${esc(info?.route || 'Medellín → Abejorral')}"></div></div>`;
   }
   const TRACK_STEPS = [
     {title: 'Admisión', description: 'Recibido en la oficina de origen.', date: '6 ago · 9:12 a.m.'},
@@ -608,13 +614,15 @@
     {title: 'Entregado', description: 'El envío ha sido entregado.'}
   ];
   const MY_GUIDES = [
-    {guia: '3000202603180', label: 'Guía', route: 'Medellín → Abejorral', status: 'En reparto'},
-    {guia: '3000202719044', label: 'Guía', route: 'Bogotá → Medellín', status: 'En bodega de origen'},
-    {guia: '3000202845512', label: 'Guía', route: 'Cali → Pereira', status: 'Entregado'},
-    {guia: '3000202845513', label: 'Paquete', route: 'Bogotá → Medellín', status: 'En tránsito'},
-    {guia: '3000202845514', label: 'Envío', route: 'Barranquilla → Cartagena', status: 'Pendiente de entrega'}
+    {guia: '3000202603180', label: 'Guía', route: 'Medellín → Abejorral', status: 'En reparto', est: 6},
+    {guia: '3000202719044', label: 'Guía', route: 'Bogotá → Medellín', status: 'En bodega de origen', est: 2},
+    {guia: '3000202845512', label: 'Guía', route: 'Cali → Pereira', status: 'Entregado', est: 13},
+    {guia: '3000202845513', label: 'Paquete', route: 'Bogotá → Medellín', status: 'En tránsito', est: 3},
+    {guia: '3000202845514', label: 'Envío', route: 'Barranquilla → Cartagena', status: 'Pendiente de entrega', est: 4}
   ];
   const guideInfo = guia => MY_GUIDES.find(item => item.guia === guia) || {guia, label: 'Guía', route: 'Medellín → Abejorral', status: 'En reparto'};
+  // Cada guía de ejemplo tiene su propio estado: al seguirla, el historial, el mapa y los cambios permitidos usan ese estado.
+  const applyGuideState = guia => { const est = MY_GUIDES.find(item => item.guia === guia)?.est; if (est != null) S.est = est; };
   const accFrame = '<span class="af-acc-frame" aria-hidden="true"><svg><path/></svg></span>';
   // Elige la guía · Figma 4916:11095: una tarjeta por guía; sin lista, se muestran las guías guardadas.
   function guideCardsHTML(guias) {
@@ -653,20 +661,32 @@
     }).join('');
     return `<div class="af-guide-chips" role="tablist" aria-label="Tus guías">${chips}</div>`;
   }
+  // Información completa del envío (antes «Ver más» del seguimiento): ahora es la primera opción de «Realizar cambios».
+  function fullInfoHTML() {
+    const rows = list => `<div class="af-vm-rows">${list.map(([k, v]) => `<div class="af-vm-row"><img src="${A}track-bullet.svg" width="5" height="12" alt=""><span class="af-vm-k">${esc(k)}</span><span class="af-vm-v">${esc(v)}</span></div>`).join('')}</div>`;
+    const card = (title, body) => `<section class="af-vm-card"><h3 class="af-vm-title">${title}</h3>${body}</section>`;
+    return `<div class="af-trk-scroll af-vm-scroll">${[
+      card('Datos de entrega', `<div class="af-vm-dl"><span>Descargar evidencia de entrega</span><button type="button" class="af-vm-dl-btn" data-download-evidencia aria-label="Descargar evidencia de entrega"><img src="${A}track-download.svg" width="24" height="24" alt=""></button></div>`),
+      card('Datos de remitente', rows([['Nombre:', 'Pedro Pascal'], ['Documento:', 'C.C. 10268839494'], ['Ciudad:', 'Bogotá D.C.'], ['Dirección:', 'Cll 72 # 6-36'], ['Teléfono:', '3506328967'], ['Email:', 'pepascal@gmail.com']])),
+      card('Datos de destino', rows([['Nombre:', 'Camilo Rodríguez Villa'], ['Documento:', 'C.C. 10462553398'], ['Ciudad:', 'Medellín, Antioquía.'], ['Dirección:', 'Cll 45 # 12-01'], ['Teléfono:', '3076328967'], ['Email:', 'camrvilla986@gmail.com']])),
+      card('Datos del envío', rows([['Tipo de empaque:', 'Paquete pequeño'], ['Peso:', '1 Kg'], ['Servicio:', 'Mensajería'], ['Valor comercial:', '$ 25.000'], ['Valor del servicio:', '$ 16.500'], ['Forma de pago:', 'Al cobro'], ['Dice contener:', 'Bisutería'], ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']]))
+    ].join('')}</div>`;
+  }
   function trackHTML(isIsland = false) {
     const t = S.tr;
-    if (!['mapa', 'historial', 'vermas'].includes(t.tab)) t.tab = 'mapa';
+    // Sin pestañas: el panel muestra solo el historial (con scroll); el mapa queda de fondo.
+    t.tab = 'historial';
     const tabIcons = {
       mapa: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></svg>',
       historial: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
       vermas: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
     };
-    const tabs = [['mapa', 'Mapa'], ['historial', 'Historial'], ['vermas', 'Ver más']];
-    const head = `<div class="af-trk-head"><div class="af-trk-title-row"><strong>Guía ${esc(t.guia)}</strong><strong>${esc(guideInfo(t.guia).route.replace('→', '➞'))}</strong></div><div class="af-track-meta"><span class="af-track-service">Mensajería expresa</span><span class="af-track-dot">·</span><span>Entrega en dirección</span><span class="af-track-dot">·</span><span>Sin cobro</span></div></div>`;
+    const tabs = [['mapa', 'Mapa'], ['historial', 'Historial']];
+    const head = `<div class="af-trk-head"><div class="af-trk-title-row"><strong>${esc(guideInfo(t.guia).route.replace('→', '➞'))}</strong></div><div class="af-track-meta"><span class="af-track-service">Mensajería expresa</span><span class="af-track-dot">·</span><span>Entrega en dirección</span><span class="af-track-dot">·</span><span>Sin cobro</span></div></div>`;
     const tabIndex = tabs.findIndex(([k]) => k === t.tab);
     // Estructura publicada: el mapa es el contenedor y la información flota encima en un panel (hoja inferior en móvil).
-    let h = `<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}${guideChipsHTML(t.guia)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
-    h += `<div class="af-tabs" role="tablist" style="--tab-index:${tabIndex}"><span class="af-tabs-pill" aria-hidden="true"></span>${tabs.map(([k, l]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}">${tabIcons[k]}${l}</button>`).join('')}</div>`;
+    // Los chips de guías van por fuera del artifact, encima de la tarjeta del mapa.
+    let h = `${guideChipsHTML(t.guia)}<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
     h += `<div class="af-tab-panel" data-panel="${t.tab}">`;
     if (t.tab === 'mapa') {
       const now = TRACK_STEPS[trackStepIndex()];
@@ -674,12 +694,20 @@
       h += `<ol class="af-trk-stops"><li class="is-from"><b>${esc(fromCity)}</b><span>Origen</span></li><li class="is-now"><b>${esc(now.title)}</b><span>${esc(now.date || now.description)}</span></li><li class="is-to"><b>${esc(toCity)}</b><span>Destino</span></li></ol>`;
     } else if (t.tab === 'historial') {
       const activeStep = trackStepIndex();
-      const events = TRACK_STEPS.map((step, index) => {
-        const cls = index < activeStep ? 'ok' : index === activeStep ? 'cur' : '';
+      // Mismo tracking que la pestaña Mapa (puntos unidos por línea punteada y pulso en el estado actual),
+      // con la información de cada paso: título, descripción y fecha (o «Próximo»).
+      const stops = TRACK_STEPS.map((step, index) => {
+        const cls = index < activeStep ? 'is-done' : index === activeStep ? 'is-now' : 'is-next';
+        const last = index === TRACK_STEPS.length - 1 ? ' is-to' : '';
         const when = index > activeStep ? 'Próximo' : (step.date || '');
-        return `<div class="af-ev ${cls}"><span class="af-ind" aria-hidden="true"></span><div class="af-tx"><b>${esc(step.title)}</b><span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}</div></div>`;
+        // Colapsado: solo origen, estado actual y destino (si ya se entregó, origen y destino).
+        const extra = index !== 0 && index !== activeStep && index !== TRACK_STEPS.length - 1 ? ' is-extra' : '';
+        // «Entregado» muestra solo su título (sin descripción ni fecha/«Próximo»).
+        const info = last ? '' : `<span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}`;
+        return `<li class="${cls}${last}${extra}"${index === activeStep ? ' aria-current="step"' : ''}><b>${esc(step.title)}</b>${info}</li>`;
       }).join('');
-      h += `<div class="af-trk-scroll"><div class="af-evs" aria-label="Historial del envío">${events}</div></div>`;
+      const histOpen = Boolean(t.histOpen);
+      h += `<div class="af-trk-scroll"><div class="af-trk-history-wrap${histOpen ? ' is-open' : ''}"><button type="button" class="af-trk-history-toggle" data-history-toggle aria-expanded="${histOpen}" aria-label="${histOpen ? 'Contraer' : 'Expandir'} el historial"><img src="${A}acc-chevron-${histOpen ? 'up' : 'down'}.svg" width="16" height="16" alt=""></button><ol class="af-trk-stops af-trk-history" aria-label="Historial del envío">${stops}</ol></div></div>`;
     } else {
       const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
       if (!unlocked) {
@@ -687,14 +715,7 @@
         h += `<section class="af-vm-card af-vm-lock"><h3 class="af-vm-title">Datos del envío</h3><div class="af-vm-lock-body">${lockArt}<div class="af-vm-lock-copy"><strong>Verifica tu identidad</strong><p>Para acceder a la información completa de este envío debes ser el remitente o el destinatario</p></div><button type="button" class="af-cta af-cta--sm" data-vermas-verify>Recibir código</button></div></section>`;
         return h + '</div></section></div>';
       } else {
-        const rows = list => `<div class="af-vm-rows">${list.map(([k, v]) => `<div class="af-vm-row"><img src="${A}track-bullet.svg" width="5" height="12" alt=""><span class="af-vm-k">${esc(k)}</span><span class="af-vm-v">${esc(v)}</span></div>`).join('')}</div>`;
-        const card = (title, body) => `<section class="af-vm-card"><h3 class="af-vm-title">${title}</h3>${body}</section>`;
-        h += `<div class="af-trk-scroll af-vm-scroll">${[
-          card('Datos de entrega', `<div class="af-vm-dl"><span>Descargar evidencia de entrega</span><button type="button" class="af-vm-dl-btn" data-download-evidencia aria-label="Descargar evidencia de entrega"><img src="${A}track-download.svg" width="24" height="24" alt=""></button></div>`),
-          card('Datos de remitente', rows([['Nombre:', 'Pedro Pascal'], ['Documento:', 'C.C. 10268839494'], ['Ciudad:', 'Bogotá D.C.'], ['Dirección:', 'Cll 72 # 6-36'], ['Teléfono:', '3506328967'], ['Email:', 'pepascal@gmail.com']])),
-          card('Datos de destino', rows([['Nombre:', 'Camilo Rodríguez Villa'], ['Documento:', 'C.C. 10462553398'], ['Ciudad:', 'Medellín, Antioquía.'], ['Dirección:', 'Cll 45 # 12-01'], ['Teléfono:', '3076328967'], ['Email:', 'camrvilla986@gmail.com']])),
-          card('Datos del envío', rows([['Tipo de empaque:', 'Paquete pequeño'], ['Peso:', '1 Kg'], ['Servicio:', 'Mensajería'], ['Valor comercial:', '$ 25.000'], ['Valor del servicio:', '$ 16.500'], ['Forma de pago:', 'Al cobro'], ['Dice contener:', 'Bisutería'], ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']]))
-        ].join('')}</div>`;
+        h += fullInfoHTML();
         return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></section></div>';
       }
     }
@@ -702,6 +723,7 @@
   }
   function itemHTML(v) {
     switch (v.t) {
+      case 'full-info': return `<div class="af-card af-quote-card af-full-info"><div class="af-qcard-head"><strong>Guía ${esc(S.tr?.guia || '')}</strong>${changesTagHTML('Información del envío')}</div><div class="af-qcard-body">${fullInfoHTML()}</div></div>`;
       case 'agent': return v.html ? `<div class="af-agent"><div class="af-txt">${v.html}</div></div>` : '';
       case 'card': return progressHTML();
       case 'route-empty': return routeCard(null);
@@ -973,6 +995,7 @@
     const composerEl = document.querySelector('#composer');
     const composerTop = composerEl?.getBoundingClientRect().top ?? innerHeight;
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+    // Los chips flotan sobre el mapa: la tarjeta ocupa todo el alto disponible.
     trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 32));
     trk.style.height = `${trackPanelH}px`;
     const width = composerEl?.querySelector('.composer-row')?.getBoundingClientRect().width;
@@ -1098,10 +1121,15 @@
       const MAX_GUIAS = 5;
       const shown = guias.slice(0, MAX_GUIAS);
       const intro = guias.length > MAX_GUIAS
-        ? `Puedo consultar máximo ${MAX_GUIAS} guías a la vez. Te muestro las primeras ${MAX_GUIAS}; las demás (${guias.length - MAX_GUIAS}) escríbelas en otro mensaje. Elige tu guía a seguir.`
-        : 'Listo. Elige tu guía a seguir.';
+        ? `Puedo consultar máximo ${MAX_GUIAS} guías a la vez. Aquí tienes el seguimiento de las primeras ${MAX_GUIAS}; las demás (${guias.length - MAX_GUIAS}) escríbelas en otro mensaje.`
+        : `Aquí tienes el seguimiento de tus ${shown.length} envíos. Cambia de guía con los chips de arriba.`;
+      // Sin paso intermedio: se abre de una vez el seguimiento de la primera guía con todas las guías como chips.
       S.guideSet = shown;
-      return agent(intro, [], [{t: 'guide-cards', guias: shown}]);
+      S.tr = {guia: shown[0], tab: 'mapa'}; applyGuideState(shown[0]); S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
+      keptMapWrap = null;
+      retireIsland(); trackPanelH = null;
+      setVivo('rastreo', null);
+      return agent(intro);
     }
     if (/\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text) && !g) {
       spin(); await wait(900);
@@ -1114,7 +1142,7 @@
       if (!g) { S.tr = {await: true}; return agent('Claro. Para seguir tu envío dame el número de guía.'); }
       if (g.length !== 13) { S.tr = {await: true}; return agent(`No encontré la guía <b>${esc(g)}</b>. Revisa que tenga 13 dígitos y escríbela de nuevo.`); }
       if (!S.guideSet?.includes(g)) S.guideSet = null;
-      S.tr = {guia: g, tab: 'mapa'}; S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
+      S.tr = {guia: g, tab: 'mapa'}; applyGuideState(g); S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
       keptMapWrap = null;
       retireIsland(); trackPanelH = null;
       setVivo('rastreo', null);
@@ -1236,6 +1264,12 @@
   async function chooseOpt(id, bubble = true, initialText = '') {
     if (S.busy) return;
     conv.querySelectorAll('[data-track-card="opts"]').forEach(card => collapseTrackingCard(card, CAMBIOS[id]));
+    if (id === 'info') {
+      // Primera opción: muestra la información completa (la verificación OTP ya se hizo antes de llegar aquí).
+      if (bubble) userBubble('Ver información completa del envío');
+      spin(); await wait(900);
+      return agent('Esta es la información completa de tu envío. ¿Quieres hacer algún cambio?', [], [{t: 'full-info'}, {t: 'opts'}]);
+    }
     if (bubble) userBubble(CAMBIOS[id]);
     spin(); await wait(1100);
     applyOpt(id, initialText);
@@ -1602,16 +1636,19 @@
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
     if (isIsland) floatIsland.remember(markup);
   }
+  const trackChipsOf = root => root?.parentElement?.querySelector(':scope > .af-guide-chips') || null;
+  const trackRootFromChip = el => el.closest('.af-guide-chips')?.parentElement?.querySelector(':scope > .af-trk') || el.closest('.af-trk');
   // Cambia la guía del seguimiento en su lugar: el mapa se conserva y solo cambian los chips y el panel.
   function switchTrackGuide(root, guia) {
     if (!root || !S.tr || !guia) return;
     const panel = root.querySelector(':scope > .af-trk-panel'), from = panel?.offsetHeight;
     S.tr = {guia, tab: S.tr.tab || 'mapa'};
+    applyGuideState(guia);
     const markup = trackIslandHTML();
     const tmp = document.createElement('div');
     tmp.innerHTML = markup;
     const fresh = tmp.querySelector('.af-trk');
-    const freshChips = fresh.querySelector(':scope > .af-guide-chips'), oldChips = root.querySelector(':scope > .af-guide-chips');
+    const freshChips = tmp.querySelector(':scope > .af-guide-chips'), oldChips = trackChipsOf(root);
     if (oldChips && freshChips) {
       // Solo cambia el chip activo: los chips no se reconstruyen para que la transición sea suave.
       oldChips.querySelectorAll('[data-guide-chip]').forEach(chip => {
@@ -1619,7 +1656,7 @@
         chip.classList.toggle('is-active', on);
         chip.querySelector('[data-switch-guia]')?.setAttribute('aria-selected', String(on));
       });
-    } else if (freshChips) root.querySelector(':scope > .af-map-wrap')?.after(freshChips);
+    } else if (freshChips) root.before(freshChips);
     else oldChips?.remove();
     const freshPanel = fresh.querySelector(':scope > .af-trk-panel');
     if (panel && freshPanel) {
@@ -1628,6 +1665,9 @@
       animateTrackPanel(freshPanel, from);
     }
     root.dataset.view = S.tr.tab;
+    // El mapa se conserva y vuelve a hacer su entrada con la ruta de la nueva guía.
+    const mapEl = root.querySelector('.af-map');
+    if (mapEl) { mapEl.setAttribute('aria-label', `Mapa interactivo de la ruta ${guideInfo(guia).route}`); mapEl.dispatchEvent(new CustomEvent('antonia:route', {detail: {route: routeKeyFor(guia), progress: trackProgress()}})); }
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
     liveArtifactKey = `track:${guia}`;
     liveArtifactLabel = `Seguimiento · Guía ${guia}`;
@@ -1639,10 +1679,10 @@
     if (index < 0) return;
     const next = set.filter(item => item !== guia);
     S.guideSet = next.length ? next : null;
-    const chip = root.querySelector(`[data-guide-chip="${guia}"]`);
+    const chip = trackChipsOf(root)?.querySelector(`[data-guide-chip="${guia}"]`);
     const finish = () => {
       chip?.remove();
-      if (next.length < 2) root.querySelector(':scope > .af-guide-chips')?.remove();
+      if (next.length < 2) trackChipsOf(root)?.remove();
       // Si se quita la guía activa, se pasa a la siguiente (o a la anterior si era la última).
       if (S.tr?.guia === guia && next.length) switchTrackGuide(root, next[Math.min(index, next.length - 1)]);
       else floatIsland.remember(trackIslandHTML());
@@ -1651,6 +1691,23 @@
       const a = chip.animate([{opacity: 1, transform: 'scale(1)', maxWidth: `${chip.offsetWidth}px`}, {opacity: 0, transform: 'scale(.7)', maxWidth: '0px', marginRight: '-8px'}], {duration: 260, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'forwards'});
       a.onfinish = finish;
     } else finish();
+  }
+  // Expande o colapsa el historial: la altura se anima (curva de sheet de iOS) y los pasos extra entran con fundido.
+  function toggleTrackHistory(wrap) {
+    if (!wrap || !S.tr) return;
+    const list = wrap.querySelector('.af-trk-history'), from = list.offsetHeight;
+    S.tr.histOpen = !S.tr.histOpen;
+    wrap.classList.toggle('is-open', S.tr.histOpen);
+    const button = wrap.querySelector('[data-history-toggle]');
+    button.setAttribute('aria-expanded', String(S.tr.histOpen));
+    button.setAttribute('aria-label', `${S.tr.histOpen ? 'Contraer' : 'Expandir'} el historial`);
+    button.querySelector('img').src = `${A}acc-chevron-${S.tr.histOpen ? 'up' : 'down'}.svg`;
+    const to = list.offsetHeight;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && list.animate) {
+      list.animate([{height: `${from}px`}, {height: `${to}px`}], {duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      if (S.tr.histOpen) list.querySelectorAll('li.is-extra').forEach((li, i) => li.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 60 + i * 40, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'}));
+    }
+    floatIsland.remember(trackIslandHTML());
   }
   function toggleTrackSheet(root) {
     const t = S.tr, panel = root?.querySelector(':scope > .af-trk-panel');
@@ -1737,9 +1794,11 @@
       return;
     }
     const switchChip = event.target.closest('[data-switch-guia]');
-    if (switchChip && S.tr?.guia) { if (switchChip.dataset.switchGuia !== S.tr.guia) switchTrackGuide(switchChip.closest('.af-trk'), switchChip.dataset.switchGuia); return; }
+    if (switchChip && S.tr?.guia) { if (switchChip.dataset.switchGuia !== S.tr.guia) switchTrackGuide(trackRootFromChip(switchChip), switchChip.dataset.switchGuia); return; }
     const dropChip = event.target.closest('[data-drop-guia]');
-    if (dropChip && S.tr?.guia) { dropTrackGuide(dropChip.closest('.af-trk'), dropChip.dataset.dropGuia); return; }
+    if (dropChip && S.tr?.guia) { dropTrackGuide(trackRootFromChip(dropChip), dropChip.dataset.dropGuia); return; }
+    const historyToggle = event.target.closest('[data-history-toggle]');
+    if (historyToggle && S.tr?.guia) { toggleTrackHistory(historyToggle.closest('.af-trk-history-wrap')); return; }
     const sheetHandle = event.target.closest('[data-trk-handle]');
     if (sheetHandle && S.tr?.guia) { toggleTrackSheet(sheetHandle.closest('.af-trk')); return; }
     const tab = event.target.closest('[data-tab]');
