@@ -218,7 +218,8 @@
   let chatFeesOpen = false;
   let islandFeesOpen = false;
   function quoteCardHead(routeLabel, {collapsible = false, collapsed = false, summary = ''} = {}) {
-    const toggle = collapsible
+    // El cotizador ya no muestra botón para colapsar o expandir la tarjeta.
+    const toggle = false && collapsible
       ? `<button type="button" class="af-qcard-toggle" data-toggle-card aria-expanded="${!collapsed}" aria-label="Mostrar u ocultar paso"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`
       : '';
     return `<div class="af-qcard-head"><span class="af-result-title">Cotización <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${esc(routeLabel)}</strong><span class="af-qcard-summary">${esc(summary)}</span>${toggle}</div>`;
@@ -269,17 +270,17 @@
     return '';
   }
   const PARCEL_SIZES = [
-    {id: 'documento', label: 'Documentos', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/rate-document.svg'},
-    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/rate-box.svg'},
-    {id: 'mediano', label: 'Mediano', weight: '3–10 kg', min: 3, max: 10, dims: [50, 38, 42], icon: 'assets/rate-box.svg'},
-    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/rate-box.svg'}
+    {id: 'documento', label: 'Documentos', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/flujos/parcel-document.svg'},
+    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/flujos/parcel-box.svg'},
+    {id: 'mediano', label: 'Mediano', weight: '3–10 kg', min: 3, max: 10, dims: [50, 38, 42], icon: 'assets/flujos/parcel-box.svg'},
+    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/flujos/parcel-archive.svg'}
   ];
   function parcelHTML() {
     const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
     const rows = PARCEL_SIZES.map(size => {
       const weight = size.weight.replace(' kg', 'Kg');
       const detail = size.dims ? `${size.dims.join(' × ')} cm` : 'Documentos en general';
-      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><img src="${size.icon}" width="24" height="24" alt=""><span class="af-parcel-row-copy"><span class="af-parcel-row-title"><b>${esc(size.label)}</b><i aria-hidden="true">|</i><span>${esc(weight)}</span></span><span class="af-parcel-row-detail">${esc(detail)}</span></span></button>`;
+      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><img src="${size.icon}" width="24" height="24" alt=""><span class="af-parcel-row-copy"><span class="af-parcel-row-title"><span>${esc(weight)}</span><b>${esc(size.label)}</b></span><span class="af-parcel-row-detail">${esc(detail)}</span></span></button>`;
     }).join('');
     return `<div class="af-card af-quote-card" data-quote-step="2">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options aria-label="Tamaño del envío">${rows}</div></div></div>`;
   }
@@ -292,7 +293,7 @@
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
   function servicesHTML() {
     const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
-    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-service-radio" aria-hidden="true"></span><span class="af-service-row-copy"><span class="af-service-row-title"><b>${esc(s.name)}</b><i aria-hidden="true">|</i><small>${esc(s.days)}</small></span><span class="af-service-row-price">${fmt(price(s, S.d).total)}</span></span></button>`).join('');
+    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-service-row-copy"><span class="af-service-row-title"><small>${esc(s.days.toLowerCase().replace(/\bdia\b/g, 'día'))}</small><b>${esc(s.name)}</b></span><span class="af-service-row-price">${fmt(price(s, S.d).total)}</span></span></button>`).join('');
     return `<div class="af-card af-quote-card af-service-card" data-quote-step="4">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">¿Con qué servicio quieres enviarla?</p><div class="af-service-list" role="group" aria-label="Servicios disponibles">${rows}</div></div></div>`;
   }
   function finalServiceCardsHTML() {
@@ -322,7 +323,7 @@
   function optsHTML(rest) {
     const ids = cambiosRol().filter(id => !rest || !agotado(id));
     const roleLabel = rolDe() === 'remitente' ? 'Cambios remitente' : 'Cambios destinatario';
-    const rows = ids.map(id => `<button type="button" class="af-change-item" data-opt="${id}"${agotado(id) ? ' disabled' : ''}><span class="af-change-item-copy"><span class="af-change-item-title"><strong>${esc(CAMBIOS[id])}</strong>${COBRA[id] ? '<span class="af-change-cost-inline">| Con costo</span>' : ''}</span><span class="af-change-item-desc">${esc(DESC[id])}</span></span></button>`).join('');
+    const rows = ids.map(id => `<button type="button" class="af-change-item" data-opt="${id}"${agotado(id) ? ' disabled' : ''}><span class="af-change-item-copy"><span class="af-change-item-desc">${esc(DESC[id])}</span><span class="af-change-item-title"><strong>${esc(CAMBIOS[id])}</strong></span></span>${COBRA[id] ? '<span class="af-change-cost-inline">Con costo</span>' : ''}</button>`).join('');
     return `<div class="af-card af-quote-card" data-track-card="opts"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}${cardChevronButton()}</div><div class="af-qcard-body"><div class="af-changes-list" role="list">${rows}</div></div></div>`;
   }
   const campos = id => {
@@ -592,6 +593,37 @@
     {title: 'En reparto', description: 'El envío sale para su entrega.'},
     {title: 'Entregado', description: 'El envío ha sido entregado.'}
   ];
+  const MY_GUIDES = [
+    {guia: '3000202603180', label: 'Guía', route: 'Medellín → Abejorral', status: 'En reparto'},
+    {guia: '3000202719044', label: 'Guía', route: 'Bogotá → Medellín', status: 'En bodega de origen'},
+    {guia: '3000202845512', label: 'Guía', route: 'Cali → Pereira', status: 'Entregado'},
+    {guia: '3000202845513', label: 'Paquete', route: 'Bogotá → Medellín', status: 'En tránsito'},
+    {guia: '3000202845514', label: 'Envío', route: 'Barranquilla → Cartagena', status: 'Pendiente de entrega'}
+  ];
+  const guideInfo = guia => MY_GUIDES.find(item => item.guia === guia) || {guia, label: 'Guía', route: 'Medellín → Abejorral', status: 'En reparto'};
+  const accFrame = '<span class="af-acc-frame" aria-hidden="true"><svg><path/></svg></span>';
+  function guideCardsHTML() {
+    return `<div class="af-guides">${MY_GUIDES.map(item => `<button type="button" class="af-acc" data-track-guia="${item.guia}">${accFrame}<span class="af-acc-corner"><img src="${A}acc-chevron-down.svg" width="16" height="16" alt=""></span><span class="af-acc-head"><strong>${esc(item.label)} ${item.guia}</strong><span>${esc(item.route)} · ${esc(item.status)}</span></span></button>`).join('')}</div>`;
+  }
+  function guideListHTML(guias) {
+    const rows = guias.map(guideInfo).map(item => `<div class="af-acc-item" data-guide-row="${item.guia}"><button type="button" class="af-acc-item-main" data-track-guia="${item.guia}"><span class="af-acc-item-top"><strong>Guía ${item.guia}</strong><i aria-hidden="true"></i><em>${esc(item.status)}</em></span><span class="af-acc-item-desc">${esc(item.route)} · ${esc(item.status)}</span></button><button type="button" class="af-acc-trash" data-remove-guia="${item.guia}" aria-label="Quitar guía ${item.guia}"><img src="${A}acc-trash.svg" width="20" height="20" alt=""></button></div>`).join('');
+    return `<section class="af-acc is-open" data-guide-list>${accFrame}<button type="button" class="af-acc-corner" data-acc-toggle aria-expanded="true" aria-label="Ocultar guías"><img src="${A}acc-chevron-up.svg" width="16" height="16" alt=""></button><div class="af-acc-head"><strong class="af-acc-title" data-guide-count>Tus ${guias.length} envíos</strong><span>Selecciona una guía para ver su seguimiento</span></div><div class="af-acc-body"><div class="af-acc-list">${rows}</div></div></section>`;
+  }
+  function accNotchPath(w, h) {
+    const r = Math.min(24, h / 2);
+    return `M${r} 0H${w - 52}A12 12 0 0 1 ${w - 40} 12V20A20 20 0 0 0 ${w - 20} 40H${w - 12}A12 12 0 0 1 ${w} 52V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+  }
+  const accFrameObserver = 'ResizeObserver' in window ? new ResizeObserver(entries => entries.forEach(({target}) => drawAccFrame(target))) : null;
+  function drawAccFrame(card) {
+    const svg = card.querySelector(':scope > .af-acc-frame svg');
+    const w = card.offsetWidth, h = card.offsetHeight;
+    if (!svg || w < 80 || h < 56) return;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.querySelector('path').setAttribute('d', accNotchPath(w - 1, h - 1));
+  }
+  function watchAccFrames(root) {
+    root.querySelectorAll('.af-acc').forEach(card => { drawAccFrame(card); accFrameObserver?.observe(card); });
+  }
   function trackStepIndex() {
     return S.est <= 1 ? 0 : S.est === 2 ? 1 : S.est === 3 ? 2 : S.est === 4 ? 3 : S.est === 13 ? 5 : 4;
   }
@@ -604,12 +636,15 @@
       vermas: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
     };
     const tabs = [['mapa', 'Mapa'], ['historial', 'Historial'], ['vermas', 'Ver más']];
-    const head = `<div class="af-trk-head"><div class="af-trk-title-row"><strong>Guía ${esc(t.guia)}</strong><strong>Medellín → Abejorral</strong></div><div class="af-track-meta"><span class="af-track-service">Mensajería expresa</span><span class="af-track-dot">·</span><span>${esc(estado()[0] || 'Entrega en dirección')}</span><span class="af-track-dot">·</span><span>Sin cobro</span></div></div>`;
-    let h = `<div class="af-trk${isIsland ? ' af-trk-island' : ''}">${head}`;
-    h += `<div class="af-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}">${tabIcons[k]}${l}</button>`).join('')}</div>`;
-    h += '<div class="af-tab-panel">';
+    const head = `<div class="af-trk-head"><div class="af-trk-title-row"><strong>Guía ${esc(t.guia)}</strong><strong>Medellín ➞ Abejorral</strong></div><div class="af-track-meta"><span class="af-track-service">Mensajería expresa</span><span class="af-track-dot">·</span><span>Entrega en dirección</span><span class="af-track-dot">·</span><span>Sin cobro</span></div></div>`;
+    const tabIndex = tabs.findIndex(([k]) => k === t.tab);
+    // Estructura publicada: el mapa es el contenedor y la información flota encima en un panel (hoja inferior en móvil).
+    let h = `<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
+    h += `<div class="af-tabs" role="tablist" style="--tab-index:${tabIndex}"><span class="af-tabs-pill" aria-hidden="true"></span>${tabs.map(([k, l]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}">${tabIcons[k]}${l}</button>`).join('')}</div>`;
+    h += `<div class="af-tab-panel" data-panel="${t.tab}">`;
     if (t.tab === 'mapa') {
-      h += mapHTML(false);
+      const now = TRACK_STEPS[trackStepIndex()];
+      h += `<ol class="af-trk-stops"><li class="is-from"><b>Medellín</b><span>Origen</span></li><li class="is-now"><b>${esc(now.title)}</b><span>${esc(now.date || now.description)}</span></li><li class="is-to"><b>Abejorral</b><span>Destino</span></li></ol>`;
     } else if (t.tab === 'historial') {
       const activeStep = trackStepIndex();
       const events = TRACK_STEPS.map((step, index) => {
@@ -621,73 +656,22 @@
     } else {
       const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
       if (!unlocked) {
-        const lockIcon = `<div class="af-vermas-lock-icon" aria-hidden="true"><span class="af-vermas-lock-solid"></span><span class="af-vermas-lock-dashed"></span><span class="af-vermas-lock-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6ccff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></span></div>`;
-        h += `<div class="af-vermas-card af-vermas-lock-card"><span class="af-vermas-card-title">Datos del envío</span><div class="af-vermas-lock-body">${lockIcon}<strong>Verifica tu identidad</strong><p>Para acceder a la información completa de este envío debes ser el remitente o el destinatario</p><button type="button" class="af-cta af-cta--sm" data-vermas-verify>Recibir código</button></div></div>`;
-        return h + '</div></div>';
+        const lockArt = `<div class="af-vm-lock-art" aria-hidden="true"><span class="af-vm-lock-solid"></span><span class="af-vm-lock-dashed"></span><span class="af-vm-lock-box"><img src="${A}track-padlock.svg" width="32" height="32" alt=""></span></div>`;
+        h += `<section class="af-vm-card af-vm-lock"><h3 class="af-vm-title">Datos del envío</h3><div class="af-vm-lock-body">${lockArt}<div class="af-vm-lock-copy"><strong>Verifica tu identidad</strong><p>Para acceder a la información completa de este envío debes ser el remitente o el destinatario</p></div><button type="button" class="af-cta af-cta--sm" data-vermas-verify>Recibir código</button></div></section>`;
+        return h + '</div></section></div>';
       } else {
-        const envioOpen = t.envioOpen !== false;
-        const envioRows = [
-          ['Tipo de empaque:', 'Paquete pequeño'],
-          ['Peso:', '1 Kg'],
-          ['Servicio:', 'Mensajería'],
-          ['Valor comercial:', '$ 25.000'],
-          ['Valor del servicio:', '$ 16.500'],
-          ['Forma de pago:', 'Al cobro'],
-          ['Dice contener:', 'Bisutería'],
-          ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']
-        ].map(([k, v]) => `<div class="af-vermas-kv"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
-        const dlSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
-        const chevSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
-        h += `<div class="af-trk-scroll">
-          <div class="af-vermas-card">
-            <div class="af-vermas-card-head">
-              <span class="af-vermas-card-title">Datos del envío</span>
-              <button type="button" class="af-vermas-round" data-toggle-envio aria-expanded="${envioOpen}" aria-label="Mostrar u ocultar datos del envío">${chevSvg}</button>
-            </div>
-            ${envioOpen ? `<div class="af-vermas-kv-list">${envioRows}</div>` : ''}
-          </div>
-          <div class="af-vermas-card">
-            <span class="af-vermas-card-title">Datos de entrega</span>
-            <div class="af-vermas-dl-row">
-              <span>Descargar evidencia de entrega</span>
-              <button type="button" class="af-vermas-dl" data-download-evidencia aria-label="Descargar evidencia de entrega">${dlSvg}</button>
-            </div>
-          </div>
-          <div class="af-vermas-card">
-            <span class="af-vermas-card-title">Datos de remitente</span>
-            <ul class="af-vermas-bullets">
-              <li><b>Nombre:</b> Pedro Pascal</li>
-              <li><b>Documento:</b> C.C. 10268839494</li>
-              <li><b>Ciudad:</b> Bogotá D.C.</li>
-              <li><b>Dirección:</b> Cll 72 # 6-36</li>
-              <li><b>Teléfono:</b> 3506328967</li>
-              <li><b>Email:</b> pepascal@gmail.com</li>
-            </ul>
-          </div>
-          <div class="af-vermas-card">
-            <span class="af-vermas-card-title">Datos de destino</span>
-            <ul class="af-vermas-bullets">
-              <li><b>Nombre:</b> Camilo Rodríguez Villa</li>
-              <li><b>Ciudad:</b> Abejorral</li>
-            </ul>
-          </div>
-          <button type="button" class="af-cta" data-modify>Modificar envío</button>
-          <div class="af-vermas-others">
-            <span class="af-vermas-others-lbl">Tus otros 2 envíos</span>
-            <button type="button" class="af-vermas-other" data-switch-guia="3000202719044">
-              <div><strong>Guía 3000202719044</strong><span>Bogotá → Medellín · En bodega de origen</span></div>
-              <span class="af-vermas-round">${chevSvg}</span>
-            </button>
-            <button type="button" class="af-vermas-other" data-switch-guia="3000202845512">
-              <div><strong>Guía 3000202845512</strong><span>Cali → Pereira · Entregado</span></div>
-              <span class="af-vermas-round">${chevSvg}</span>
-            </button>
-          </div>
-        </div>`;
-        return h + '</div></div>';
+        const rows = list => `<div class="af-vm-rows">${list.map(([k, v]) => `<div class="af-vm-row"><img src="${A}track-bullet.svg" width="5" height="12" alt=""><span class="af-vm-k">${esc(k)}</span><span class="af-vm-v">${esc(v)}</span></div>`).join('')}</div>`;
+        const card = (title, body) => `<section class="af-vm-card"><h3 class="af-vm-title">${title}</h3>${body}</section>`;
+        h += `<div class="af-trk-scroll af-vm-scroll">${[
+          card('Datos de entrega', `<div class="af-vm-dl"><span>Descargar evidencia de entrega</span><button type="button" class="af-vm-dl-btn" data-download-evidencia aria-label="Descargar evidencia de entrega"><img src="${A}track-download.svg" width="24" height="24" alt=""></button></div>`),
+          card('Datos de remitente', rows([['Nombre:', 'Pedro Pascal'], ['Documento:', 'C.C. 10268839494'], ['Ciudad:', 'Bogotá D.C.'], ['Dirección:', 'Cll 72 # 6-36'], ['Teléfono:', '3506328967'], ['Email:', 'pepascal@gmail.com']])),
+          card('Datos de destino', rows([['Nombre:', 'Camilo Rodríguez Villa'], ['Documento:', 'C.C. 10462553398'], ['Ciudad:', 'Medellín, Antioquía.'], ['Dirección:', 'Cll 45 # 12-01'], ['Teléfono:', '3076328967'], ['Email:', 'camrvilla986@gmail.com']])),
+          card('Datos del envío', rows([['Tipo de empaque:', 'Paquete pequeño'], ['Peso:', '1 Kg'], ['Servicio:', 'Mensajería'], ['Valor comercial:', '$ 25.000'], ['Valor del servicio:', '$ 16.500'], ['Forma de pago:', 'Al cobro'], ['Dice contener:', 'Bisutería'], ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']]))
+        ].join('')}</div>`;
+        return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></section></div>';
       }
     }
-    return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></div>';
+    return h + '</div><button type="button" class="af-cta" data-modify>Modificar envío</button></section></div>';
   }
   function itemHTML(v) {
     switch (v.t) {
@@ -705,6 +689,8 @@
       case 'receipt': return receiptHTML(v.id);
       case 'alert': return alertHTML(v.html);
       case 'track': return trackHTML();
+      case 'guide-cards': return guideCardsHTML();
+      case 'guide-list': return guideListHTML(v.guias);
       default: return '';
     }
   }
@@ -835,6 +821,7 @@
   window.visualViewport?.addEventListener('resize', positionCityPopup);
 
   function collapseQuoteCard(card) {
+    return; // Ningún artifact se cierra: las tarjetas en construcción quedan completas en el chat.
     if (!card) return;
     const step = Number(card.dataset.quoteStep);
     const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : (routeDraft.o && routeDraft.d ? `${routeDraft.o} → ${routeDraft.d}` : 'Origen → Destino');
@@ -943,11 +930,29 @@
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const top = conv.scrollTop + block.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
+      const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
+      const top = conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
       scrollConvTo(top);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
+  // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
+  let trackPanelH = null;
+  // Sigue tu envío ocupa el ancho del input y todo el alto libre entre el header y el input, en cualquier pantalla.
+  function fitTrackIsland() {
+    const trk = floatIsland.element.hidden || !floatIsland.element.isConnected ? null : floatIsland.element.querySelector('.af-trk-map');
+    if (!trk) return null;
+    const composerEl = document.querySelector('#composer');
+    const composerTop = composerEl?.getBoundingClientRect().top ?? innerHeight;
+    const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+    trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 32));
+    trk.style.height = `${trackPanelH}px`;
+    const width = composerEl?.querySelector('.composer-row')?.getBoundingClientRect().width;
+    if (width) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
+    return trk;
+  }
+
+
   function agent(html, pre = [], extra = []) {
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
@@ -962,12 +967,19 @@
     conv.append(block); reveal();
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
+    watchAccFrames(block);
     syncVivo(block);
+    // Un artifact recién abierto va debajo del mensaje del agente que lo presenta; luego se queda en su lugar.
+    if (!floatIsland.element.hidden && floatIsland.element.nextElementSibling === block) block.after(floatIsland.element);
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
       const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
-      const top = conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
+      // Con el seguimiento, la tarjeta llena el espacio entre header y input; se alinea justo debajo del header.
+      const trkCard = fitTrackIsland() && block.nextElementSibling === floatIsland.element ? floatIsland.element : null;
+      const top = trkCard
+        ? conv.scrollTop + trkCard.getBoundingClientRect().top - conv.getBoundingClientRect().top - ((siteHeader?.getBoundingClientRect().bottom || 0) + 16)
+        : conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
       scrollConvTo(top);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
@@ -1018,6 +1030,13 @@
     value: 'Perfecto. Ahora dime el valor declarado del contenido del paquete para calcular el seguro.',
     svc: '¿Con qué servicio quieres enviarlo?'
   };
+  function trackingIntent(text) {
+    const words = norm(text);
+    if (/\b(rastre\w*|segui\w*|sigu\w*|localiz\w*|ubic\w*|monitore\w*|tracking)\b/.test(words)) return true;
+    if (/\b(cotiz\w*|enviar|mandar|despachar|precio|tarifa|costo|cuesta|vale|costar)\b/.test(words)) return false;
+    const shipment = /\b(envio|paquete|pedido|guia)\b/.test(words);
+    return /\bguia\b/.test(words) || /\b(envio|paquete|pedido)\s+(no|numero|num|nro)\b/.test(words) || (shipment && /\b(consult\w*|revis\w*|buscar|ver|saber|estado|estatus|status|donde|paradero|novedad\w*|llego|llegara|entregado|entrega|va|esta|paso|ocurrio|demora|retraso|perdido)\b/.test(words)) || /\bmi\s+(envio|paquete|pedido)\b/.test(words);
+  }
   async function handle(text) {
     if (S.busy) { await wait(300); return handle(text); }
     const t = S.tr;
@@ -1028,7 +1047,8 @@
     if (t && (t.auth === 'role' || t.auth === 'otp')) return otpStep(text);
     if (t && t.picking) { const id = findCambio(text); if (id) return chooseOpt(id, false); }
     if (t && t.guia && /modific|cambi/i.test(text)) return modify(false);
-    const g = (text.match(/\d[\d\s]{5,}\d/) || [''])[0].replace(/\s/g, '');
+    const guias = [...new Set(text.match(/\b\d{13}\b/g) || [])];
+    const g = guias[0] || (text.match(/\b\d(?:[ .-]*\d){5,}\b/) || [''])[0].replace(/\D/g, '');
     // Atajo por intención: «cambiar … guía X» va directo a la validación, sin pasar por el rastreo.
     if (/cambi|modific|reprogram|devolver|devoluci|redirig|autoriz/i.test(text) && g.length === 13 && S.step !== 3) {
       const want = findCambio(text), verified = t && t.guia === g && t.auth === 'ok';
@@ -1039,11 +1059,24 @@
       if (verified && want) { S.tr.want = null; S.tr.wantText = null; return chooseOpt(want, false, extraDetails); }
       return modify(false);
     }
-    if (/rastre|gu[ií]a|seguir|sigue|d[oó]nde (est|va)/i.test(text) || (g.length >= 6 && S.step !== 3) || (t && t.await && g)) {
+    if (guias.length > 1 && S.step !== 3) {
+      spin(); await wait(1300);
+      S.tr = {await: true};
+      return agent('Aquí tienes el resultado del rastreo de tu envío.', [], [{t: 'guide-list', guias}]);
+    }
+    if (/\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text) && !g) {
+      spin(); await wait(900);
+      S.tr = {await: true};
+      return agent('Listo. Elige tu guía a seguir.', [], [{t: 'guide-cards'}]);
+    }
+    const bareReference = /^[\s#\d.-]+$/.test(text) && g.length >= 6;
+    if (trackingIntent(text) || ((g.length === 13 || bareReference) && S.step !== 3) || (t && t.await && g)) {
       spin(); await wait(1300);
       if (!g) { S.tr = {await: true}; return agent('Claro. Para seguir tu envío dame el número de guía.'); }
       if (g.length !== 13) { S.tr = {await: true}; return agent(`No encontré la guía <b>${esc(g)}</b>. Revisa que tenga 13 dígitos y escríbela de nuevo.`); }
       S.tr = {guia: g, tab: 'mapa'}; S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
+      keptMapWrap = null;
+      retireIsland(); trackPanelH = null;
       setVivo('rastreo', null);
       return agent('Aquí tienes el seguimiento de tu envío. ¿Necesitas hacer algún cambio?');
     }
@@ -1069,7 +1102,7 @@
     const isQuoteIntent = /cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text);
     if (S.step === 0 && isQuoteIntent) { S.tr = null; VIVO.tipo = 'cotizacion'; if (quoteSavedStep && !S.quote) S.step = quoteSavedStep; }
     if (S.step === 0 && !isQuoteIntent) return agent('Puedo ayudarte a <b>cotizar un envío</b> o a <b>rastrear una guía</b>. ¿Qué necesitas?');
-    if (S.step >= 5 && isQuoteIntent) { S.d = {}; S.quote = null; S.step = 0; quoteIslandOpen = false; quoteAutoOpened = false; chatFeesOpen = false; islandFeesOpen = false; }
+    if (S.step >= 5 && isQuoteIntent) { quoteSerial++; S.tr = null; S.d = {}; S.quote = null; S.step = 0; quoteIslandOpen = false; quoteAutoOpened = false; chatFeesOpen = false; islandFeesOpen = false; }
 
     const route = parseRoute(text);
     const item = parseItem(text);
@@ -1209,7 +1242,7 @@
         t.verMasVerified = true; t.tab = 'vermas';
         quoteIslandOpen = true; quoteAutoOpened = true;
         paintIsland(); renderQuoteIsland(true);
-        const chatCard = [...conv.querySelectorAll('.af-trk')].at(-1);
+        const chatCard = [...conv.querySelectorAll('.af-trk:not(.af-trk-island)')].at(-1);
         if (chatCard) {
           const tmp = document.createElement('div'); tmp.innerHTML = trackHTML(false);
           const fresh = tmp.firstElementChild; chatCard.replaceWith(fresh);
@@ -1279,12 +1312,129 @@
   });
   const siteHeader = document.querySelector('.site-header');
   const headerProcess = siteHeader?.querySelector('.header-process');
-  const headerArtifact = siteHeader?.querySelector('.header-artifact');
-  const floatIsland = window.AntoniaFloatIsland.create({width: 560, label: 'Cotización de envío'});
+  const headerArtifact = document.querySelector('.input-artifact');
+  let lastArtifactKey = '';
+  let quoteSerial = 0;
+  // Al salir de la vista del artifact (scroll), el botón del input vuelve a animarse para indicar dónde volver.
+  function pulseArtifactButton() {
+    if (!headerArtifact || headerArtifact.hidden) return;
+    headerArtifact.classList.remove('is-new');
+    void headerArtifact.offsetWidth;
+    headerArtifact.classList.add('is-new', 'has-badge');
+  }
+  let artifactInView = null;
+  let artifactViewRaf = 0;
+  function checkArtifactView() {
+    const el = floatIsland.element;
+    if (el.hidden || !el.isConnected || !home.classList.contains('is-chat')) { artifactInView = null; return; }
+    const r = el.getBoundingClientRect();
+    const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+    const bottom = document.querySelector('#composer')?.getBoundingClientRect().top ?? innerHeight;
+    const inView = r.bottom > top + 24 && r.top < bottom - 24;
+    if (artifactInView === true && !inView && performance.now() > programScrollUntil) pulseArtifactButton();
+    artifactInView = inView;
+  }
+  window.addEventListener('resize', () => { if (trackPanelH) fitTrackIsland(); }, {passive: true});
+  conv.addEventListener('scroll', () => { cancelAnimationFrame(artifactViewRaf); artifactViewRaf = requestAnimationFrame(checkArtifactView); }, {passive: true});
+  const floatIsland = window.AntoniaFloatIsland.create({parent: conv, width: 560, label: 'Cotización de envío'});
   const quoteIsland = floatIsland.content;
   quoteIsland.classList.add('af-island-quote');
-  floatIsland.onClose(() => { quoteIslandOpen = false; paintIsland(); });
-  let quoteIslandOpen = false;
+  // Resultado de cotización acoplado al input: barra mínima con botón para desplegar y otro para cerrar.
+  const composerRow = document.querySelector('#composer .composer-row');
+  const composerDock = document.createElement('div');
+  composerDock.className = 'composer-dock';
+  composerDock.hidden = true;
+  composerDock.innerHTML = `<span class="composer-dock-frame" aria-hidden="true"><svg><path/></svg></span><button type="button" class="composer-dock-close" data-dock-close aria-label="Cerrar artifact"><img src="assets/modal-close.svg" width="16" height="16" alt=""></button><div class="composer-dock-bar"><p class="composer-dock-title"></p><button type="button" class="composer-dock-btn" data-dock-toggle aria-expanded="false" aria-controls="composer-dock-body" aria-label="Desplegar"><img src="${A}acc-chevron-up.svg" width="16" height="16" alt=""></button></div><div class="composer-dock-body" id="composer-dock-body"><div class="composer-dock-inner"></div></div>`;
+  composerRow?.prepend(composerDock);
+  // Contorno CAOS con muesca para el botón de cierre; el borde inferior queda abierto porque se une al input.
+  const dockFramePath = composerDock.querySelector('.composer-dock-frame path');
+  const dockFrameSvg = composerDock.querySelector('.composer-dock-frame svg');
+  function drawDockFrame() {
+    const w = composerDock.offsetWidth, h = composerDock.offsetHeight;
+    if (!w || !h) return;
+    const r = 32;
+    dockFrameSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    // Muesca concéntrica al botón de cierre (40 px, centrado a 24 px de la esquina) con 8 px de aire.
+    dockFramePath.setAttribute('d', `M0.5 ${h + 1}V${r}A${r - .5} ${r - .5} 0 0 1 ${r} 0.5H${w - 60}A8 8 0 0 1 ${w - 52} 8.5V24A28 28 0 0 0 ${w - 24} 52H${w - 8.5}A8 8 0 0 1 ${w - .5} 60V${h + 1}`);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(drawDockFrame).observe(composerDock);
+  // El resultado vive en el chat; solo pasa al input cuando el usuario lo saca de la vista con el scroll.
+  const islandSlot = document.createElement('div');
+  islandSlot.className = 'float-island-slot';
+  let islandDocked = false;
+  let dockEvalTimer = 0;
+  function dockIsland() {
+    islandSlot.style.minHeight = `${floatIsland.element.offsetHeight + 16}px`;
+    dockInner.append(floatIsland.element);
+    islandDocked = true;
+    setDockExpanded(false);
+    composerDock.hidden = false;
+    drawDockFrame();
+  }
+  function undockIsland() {
+    islandSlot.append(floatIsland.element);
+    islandSlot.style.minHeight = '';
+    islandDocked = false;
+    setDockExpanded(false);
+    composerDock.hidden = true;
+  }
+  function evalIslandDock() {
+    clearTimeout(dockEvalTimer);
+    if (!islandSlot.isConnected || floatIsland.element.hidden) return;
+    const wait = programScrollUntil - performance.now();
+    if (wait > 0) { dockEvalTimer = setTimeout(evalIslandDock, wait + 40); return; }
+    const r = islandSlot.getBoundingClientRect();
+    const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+    const composerEl = document.querySelector('#composer');
+    const bottom = (islandDocked ? composerDock : composerEl)?.getBoundingClientRect().top ?? innerHeight;
+    const visible = r.bottom > top + 24 && r.top < bottom - 24;
+    if (!visible && !islandDocked) dockIsland();
+    else if (visible && islandDocked) undockIsland();
+  }
+  let dockEvalRaf = 0;
+  const queueDockEval = () => { cancelAnimationFrame(dockEvalRaf); dockEvalRaf = requestAnimationFrame(evalIslandDock); };
+  conv.addEventListener('scroll', queueDockEval, {passive: true});
+  window.addEventListener('resize', queueDockEval);
+  const dockTitle = composerDock.querySelector('.composer-dock-title');
+  const dockToggle = composerDock.querySelector('[data-dock-toggle]');
+  const dockInner = composerDock.querySelector('.composer-dock-inner');
+  let dockExpanded = false;
+  function setDockExpanded(open) {
+    dockExpanded = open;
+    composerDock.classList.toggle('is-open', open);
+    dockToggle.setAttribute('aria-expanded', String(open));
+    dockToggle.setAttribute('aria-label', open ? 'Contraer' : 'Desplegar');
+    dockToggle.querySelector('img').src = `${A}acc-chevron-${open ? 'down' : 'up'}.svg`;
+    dockInner.inert = !open;
+  }
+  // Tipo de artifact acoplado al input: cotización, seguimiento o cambios.
+  function dockKind() {
+    if (VIVO.tipo === 'rastreo' && S.tr?.guia) return S.tr.form || S.tr.modifying ? 'change' : 'track';
+    return 'quote';
+  }
+  let lastDockKind = null;
+  function updateDockTitle() {
+    const kind = dockKind();
+    if (kind !== 'quote') {
+      const t = S.tr, info = guideInfo(t.guia);
+      const title = kind === 'change' ? 'Cambios' : 'Sigue tu envío';
+      const status = kind === 'change' ? (t.form ? CAMBIOS[t.form] || '' : (t.role === 'remitente' ? 'Remitente' : t.role === 'destinatario' ? 'Destinatario' : '')) : (t.addr ? 'Cambio de dirección solicitado' : estado()[0]);
+      dockTitle.innerHTML = `<b>${title}</b><span>Guía ${esc(t.guia)} · ${esc(info.route)}</span>${status ? `<em>${esc(status)}</em>` : ''}`;
+      composerDock.setAttribute('aria-label', kind === 'change' ? 'Cambio de envío' : 'Seguimiento de envío');
+      return;
+    }
+    const route = S.d.route || routeDraft;
+    const routeLabel = route.o && route.d ? `${esc(route.o)} → ${esc(route.d)}` : route.o ? `${esc(route.o)} → Destino` : route.d ? `Origen → ${esc(route.d)}` : 'Origen → Destino';
+    const total = S.step >= 5 && S.quote ? `<strong>${fmt(S.quote.p.total)}</strong>` : '';
+    dockTitle.innerHTML = `<b>Cotización</b><span>${routeLabel}</span>${total}`;
+    composerDock.setAttribute('aria-label', 'Cotización de envío');
+  }
+  composerDock.addEventListener('click', event => {
+    if (event.target.closest('[data-dock-toggle]')) { setDockExpanded(!dockExpanded); return; }
+    if (event.target.closest('[data-dock-close]')) { setDockExpanded(false); quoteIslandOpen = false; paintIsland(); }
+  });
+  setDockExpanded(false);
+  let quoteIslandOpen = true;
   let quoteAutoOpened = false;
   let lastIslandBottom = 0;
   let quoteSavedStep = 0;
@@ -1301,13 +1451,16 @@
   }
   function quoteIslandHTML() {
     const d = S.d, route = d.route || routeDraft;
-    const routeLabel = route.o && route.d ? `${esc(route.o)} → ${esc(route.d)}` : route.o ? `${esc(route.o)} → Destino` : route.d ? `Origen → ${esc(route.d)}` : 'Origen → Destino';
+    const routeArrow = S.step >= 5 && S.quote ? '➞' : '→';
+    const routeLabel = route.o && route.d ? `${esc(route.o)} ${routeArrow} ${esc(route.d)}` : route.o ? `${esc(route.o)} ${routeArrow} Destino` : route.d ? `Origen ${routeArrow} ${esc(route.d)}` : `Origen ${routeArrow} Destino`;
     const head = `<div class="af-island-head"><span>Cotización <button type="button" class="af-island-info" aria-label="Información de la cotización" data-quote-info><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${routeLabel}</strong>${processItems().length > 1 ? `<button type="button" class="af-island-processes" aria-label="Ver ${processItems().length} procesos">${processItems().length}</button>` : ''}</div>`;
     let body = '';
     if (S.step >= 5 && S.quote) {
       const p = S.quote.p;
       const chevron = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-      body = `${finalServiceCardsHTML()}<div class="af-island-final"><div class="af-island-final-service"><div><span>Tipo de envío</span><b>${esc(S.quote.svc.name)}</b></div><div class="af-island-payment-inline"><b>Pago en casa</b><label class="af-toggle-row"><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label></div></div><div class="af-island-kv"><div><span>Contenido</span><b>${esc(d.item.name)} <strong>${esc(d.item.weightLabel || `${d.item.kg} kg.`)}</strong></b></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><div class="af-island-fees"${islandFeesOpen ? '' : ' hidden'}><div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div><div class="af-island-total"><span>Costo aproximado</span><span class="af-island-total-end"><button type="button" class="af-fees-toggle" data-toggle-fees="island" aria-expanded="${islandFeesOpen}" aria-label="Ver desglose de costos">${chevron}</button><b>${fmt(p.total)}</b></span></div></div>`;
+      // Resultado de cotización · Figma 4265:65493 (artifact final).
+      const chevronImg = `<img src="${A}quote-chevron.svg" width="24" height="24" alt="">`;
+      body = `${finalServiceCardsHTML()}<div class="af-island-final af-qr"><div class="af-qr-rows"><div class="af-qr-row"><span>Tipo de envío</span><b>${esc(S.quote.svc.name)}</b></div><div class="af-qr-row"><span>Contenido</span><b>${esc(d.item.name)}<span class="af-qr-weight">${esc(d.item.weightLabel || `${d.item.kg} kg.`)}</span></b></div><div class="af-qr-row"><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><label class="af-qr-cod af-toggle-row"><b>Pago en casa</b><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label><div class="af-island-fees af-qr-fees${islandFeesOpen ? ' is-open' : ''}" id="af-qr-fees"><div class="af-qr-fees-inner"><div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div></div><div class="af-qr-total"><span>Costo aproximado</span><span class="af-qr-total-end"><button type="button" class="af-qr-fees-toggle" data-toggle-fees="island" aria-controls="af-qr-fees" aria-expanded="${islandFeesOpen}" aria-label="${islandFeesOpen ? 'Ocultar' : 'Ver'} desglose de costos">${chevronImg}</button><b>${fmt(p.total)}</b></span></div></div>`;
     } else if (d.item && d.value != null) {
       body = `<div class="af-island-service-summary"><div><span>Contenido</span><div><b>${esc(d.item.name)}</b><strong>${esc(d.item.weightLabel || '')}</strong></div></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div>`;
     } else if (d.item) {
@@ -1335,12 +1488,54 @@
     }).join('');
     return `<div class="af-island-change" data-island-change="${esc(id)}"><p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label><div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div></div>`;
   }
+  let keptMapWrap = null;
+  // Cambio de pestaña publicado: el mapa se conserva y solo cambia el panel, que anima su altura (380 ms, curva de sheet de iOS).
+  function animateTrackPanel(panel, from) {
+    const to = panel?.offsetHeight;
+    if (from && to && from !== to && !matchMedia('(prefers-reduced-motion: reduce)').matches) panel.animate([{height: `${from}px`}, {height: `${to}px`}], {duration: 380, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+  }
+  function switchTrackTab(root, tab) {
+    const t = S.tr;
+    if (!t || t.tab === tab) return;
+    const isIsland = root.classList.contains('af-trk-island');
+    const panel = root.querySelector(':scope > .af-trk-panel');
+    if (!panel) return;
+    const from = panel.offsetHeight;
+    t.tab = tab;
+    const markup = isIsland ? trackIslandHTML() : trackHTML(false);
+    const tmp = document.createElement('div');
+    tmp.innerHTML = markup;
+    const freshPanel = tmp.querySelector('.af-trk-panel');
+    root.dataset.view = tab;
+    const tabsEl = panel.querySelector(':scope > .af-tabs');
+    tabsEl.style.cssText = freshPanel.querySelector(':scope > .af-tabs').style.cssText;
+    tabsEl.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === tab)));
+    panel.querySelectorAll(':scope > .af-tab-panel, :scope > .af-cta').forEach(el => el.remove());
+    panel.append(...[...freshPanel.children].filter(el => el.matches('.af-tab-panel, .af-cta')));
+    animateTrackPanel(panel, from);
+    root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    if (isIsland) floatIsland.remember(markup);
+  }
+  function toggleTrackSheet(root) {
+    const t = S.tr, panel = root?.querySelector(':scope > .af-trk-panel');
+    if (!t || !panel) return;
+    const from = panel.offsetHeight;
+    t.sheetClosed = !t.sheetClosed;
+    if (t.sheetClosed) root.dataset.sheet = 'closed'; else delete root.dataset.sheet;
+    panel.querySelector('[data-trk-handle]')?.setAttribute('aria-expanded', String(!t.sheetClosed));
+    animateTrackPanel(panel, from);
+    root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    if (root.classList.contains('af-trk-island')) floatIsland.remember(trackIslandHTML());
+  }
+
   function trackIslandHTML() {
     const t = S.tr;
     if (t.form) {
       const roleLabel = t.role ? `<span class="af-island-role-chip">${t.role === 'remitente' ? 'Remitente' : 'Destinatario'}</span>` : '';
       return `<div class="af-island-track-head"><strong>Cambios Guía ${esc(t.guia)}</strong>${roleLabel}</div>${changeArtifactHTML()}`;
     }
+    // Mientras se elige rol o cambio, el seguimiento se queda completo en su lugar; el artifact de cambios aparece con el formulario.
+    if (t.modifying && !t.form) return trackHTML(true);
     if (t.modifying) {
       const title = t.picking ? `Cambios Guía ${esc(t.guia)}` : `Guía ${esc(t.guia)}`;
       const roleLabel = t.role ? `<span class="af-island-role-chip">${t.role === 'remitente' ? 'Remitente' : 'Destinatario'}</span>` : '';
@@ -1351,17 +1546,46 @@
   function renderQuoteIsland(animate = true) {
     if (!quoteIslandOpen) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
-      floatIsland.setContent(trackIslandHTML(), {animate});
+      floatIsland.setContent(trackIslandHTML());
+      if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) trkEl.style.height = `${trackPanelH}px`; }
+      updateDockTitle();
       return;
     }
     if (VIVO.tipo !== 'cotizacion' || S.step < 1) return;
-    floatIsland.setContent(quoteIslandHTML(), {animate});
+    // Sin bump: el contenido se actualiza en sitio, igual que las pestañas del seguimiento.
+    floatIsland.setContent(quoteIslandHTML());
+    updateDockTitle();
     const range = quoteIsland.querySelector('[data-island-value]');
     if (range) range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
   }
+  // Actualiza en sitio el resultado de cotización (servicio, total y desglose) sin reconstruir la tarjeta.
+  function updateQuotePrices() {
+    const p = S.quote.p;
+    const svcName = quoteIsland.querySelector('.af-qr-row b');
+    if (svcName) svcName.textContent = S.quote.svc.name;
+    const total = quoteIsland.querySelector('.af-qr-total-end b');
+    if (total) total.textContent = fmt(p.total);
+    const fees = quoteIsland.querySelector('.af-qr-fees-inner');
+    if (fees) fees.innerHTML = `<div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}`;
+    conv.querySelectorAll('[data-svc]').forEach(button => {
+      const amount = button.querySelector('.af-p');
+      if (amount) amount.textContent = fmt(price(SERVICES[Number(button.dataset.svc)], S.d).total);
+    });
+    floatIsland.remember(quoteIslandHTML());
+    updateDockTitle();
+  }
   quoteIsland.addEventListener('click', event => {
     if (event.target.closest('.af-island-processes')) { processMenuAnchor = 'header'; processMenuOpen = !processMenuOpen; refreshProcessMenu(); placePin(); return; }
-    if (event.target.closest('[data-toggle-fees="island"]')) { islandFeesOpen = !islandFeesOpen; renderQuoteIsland(true); return; }
+    const feesToggle = event.target.closest('[data-toggle-fees="island"]');
+    if (feesToggle) {
+      // Despliegue en sitio tipo Apple: el desglose crece desde el total sin reconstruir la tarjeta.
+      islandFeesOpen = !islandFeesOpen;
+      quoteIsland.querySelector('.af-qr-fees')?.classList.toggle('is-open', islandFeesOpen);
+      feesToggle.setAttribute('aria-expanded', String(islandFeesOpen));
+      feesToggle.setAttribute('aria-label', `${islandFeesOpen ? 'Ocultar' : 'Ver'} desglose de costos`);
+      floatIsland.remember(quoteIslandHTML());
+      return;
+    }
     const svcCard = event.target.closest('[data-svc-card]');
     if (svcCard && !S.busy) {
       const idx = Number(svcCard.dataset.svcCard);
@@ -1369,19 +1593,17 @@
       if (!svc) return;
       S.d.serviceIndex = idx;
       S.quote = {svc, p: price(svc, S.d)};
-      renderQuoteIsland(true);
+      // Igual que el toggle: solo cambian el chip activo, el servicio y el precio, sin repintar la tarjeta.
+      quoteIsland.querySelectorAll('[data-svc-card]').forEach(chip => chip.setAttribute('aria-pressed', String(chip === svcCard)));
+      updateQuotePrices();
       return;
     }
+    const sheetHandle = event.target.closest('[data-trk-handle]');
+    if (sheetHandle && S.tr?.guia) { toggleTrackSheet(sheetHandle.closest('.af-trk')); return; }
     const tab = event.target.closest('[data-tab]');
     if (tab && S.tr?.guia) {
-      S.tr.tab = tab.dataset.tab;
-      renderQuoteIsland(true);
-      const chatCard = [...conv.querySelectorAll('.af-trk')].at(-1);
-      if (chatCard) {
-        const tmp = document.createElement('div'); tmp.innerHTML = trackHTML(false);
-        const fresh = tmp.firstElementChild; chatCard.replaceWith(fresh);
-        if (VIVO.card === chatCard) watchCard(fresh);
-      }
+      const root = tab.closest('.af-trk');
+      if (root) switchTrackTab(root, tab.dataset.tab);
       return;
     }
     if (event.target.closest('[data-modify]') && S.tr?.guia) {
@@ -1391,8 +1613,6 @@
     if (event.target.closest('[data-vermas-verify]') && S.tr?.guia && !S.busy) {
       S.tr.want = 'vermas';
       S.tr.auth = 'role';
-      quoteIslandOpen = false;
-      paintIsland();
       userBubble('Recibir código');
       agent('Para ver los datos completos del envío necesito validar tu identidad. Indícame si eres <b>remitente</b> o <b>destinatario</b>:', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede ver esta información.'}]);
       return;
@@ -1457,7 +1677,14 @@
     if (event.target.matches('[data-island-value]')) { S.d.value = Number(event.target.value); quoteIsland.querySelector('[data-island-value-output]').textContent = fmt(S.d.value); event.target.style.setProperty('--quote-progress', `${100 * (S.d.value - 45000) / (2000000 - 45000)}%`); }
   });
   quoteIsland.addEventListener('change', event => {
-    if (event.target.matches('[data-artifact-cod]') && S.quote) { S.d.cod = event.target.checked; S.quote.p = price(S.quote.svc, S.d); renderQuoteIsland(); }
+    if (event.target.matches('[data-artifact-cod]') && S.quote) {
+      // Solo cambia el precio y anima el toggle: nada se vuelve a pintar ni se mueve.
+      event.stopPropagation();
+      S.d.cod = event.target.checked;
+      S.quote.p = price(S.quote.svc, S.d);
+      updateQuotePrices();
+      return;
+    }
     if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; }
   });
 
@@ -1548,86 +1775,132 @@
     const finished = /entregamos|devuelto|anulado/i.test(currentState);
     return `Seguimiento <span class="af-pin-k">· Guía ${esc(t.guia)} · ${finished ? '' : 'En proceso · '}${esc(currentState)}</span>`;
   }
-  function headerGroupRect() {
-    const headerRect = siteHeader.getBoundingClientRect();
-    if (!headerArtifact || headerArtifact.hidden) return headerRect;
-    const artifactRect = headerArtifact.getBoundingClientRect();
-    if (!artifactRect.width) return headerRect;
-    const left = Math.min(headerRect.left, artifactRect.left);
-    const right = Math.max(headerRect.right, artifactRect.right);
-    const top = Math.min(headerRect.top, artifactRect.top);
-    const bottom = Math.max(headerRect.bottom, artifactRect.bottom);
-    return {left, top, right, bottom, width: right - left, height: Math.max(headerRect.height, artifactRect.height)};
+  function scrollIslandIntoView() {
+    requestAnimationFrame(() => {
+      if (floatIsland.element.hidden) return;
+      markProgramScroll(1200);
+      floatIsland.element.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+    });
+  }
+  // Cada artifact terminado se conserva en el chat: cuando llega otro, el anterior queda fijo en su lugar.
+  let liveArtifactKey = '', liveArtifactLabel = '';
+  function artifactKeyNow() {
+    if (VIVO.tipo === 'rastreo' && S.tr?.guia) return `${S.tr.form ? 'change' : 'track'}:${S.tr.guia}`;
+    if (VIVO.tipo === 'cotizacion' && S.step >= 5 && S.quote) return `quote:${quoteSerial}`;
+    return '';
+  }
+  function artifactLabelNow() {
+    if (VIVO.tipo === 'rastreo' && S.tr?.guia) return `${S.tr.form ? 'Cambios' : 'Seguimiento'} · Guía ${S.tr.guia}`;
+    const r = S.d.route;
+    return `Cotización · ${r ? `${r.o} → ${r.d}` : 'Origen → Destino'}`;
+  }
+  function retireIsland() {
+    const el = floatIsland.element;
+    if (!el.hidden && el.isConnected && quoteIsland.childElementCount) {
+      const kept = document.createElement('section');
+      kept.className = 'float-island is-kept';
+      kept.dataset.artifactLabel = liveArtifactLabel || artifactLabelNow();
+      kept.setAttribute('aria-label', el.getAttribute('aria-label') || 'Artifact');
+      kept.style.cssText = el.style.cssText;
+      kept.innerHTML = '<div class="float-island__surface"><div class="float-island__content af-island-quote"></div></div>';
+      kept.querySelector('.float-island__content').append(...quoteIsland.childNodes);
+      el.before(kept);
+    }
+    floatIsland.remember(null);
+    floatIsland.setOpen(false);
+    liveArtifactKey = '';
+  }
+  function quoteInProgressCard() {
+    if (!(S.step >= 1 && S.step < 5 && !S.quote)) return null;
+    const cards = [...conv.querySelectorAll('.af-turn .af-quote-card[data-quote-step]')];
+    return cards.at(-1) || null;
+  }
+  function chatArtifacts() {
+    const list = [...conv.querySelectorAll('.float-island.is-kept')].map(el => ({el, label: el.dataset.artifactLabel}));
+    if (!floatIsland.element.hidden && floatIsland.element.isConnected && liveArtifactKey) list.push({el: floatIsland.element, label: liveArtifactLabel});
+    // La cotización en construcción también cuenta: lleva a su tarjeta más reciente en el chat.
+    const building = quoteInProgressCard();
+    if (building) list.push({el: building.closest('.af-turn') || building, label: `Cotización · ${S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : routeDraft.o || routeDraft.d ? `${routeDraft.o || 'Origen'} → ${routeDraft.d || 'Destino'}` : 'En curso'} · en curso`});
+    list.sort((a, b) => a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    return list;
   }
   function paintIsland() {
+    if (home.classList.contains('is-chat')) {
+      const nextKey = artifactKeyNow();
+      if (liveArtifactKey && nextKey !== liveArtifactKey) retireIsland();
+      if (nextKey && nextKey !== liveArtifactKey) { liveArtifactKey = nextKey; liveArtifactLabel = artifactLabelNow(); }
+    }
     if (!siteHeader || !headerProcess) return;
     const active = Boolean(VIVO.tipo && home.classList.contains('is-chat'));
     const quoteActive = active && VIVO.tipo === 'cotizacion' && S.step > 0;
     const trackActive = active && VIVO.tipo === 'rastreo' && Boolean(S.tr?.guia);
     const hasQuoteSelection = Boolean(routeDraft.o || routeDraft.d || S.d.route || S.d.item || S.d.value != null || S.quote);
-    if (quoteActive && hasQuoteSelection && !quoteAutoOpened) {
-      quoteAutoOpened = true;
-      quoteIslandOpen = true;
-    }
-    const canOpenIsland = (quoteActive && hasQuoteSelection) || trackActive;
+    // La cotización solo se muestra cuando está el resultado; no hay artifact que se vaya construyendo.
+    const awaitingGuide = Boolean(S.tr?.await && !S.tr?.guia);
+    const canOpenIsland = (quoteActive && !awaitingGuide && hasQuoteSelection && S.step >= 5 && Boolean(S.quote)) || trackActive;
     const islandShouldOpen = canOpenIsland && quoteIslandOpen;
     const wasIslandOpen = !floatIsland.element.hidden && floatIsland.element.dataset.morphing !== 'close';
-    const wasArtifactHidden = headerArtifact ? headerArtifact.hidden : true;
-    const morphFrom = wasIslandOpen ? floatIsland.element.getBoundingClientRect() : headerGroupRect();
     if (quoteActive) quoteSavedStep = S.step;
     const wasProcess = siteHeader.classList.contains('is-process');
-    const wasHiddenByIsland = siteHeader.classList.contains('has-float-island');
     const fromWidth = siteHeader.getBoundingClientRect().width;
     const showProcessHeader = active && !quoteActive && !trackActive;
-    if (wasHiddenByIsland && !islandShouldOpen) siteHeader.style.transition = 'none';
     siteHeader.classList.toggle('is-process', showProcessHeader);
-    siteHeader.classList.toggle('has-float-island', islandShouldOpen);
-    floatIsland.setWidth(trackActive ? (S.tr?.modifying ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
-    floatIsland.setLabel(trackActive ? (S.tr?.modifying ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
+    floatIsland.setWidth(trackActive ? (S.tr?.form ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
+    floatIsland.setLabel(trackActive ? (S.tr?.form ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
     floatIsland.setOpen(islandShouldOpen);
-    headerProcess.hidden = !showProcessHeader || islandShouldOpen;
-    headerArtifact.hidden = !(canOpenIsland && !quoteIslandOpen);
-    headerArtifact.setAttribute('aria-label', trackActive ? 'Ver seguimiento de envío' : 'Volver a la cotización');
-    headerArtifact.title = trackActive ? 'Ver seguimiento de envío' : 'Volver a la cotización';
-    if (wasHiddenByIsland && !islandShouldOpen) {
-      siteHeader.getBoundingClientRect();
-      siteHeader.style.transition = '';
+    // Cotización y cambios viven en el input: barra mínima que se despliega y se cierra.
+    // Excepción: el seguimiento de envío se muestra en el chat, no en el input.
+    // Sin artifact acoplado al input: cotización, seguimiento y cambios se muestran en el chat.
+    const dockOpen = false;
+    if (dockOpen) {
+      islandSlot.remove();
+      islandSlot.style.minHeight = '';
+      const kind = dockKind();
+      if (!islandDocked || kind !== lastDockKind) setDockExpanded(kind === 'change');
+      lastDockKind = kind;
+      composerDock.dataset.kind = kind;
+      islandDocked = true;
+      dockInner.append(floatIsland.element);
+      drawDockFrame();
+    } else {
+      islandDocked = false;
+      lastDockKind = null;
+      islandSlot.style.minHeight = '';
+      islandSlot.remove();
+      setDockExpanded(false);
     }
+    composerDock.hidden = !dockOpen;
+    headerProcess.hidden = !showProcessHeader;
+    // Botón del input: visible siempre que haya un artifact construido; lleva al punto del chat donde está.
+    // Cada artifact nuevo (otra cotización, otra guía, un cambio) entra animado y deja el badge hasta que lo visitas.
+    const artifactKey = canOpenIsland ? (trackActive ? `${S.tr?.modifying ? 'change' : 'track'}:${S.tr?.guia}` : `quote:${S.quote?.svc?.name ? 'r' : ''}${quoteSerial}`) : '';
+    const inChat = home.classList.contains('is-chat');
+    headerArtifact.hidden = !inChat || !(canOpenIsland || conv.querySelector('.float-island.is-kept') || quoteInProgressCard());
+    if (inChat) {
+      if (artifactKey && artifactKey !== lastArtifactKey) {
+        headerArtifact.classList.remove('is-new');
+        void headerArtifact.offsetWidth;
+        headerArtifact.classList.add('is-new', 'has-badge');
+      } else if (!canOpenIsland) headerArtifact.classList.remove('is-new', 'has-badge');
+      lastArtifactKey = artifactKey;
+    } else headerArtifact.classList.remove('is-new');
+    const goLabel = trackActive ? (S.tr?.modifying ? 'Ir al cambio de envío' : 'Ir al seguimiento de envío') : 'Ir a la cotización';
+    headerArtifact.setAttribute('aria-label', goLabel);
+    headerArtifact.title = goLabel;
     if (islandShouldOpen) renderQuoteIsland(wasIslandOpen);
-    const opening = islandShouldOpen;
-    const targetIslandRect = opening ? floatIsland.element.getBoundingClientRect() : null;
-    lastIslandBottom = opening ? (floatIsland.getTargetBottom?.() || targetIslandRect.bottom) : 0;
-    if (wasIslandOpen !== islandShouldOpen) {
-      if (islandShouldOpen) islandCollapsedByScroll = false;
-      islandScrollAnchor = islandShouldOpen ? conv.scrollTop : null;
-      userWheelTravel = 0;
-      floatIsland.animateMorph(morphFrom, opening ? targetIslandRect : siteHeader.getBoundingClientRect(), opening);
-      if (!opening && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        siteHeader.animate([{opacity: 0}, {opacity: 1}], {duration: 180, delay: 250, fill: 'backwards'});
-        if (headerArtifact && !headerArtifact.hidden) {
-          headerArtifact.animate(
-            [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
-            {duration: 320, delay: 200, easing: 'cubic-bezier(0.34, 1.45, 0.64, 1)', fill: 'backwards'}
-          );
-        }
-      }
-    } else if (wasArtifactHidden && headerArtifact && !headerArtifact.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      headerArtifact.animate(
-        [{opacity: 0, transform: 'translateY(-50%) translateX(-28px) scale(0.55)'}, {opacity: 1, transform: 'translateY(-50%) translateX(0) scale(1)'}],
-        {duration: 320, easing: 'cubic-bezier(0.34, 1.45, 0.64, 1)'}
-      );
-    }
+    lastIslandBottom = 0;
+    // Sin salto al artifact: la acción del usuario se queda siempre a la misma altura.
     conv.style.paddingTop = (active && !headerProcess.hidden) ? `${Math.ceil(siteHeader.getBoundingClientRect().bottom + 72)}px` : '';
     const animateWidth = () => {
       if (wasProcess === showProcessHeader || matchMedia('(prefers-reduced-motion: reduce)').matches || !siteHeader.animate) return;
       const toWidth = siteHeader.getBoundingClientRect().width;
       if (Math.abs(toWidth - fromWidth) > 2) {
-        siteHeader.animate([{width: `${fromWidth}px`}, {width: `${toWidth}px`}], {duration: 420, easing: 'cubic-bezier(0.32, 1.24, 0.52, 1)'});
+        siteHeader.animate([{width: `${fromWidth}px`}, {width: `${toWidth}px`}], {duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)'});
       }
       const targetContent = showProcessHeader ? headerProcess : siteHeader.querySelector('.header-nav');
       targetContent?.animate(
         [{opacity: 0, transform: 'scale(0.96)'}, {opacity: 1, transform: 'scale(1)'}],
-        {duration: 220, delay: 80, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards'}
+        {duration: 220, delay: 80, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards'}
       );
     };
     if (!active) { animateWidth(); return; }
@@ -1699,8 +1972,8 @@
     const top = form.getBoundingClientRect().top, vh = window.innerHeight;
     pinEl.style.bottom = (top < vh ? Math.max(16, vh - top + 8) : 16) + 'px';
     const pinRect = pinEl.getBoundingClientRect();
-    if (processMenuOpen && processMenuAnchor === 'header' && (siteHeader?.classList.contains('is-process') || !floatIsland.element.hidden)) {
-      processMenu.style.top = `${(!floatIsland.element.hidden ? floatIsland.element : siteHeader).getBoundingClientRect().bottom + 10}px`;
+    if (processMenuOpen && processMenuAnchor === 'header' && siteHeader?.classList.contains('is-process')) {
+      processMenu.style.top = `${siteHeader.getBoundingClientRect().bottom + 10}px`;
       processMenu.style.bottom = 'auto';
       processMenu.classList.add('from-header');
     } else {
@@ -1718,11 +1991,7 @@
     return top;
   }
   function chatTopInset() {
-    if (quoteIslandOpen && !floatIsland.element.hidden) {
-      const bottom = lastIslandBottom || floatIsland.element.getBoundingClientRect().bottom;
-      return Math.max(152, Math.ceil(bottom + 24));
-    }
-    if (siteHeader && !siteHeader.classList.contains('has-float-island')) return siteHeader.getBoundingClientRect().bottom + 72;
+    if (siteHeader) return siteHeader.getBoundingClientRect().bottom + 72;
     return 152;
   }
   function syncChatSpacing() {
@@ -1775,9 +2044,45 @@
       refreshProcessMenu(); placePin(); syncChatSpacing();
     } else irAlVivo();
   });
+  // Con más de un artifact, el botón abre un menú para elegir a cuál ir en el chat.
+  const artifactMenu = document.createElement('div');
+  artifactMenu.className = 'artifact-menu';
+  artifactMenu.setAttribute('role', 'menu');
+  artifactMenu.setAttribute('aria-label', 'Ir a un artifact del chat');
+  headerArtifact?.after(artifactMenu);
+  const closeArtifactMenu = () => { artifactMenu.classList.remove('is-open'); headerArtifact?.setAttribute('aria-expanded', 'false'); };
+  function goToArtifact(el) {
+    closeArtifactMenu();
+    markProgramScroll(1200);
+    el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+  }
   headerArtifact?.addEventListener('click', () => {
-    if (VIVO.tipo === 'rastreo' && S.tr?.guia) { quoteIslandOpen = true; paintIsland(); return; }
-    if (S.step > 0) { VIVO.tipo = 'cotizacion'; quoteIslandOpen = true; paintIsland(); }
+    headerArtifact.classList.remove('has-badge');
+    if (artifactMenu.classList.contains('is-open')) return closeArtifactMenu();
+    const list = chatArtifacts();
+    if (list.length <= 1) {
+      if (list[0]) return goToArtifact(list[0].el);
+      if (!(VIVO.tipo === 'rastreo' && S.tr?.guia) && S.step > 0) VIVO.tipo = 'cotizacion';
+      if (!quoteIslandOpen) { quoteIslandOpen = true; paintIsland(); }
+      return scrollIslandIntoView();
+    }
+    artifactMenu.innerHTML = list.map((item, i) => {
+      const [kind, ...rest] = String(item.label || 'Artifact').split(' · ');
+      return `<button type="button" role="menuitem" data-artifact-index="${i}" style="--i:${i}"><b>${esc(kind)}</b><span>${esc(rest.join(' · '))}</span></button>`;
+    }).reverse().join('');
+    artifactMenu._items = list;
+    artifactMenu.classList.add('is-open');
+    headerArtifact.setAttribute('aria-expanded', 'true');
+    artifactMenu.querySelector('button')?.focus({preventScroll: true});
+  });
+  artifactMenu.addEventListener('click', event => {
+    const item = event.target.closest('[data-artifact-index]');
+    const target = item && artifactMenu._items?.[Number(item.dataset.artifactIndex)];
+    if (target) goToArtifact(target.el);
+  });
+  artifactMenu.addEventListener('keydown', event => { if (event.key === 'Escape') { closeArtifactMenu(); headerArtifact.focus(); } });
+  document.addEventListener('pointerdown', event => {
+    if (artifactMenu.classList.contains('is-open') && !artifactMenu.contains(event.target) && !headerArtifact.contains(event.target)) closeArtifactMenu();
   });
   headerProcess?.addEventListener('click', () => {
     if (VIVO.tipo === 'cotizacion' && S.step > 0) { quoteIslandOpen = true; paintIsland(); return; }
@@ -1823,95 +2128,18 @@
   vsheet.querySelector('.af-vs-x').addEventListener('click', () => { closeVSheet(); pinEl.focus({preventScroll: true}); });
   vsheet.querySelector('.af-vs-ir').addEventListener('click', irAlVivo);
   window.addEventListener('scroll', placePin, {passive: true});
-  let islandScrollAnchor = null;
-  let userWheelTravel = 0;
-  let lastTouchY = null;
-  let islandCollapsedByScroll = false;
-  const SCROLL_COLLAPSE_PX = 500;
-  const isConvAtBottom = () => conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 24;
-  const reopenIslandAtBottom = () => {
-    if (!islandCollapsedByScroll || quoteIslandOpen || !VIVO.tipo || !home.classList.contains('is-chat')) return;
-    if (!isConvAtBottom()) return;
-    quoteIslandOpen = true;
-    islandCollapsedByScroll = false;
-    islandScrollAnchor = conv.scrollTop;
-    userWheelTravel = 0;
-    paintIsland();
-  };
-  const collapseIslandIfScrolledUp = () => {
-    if (!quoteIslandOpen || floatIsland.element.hidden) return;
-    if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
-    const scrolledUp = islandScrollAnchor - conv.scrollTop;
-    if (scrolledUp >= SCROLL_COLLAPSE_PX || userWheelTravel >= SCROLL_COLLAPSE_PX) {
-      quoteIslandOpen = false;
-      islandCollapsedByScroll = true;
-      islandScrollAnchor = null;
-      userWheelTravel = 0;
-      paintIsland();
-    }
-  };
-  conv.addEventListener('wheel', event => {
-    const dy = event.deltaY || 0;
-    if (dy > 0) {
-      if (quoteIslandOpen && !floatIsland.element.hidden) {
-        islandScrollAnchor = conv.scrollTop;
-        userWheelTravel = 0;
-      } else {
-        reopenIslandAtBottom();
-      }
-      return;
-    }
-    if (dy < 0 && quoteIslandOpen && !floatIsland.element.hidden) {
-      if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
-      userWheelTravel += Math.abs(dy);
-      collapseIslandIfScrolledUp();
-    }
-  }, {passive: true});
-  conv.addEventListener('touchstart', event => {
-    lastTouchY = event.touches?.[0]?.clientY ?? null;
-  }, {passive: true});
-  conv.addEventListener('touchmove', event => {
-    const y = event.touches?.[0]?.clientY;
-    if (y == null || lastTouchY == null) { lastTouchY = y ?? lastTouchY; return; }
-    const delta = y - lastTouchY;
-    lastTouchY = y;
-    if (delta < 0) {
-      if (quoteIslandOpen && !floatIsland.element.hidden) {
-        islandScrollAnchor = conv.scrollTop;
-        userWheelTravel = 0;
-      } else {
-        reopenIslandAtBottom();
-      }
-      return;
-    }
-    if (delta > 0 && quoteIslandOpen && !floatIsland.element.hidden) {
-      if (islandScrollAnchor == null) islandScrollAnchor = conv.scrollTop;
-      userWheelTravel += delta;
-      collapseIslandIfScrolledUp();
-    }
-  }, {passive: true});
-  conv.addEventListener('scroll', () => {
-    if (performance.now() <= programScrollUntil) {
-      islandScrollAnchor = conv.scrollTop;
-      userWheelTravel = 0;
-      return;
-    }
-    if (quoteIslandOpen && !floatIsland.element.hidden) {
-      collapseIslandIfScrolledUp();
-    } else {
-      reopenIslandAtBottom();
-    }
-  }, {passive: true});
   window.addEventListener('resize', syncChatSpacing);
   window.visualViewport?.addEventListener('resize', syncChatSpacing);
   new ResizeObserver(syncChatSpacing).observe(document.querySelector('.interaction'));
   new ResizeObserver(syncChatSpacing).observe(pinEl);
   new ResizeObserver(syncChatSpacing).observe(processMenu);
   new MutationObserver(syncChatSpacing).observe(pinEl, {attributes: true, attributeFilter: ['class']});
-  // Si el home vuelve al inicio (o se borra la conversación), el resumen desaparece.
+  // Salir temporalmente del chat conserva el proceso; volver al inicio lo limpia.
   new MutationObserver(() => {
-    if (!home.classList.contains('is-chat') || !conv.children.length) sinVivo();
-    else syncChatSpacing();
+    if (conv.hidden || !conv.children.length) return sinVivo();
+    if (!home.classList.contains('is-chat')) closeProcessMenu();
+    paintIsland();
+    syncChatSpacing();
   })
     .observe(home, {attributes: true, attributeFilter: ['class']});
   new MutationObserver(() => { if (!conv.children.length) sinVivo(); }).observe(conv, {childList: true});
@@ -1959,6 +2187,33 @@
   });
   form.addEventListener('genui:voice-submit', () => { S.voicePending = true; });
   conv.addEventListener('click', e => {
+    if (e.target.closest('.float-island')) return;
+    const accToggle = e.target.closest('[data-acc-toggle]');
+    if (accToggle) {
+      const card = accToggle.closest('.af-acc');
+      const open = !card.classList.contains('is-open');
+      card.classList.toggle('is-open', open);
+      accToggle.setAttribute('aria-expanded', String(open));
+      accToggle.setAttribute('aria-label', open ? 'Ocultar guías' : 'Mostrar guías');
+      accToggle.querySelector('img').src = `${A}acc-chevron-${open ? 'up' : 'down'}.svg`;
+      return;
+    }
+    const removeGuia = e.target.closest('[data-remove-guia]');
+    if (removeGuia) {
+      const card = removeGuia.closest('[data-guide-list]');
+      removeGuia.closest('[data-guide-row]').remove();
+      const left = card.querySelectorAll('[data-guide-row]').length;
+      if (left) card.querySelector('[data-guide-count]').textContent = `Tus ${left} envío${left === 1 ? '' : 's'}`;
+      else card.remove();
+      return;
+    }
+    const trackGuia = e.target.closest('[data-track-guia]');
+    if (trackGuia && !S.busy) {
+      const guia = trackGuia.dataset.trackGuia;
+      userBubble(`Mi guía es ${guia}`);
+      handle(guia);
+      return;
+    }
     if (e.target.closest('[data-cancel-change]')) return cancelChangeForm();
     const cardToggle = e.target.closest('[data-toggle-card]');
     if (cardToggle) {
@@ -2059,11 +2314,8 @@
     }
     const tab = e.target.closest('[data-tab]');
     if (tab && S.tr) {
-      S.tr.tab = tab.dataset.tab;
-      const card = tab.closest('.af-trk'), tmp = document.createElement('div');
-      tmp.innerHTML = trackHTML();
-      const fresh = tmp.firstElementChild; card.replaceWith(fresh);
-      if (VIVO.card === card) watchCard(fresh);
+      const card = tab.closest('.af-trk');
+      if (card) switchTrackTab(card, tab.dataset.tab);
       return;
     }
     const rl = e.target.closest('[data-reload]'); if (rl) { rl.classList.remove('spin'); void rl.offsetWidth; rl.classList.add('spin'); return; }

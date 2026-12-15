@@ -1,22 +1,33 @@
 /* CAOS Float Island: una superficie con contenido variable y muesca fija de 48 px. */
 :root {
   --bg-artifacts: rgba(0, 0, 0, .6);
+  /* Fondo único de todos los artifacts. */
+  --artifact-bg: #0a0a0a;
   --float-island-blur: 128px;
   --float-island-shadow-color: rgba(0, 0, 0, .6);
   --float-island-shadow: 0 8px 40px 1px var(--float-island-shadow-color);
 }
 .float-island {
   --float-island-width: 496px;
-  position: fixed;
-  z-index: 21;
-  top: max(16px, env(safe-area-inset-top));
-  left: 50%;
+  position: relative;
+  z-index: 5;
   width: min(var(--float-island-width), calc(100vw - 32px));
-  transform: translateX(-50%);
+  margin: 16px auto;
   border-radius: 32px;
   box-shadow: none;
+  animation: float-island-in .3s var(--ease-out);
+  scroll-margin-top: 96px;
 }
-.float-island:has(.af-island-quote) { --float-island-width: 560px; }
+@keyframes float-island-in { from { opacity: 0; transform: translateY(6px); } }
+/* Sigue tu envío · Figma 4778:33282: el artifact ocupa la columna del chat y se funde con el canvas. */
+/* Ancho = tarjeta de 656 px + 24 px de padding a cada lado, para que el margen derecho iguale al izquierdo. */
+.float-island:has(.af-trk-island) { width: min(100%, 704px); margin: 8px auto 8px 0; }
+.float-island:has(.af-trk-island) .float-island__surface::before { background: var(--artifact-bg); }
+.float-island:has(.af-island-quote) { --float-island-width: 560px; width: min(var(--float-island-width), 100%); }
+.float-island:has(.af-island-quote:has(.af-island-final)) { --float-island-width: 600px; }
+/* Cotizador · mismo tratamiento que Sigue tu envío: sin fondo propio, fundido con el canvas y alineado a la izquierda. */
+.float-island:has(.af-island-quote) { margin: 8px auto 8px 0; }
+.float-island:has(.af-island-quote) .float-island__surface::before { background: var(--artifact-bg); }
 .float-island[hidden] { display: none !important; }
 .float-island[data-resizing] .float-island__surface {
   height: 100%;
@@ -40,7 +51,7 @@
   width: 100%;
   min-height: 68px;
   padding: 24px;
-  border: 0 solid rgba(255, 255, 255, 0.16);
+  border: 0;
   border-radius: 32px;
 }
 .float-island__surface::before,
@@ -52,54 +63,17 @@
 }
 .float-island__surface::before {
   z-index: -1;
-  background: var(--bg-artifacts);
-  clip-path: var(--island-clip, none);
-  -webkit-clip-path: var(--island-clip, none);
-  backdrop-filter: blur(var(--float-island-blur));
-  -webkit-backdrop-filter: blur(var(--float-island-blur));
-  filter: drop-shadow(0 8px 40px var(--float-island-shadow-color)) drop-shadow(0 0 1px var(--float-island-shadow-color));
+  background: var(--artifact-bg, #111010);
 }
-.float-island__surface::after {
-  z-index: 1;
-  pointer-events: none;
-  box-sizing: border-box;
-  border: 1px solid;
-  border-color: inherit;
-}
-.float-island__frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 2;
-  color: rgba(255, 255, 255, 0.16);
-  overflow: visible;
-}
+.float-island__surface::after { display: none; }
+.float-island__frame { display: none; }
 .float-island__content { position: relative; min-width: 0; }
-.float-island__close {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-  background: var(--bg-artifacts);
-  box-shadow: 0 4px 12px rgba(0,0,0,.4);
-  color: #f6f8f9;
-  backdrop-filter: blur(var(--float-island-blur));
-  -webkit-backdrop-filter: blur(var(--float-island-blur));
-  cursor: pointer;
-}
-.float-island__close img { display: block; width: 16px; height: 16px; }
-.float-island__close:focus-visible { outline: 2px solid var(--color-ds-border-field-active, #7e4fff); outline-offset: 2px; }
-.float-island__close:hover { background: var(--bg-artifacts); }
+.float-island__close { display: none; }
 @media (max-width: 600px) {
-  .float-island { width: min(var(--float-island-width), calc(100vw - 20px)); }
+  .float-island { width: min(var(--float-island-width), calc(100vw - 20px)); margin: 12px auto; }
   .float-island__surface { min-height: 68px; padding: 16px; }
+  .float-island:has(.af-island-quote:has(.af-island-final)) .float-island__surface { padding: 20px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-island { animation: none !important; }
 }

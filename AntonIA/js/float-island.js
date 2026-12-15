@@ -48,17 +48,6 @@
       framePath.setAttribute('d', buildNotchPath(w, h, 0.5));
     }
     let notchRaf = 0;
-    function pumpNotchFrame() {
-      syncNotchFrame();
-      if (!element.hidden && (element.dataset.morphing || element.dataset.resizing)) {
-        notchRaf = requestAnimationFrame(pumpNotchFrame);
-      } else {
-        notchRaf = 0;
-      }
-    }
-    function startNotchPump() {
-      if (!notchRaf) notchRaf = requestAnimationFrame(pumpNotchFrame);
-    }
     if ('ResizeObserver' in window) {
       new ResizeObserver(syncNotchFrame).observe(surface);
     }
@@ -69,6 +58,7 @@
     let closeBtnAnim = null;
     let resizeAnim = null;
     let targetBottom = 0;
+    let lastMarkup = null;
     closeButton.addEventListener('click', () => closeHandler());
     function stopMorph() {
       morph?.cancel();
@@ -155,14 +145,14 @@
             {opacity: 0, transform: 'translateY(-4px) scale(0.92)', filter: 'blur(6px)'},
             {opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)'}
           ],
-          {duration: 300, delay: 110, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards'}
+          {duration: 300, delay: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards'}
         );
         closeBtnAnim = closeButton.animate(
           [
             {opacity: 0, transform: 'scale(0.65)'},
             {opacity: 1, transform: 'scale(1)'}
           ],
-          {duration: 240, delay: 180, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards'}
+          {duration: 240, delay: 180, easing: 'cubic-bezier(0.34, 1.18, 0.64, 1)', fill: 'backwards'}
         );
       } else {
         contentAnim = content.animate(
@@ -170,14 +160,14 @@
             {opacity: 1, transform: 'scale(1)'},
             {opacity: 0, transform: 'scale(0.95)'}
           ],
-          {duration: 130, easing: 'ease-out', fill: 'forwards'}
+          {duration: 130, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards'}
         );
         closeBtnAnim = closeButton.animate(
           [
             {opacity: 1, transform: 'scale(1)'},
             {opacity: 0, transform: 'scale(0.65)'}
           ],
-          {duration: 110, easing: 'ease-out', fill: 'forwards'}
+          {duration: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards'}
         );
       }
     }
@@ -185,7 +175,10 @@
       element,
       content,
       closeButton,
+      remember(markup) { lastMarkup = markup; },
       setContent(markup, {animate = false} = {}) {
+        if (markup === lastMarkup && content.childElementCount) return;
+        lastMarkup = markup;
         const shouldResize = animate && !element.hidden && !element.dataset.morphing && !matchMedia('(prefers-reduced-motion: reduce)').matches;
         const prevRect = shouldResize ? element.getBoundingClientRect() : null;
         if (resizeAnim) {
@@ -198,37 +191,20 @@
         const nextRect = element.hidden ? null : element.getBoundingClientRect();
         targetBottom = nextRect ? nextRect.bottom : 0;
         if (!shouldResize) return;
-        if (Math.abs(nextRect.width - prevRect.width) < 3 && Math.abs(nextRect.height - prevRect.height) < 3) return;
-        element.dataset.resizing = '1';
-        const resizeDuration = 560;
-        const resizeSamples = sampleSpring(280, 13.2, resizeDuration);
-        const resizeFrames = resizeSamples.map(({offset, progress}) => {
-          const p = 1 - progress;
-          const width = nextRect.width + (prevRect.width - nextRect.width) * p;
-          const height = nextRect.height + (prevRect.height - nextRect.height) * p;
-          return {
-            offset,
-            width: `${Math.max(36, width)}px`,
-            height: `${Math.max(36, height)}px`,
-            borderRadius: '32px'
+        if (Math.abs(nextRect.width - prevRect.width) >= 3 || Math.abs(nextRect.height - prevRect.height) >= 3) {
+          element.dataset.resizing = '1';
+          const currentResize = element.animate(
+            [{width: `${prevRect.width}px`, height: `${prevRect.height}px`}, {width: `${nextRect.width}px`, height: `${nextRect.height}px`}],
+            {duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'}
+          );
+          resizeAnim = currentResize;
+          currentResize.onfinish = currentResize.oncancel = () => {
+            if (resizeAnim !== currentResize) return;
+            resizeAnim = null;
+            delete element.dataset.resizing;
           };
-        });
-        const currentResize = element.animate(resizeFrames, {duration: resizeDuration, easing: 'linear'});
-        resizeAnim = currentResize;
-        startNotchPump();
-        currentResize.onfinish = () => {
-          if (resizeAnim !== currentResize) return;
-          resizeAnim = null;
-          delete element.dataset.resizing;
-          syncNotchFrame();
-        };
-        content.animate(
-          [
-            {opacity: 0.25, transform: 'scale(0.96)', filter: 'blur(3px)'},
-            {opacity: 1, transform: 'scale(1)', filter: 'blur(0px)'}
-          ],
-          {duration: 240, delay: 40, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards'}
-        );
+        }
+        content.animate([{opacity: 0.6}, {opacity: 1}], {duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'});
       },
       setWidth(value) {
         const pixels = typeof value === 'number' ? `${value}px` : value;
@@ -237,6 +213,8 @@
       setOpen(open) {
         if (open) {
           if (element.dataset.morphing === 'close') stopMorph();
+          // Solo se ubica al final cuando se abre: si ya está abierta, se queda en su lugar y el chat sigue debajo.
+          if (parent !== document.body && (element.hidden || element.parentElement !== parent)) parent.append(element);
           element.hidden = false;
         } else {
           targetBottom = 0;

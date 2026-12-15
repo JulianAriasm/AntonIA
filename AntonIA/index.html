@@ -63,7 +63,12 @@
   --card-radius: 24px;
   --font: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --ds-primitives-typography-family-primary: "Roboto", sans-serif;
-  --transition: 180ms ease;
+  --transition: 240ms var(--ease-out);
+  /* Movimiento tipo Apple: desaceleraciones largas, sin rebotes bruscos. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.18, 0.64, 1);
+
   /* CAOS · Home 2372:8286: superficies, espaciado y escala tipográfica. */
   --background-container-surface-opacity: #00000099;
   --background-icon-low-contrast: #2e3033;
@@ -285,14 +290,14 @@ img {
   gap: 4px;
   border: 0;
   border-radius: 999px;
-  background: #0a0a0a;
-  -webkit-backdrop-filter: blur(var(--float-island-blur));
-  backdrop-filter: blur(var(--float-island-blur));
-  box-shadow: var(--float-island-shadow);
+  background: rgba(10, 10, 10, .62);
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
+  backdrop-filter: blur(28px) saturate(145%);
+  box-shadow: none;
 }
 .site-header.is-scrolled {
   border-color: transparent;
-  background: #0a0a0a;
+  background: rgba(10, 10, 10, .76);
 }
 .header-brand {
   width: 38px;
@@ -315,9 +320,9 @@ img {
   text-decoration: none;
   white-space: nowrap;
   font: normal 400 14px/20px var(--font);
-  transition: color .18s ease, background .18s ease;
+  transition: color .18s var(--ease-out), background .18s var(--ease-out);
 }
-.header-nav a img { width: 16px; height: 16px; object-fit: contain; opacity: .68; transition: opacity .18s ease; }
+.header-nav a img { width: 16px; height: 16px; object-fit: contain; opacity: .68; transition: opacity .18s var(--ease-out); }
 .header-nav a:hover:not([aria-current="page"]) {
   color: #f1f0ef;
   background: rgba(255,255,255,.085);
@@ -378,6 +383,9 @@ main {
   overflow: hidden;
 }
 body:has(#home.is-chat) { overflow: hidden; }
+body:has(#home.is-chat.is-chat-transitioning) .portal-home { display: block; }
+#home.is-chat.is-chat-transitioning { background: #0a0a0a; will-change: opacity, transform; }
+#home.is-chat.is-chat-entering { opacity: 0; }
 #home.is-chat::before {
   content: '';
   position: fixed;
@@ -385,9 +393,12 @@ body:has(#home.is-chat) { overflow: hidden; }
   top: 0;
   left: 0;
   right: 0;
-  height: 168px;
+  height: 96px;
   pointer-events: none;
-  background: linear-gradient(180deg, #0a0a0a 0%, rgba(10, 10, 10, .92) 45%, rgba(10, 10, 10, .55) 75%, rgba(10, 10, 10, 0) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 24%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 24%, transparent 100%);
 }
 #home.is-chat::after {
   content: '';
@@ -396,13 +407,19 @@ body:has(#home.is-chat) { overflow: hidden; }
   bottom: var(--chat-viewport-inset, 0px);
   left: 0;
   right: 0;
-  height: calc(176px + env(safe-area-inset-bottom));
+  height: calc(120px + env(safe-area-inset-bottom));
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, .55) 24%, rgba(10, 10, 10, .92) 42%, #0a0a0a 58%, #0a0a0a 100%);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 30%, transparent 100%);
+  mask-image: linear-gradient(0deg, #000 0%, #000 30%, transparent 100%);
 }
+/* El blur de los bordes del chat se funde hacia el negro del body: el borde queda imperceptible. */
+body #home.is-chat::before { background: linear-gradient(180deg, #0a0a0a 0%, rgba(10, 10, 10, .85) 40%, rgba(10, 10, 10, 0) 100%); }
+body #home.is-chat::after { background: linear-gradient(0deg, #0a0a0a 0%, rgba(10, 10, 10, .85) 40%, rgba(10, 10, 10, 0) 100%); }
 #home.is-chat > .intro { display: none; }
 .interaction-sentinel { width: 100%; height: 0; pointer-events: none; }
-#home.is-floating-composer:not(.is-chat) .interaction-sentinel { height: var(--floating-composer-h, 118px); }
+#home.is-floating-composer:not(.is-chat) .interaction-sentinel { height: var(--floating-composer-h, 118px); margin-bottom: var(--floating-composer-gap, 24px); }
 #home.is-floating-composer:not(.is-chat) { position: relative; z-index: 15; }
 #home.is-chat > .interaction,
 #home.is-floating-composer:not(.is-chat) > .interaction {
@@ -416,7 +433,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   max-width: none;
 }
 #home.is-floating-composer:not(.is-chat) > .interaction {
-  animation: floating-composer-in .52s cubic-bezier(.34, 1.4, .64, 1) both;
+  animation: floating-composer-in .52s var(--ease-spring) both;
   will-change: transform, opacity;
 }
 #home.is-floating-composer:not(.is-chat) .field {
@@ -438,7 +455,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   gap: 16px;
   align-self: center;
   width: min(792px, calc(100vw - 32px));
-  transition: padding-top .38s cubic-bezier(.32, 1.18, .52, 1);
+  transition: padding-top .38s var(--ease-sheet);
 }
 #home.is-chat > .conversation {
   flex: 1 1 auto;
@@ -499,7 +516,7 @@ body:has(#home.is-chat) { overflow: hidden; }
 /* RotatingText · flip por letra. El ancho se adapta y text-align centra la frase completa. */
 /* La máscara incluye 0,25em extra arriba/abajo para descendentes como g.
    Los márgenes compensan ese espacio y conservan la altura y alineación del título. */
-.title-rotator { display: inline-block; position: relative; vertical-align: bottom; padding-block: .25em; margin-block: -.25em; overflow: clip; white-space: nowrap; text-align: left; transition: width 405ms cubic-bezier(.22, 1, .36, 1); }
+.title-rotator { display: inline-block; position: relative; vertical-align: bottom; padding-block: .25em; margin-block: -.25em; overflow: clip; white-space: nowrap; text-align: left; transition: width 405ms var(--ease-out); }
 .title-word { display: inline-flex; vertical-align: bottom; white-space: nowrap; }
 .title-letter { display: inline-block; transform-origin: 50% 50% -.45em; backface-visibility: hidden; }
 
@@ -560,7 +577,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   border-radius: 32px;
   background: #0a0a0a;
   height: 118px;
-  transition: border-color var(--transition), background var(--transition), transform .25s cubic-bezier(.2, .8, .2, 1);
+  transition: border-color var(--transition), background var(--transition), transform .25s var(--ease-out);
 }
 
 /* Hover CAOS: velo de campo sobre el fondo opaco, sin intervenir en la aurora. */
@@ -695,19 +712,20 @@ body:has(#home.is-chat) { overflow: hidden; }
 
 .field > .expand {
   position: absolute;
-  right: 11px;
-  bottom: 12px;
+  /* Botón primario · Figma 4947:77707: 32 px, fondo #fefefe, ícono sound oscuro de 16 px. */
+  right: 15px;
+  bottom: 16px;
   top: auto;
   transform: none;
-  width: 40px;
-  height: 40px;
-  padding: 0;
+  width: 32px;
+  height: 32px;
+  padding: 8px;
   border: 0;
-  border-radius: 50%;
-  background: var(--white);
+  border-radius: 48px;
+  background: var(--background-button-primary-default, #fefefe);
 }
-.field > .expand img { width: 20px; height: 20px; filter: brightness(0) saturate(100%) opacity(.82); }
-.field > .expand:hover { background: #ededed; border-color: transparent; }
+.field > .expand img { width: 16px; height: 16px; filter: none; }
+.field > .expand:hover { background: #e4e7ea; }
 
 .field.is-dictating > :is(label, textarea) { visibility: hidden; }
 .field.is-dictating > .input-add {
@@ -780,7 +798,7 @@ body:has(#home.is-chat) { overflow: hidden; }
     background-position: 0% 40%, center;
     filter: blur(40px) saturate(130%);
     opacity: .55;
-    transition: opacity 160ms ease;
+    transition: opacity 160ms var(--ease-out);
     animation: shimmer-flow 5000ms linear infinite, shimmer-orbit 20000ms linear infinite, shimmer-plasma 5700ms linear infinite;
   }
   .mobile-voice-aurora.is-ai-speaking .aurora-blob {
@@ -795,7 +813,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   .mobile-voice-aurora .phone-vignette { display: none; }
   .mobile-voice-aurora .glow-frame {
     position: fixed; inset: 0; border-radius: 24px; z-index: 30; pointer-events: none;
-    transition: box-shadow 150ms ease;
+    transition: box-shadow 150ms var(--ease-out);
   }
   #home { position: relative; z-index: 4; }
   body:has(#mobile-voice-aurora:not([hidden])) .input-aura,
@@ -831,36 +849,20 @@ body:has(#home.is-chat) { overflow: hidden; }
   border-radius: 12px;
   background: transparent;
 }
-.attachment-menu {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: 94px;
-  height: 126px;
-  min-width: 80px;
-  max-height: min(211px, calc(100dvh - 16px));
-  overflow-y: auto;
-  padding: calc(var(--space-general-lg) - 1px);
-  border: 1px solid var(--field-disabled);
-  border-radius: var(--field-radius);
-  background: var(--background-default-on-canva);
-  color: var(--white);
-  box-shadow: 0 12px 28px -2px transparent;
-}
-.attachment-menu:popover-open { display: flex; flex-direction: column; gap: 4px; }
-.attachment-menu > button {
-  flex-shrink: 0;
-  width: 100%;
-  padding: 8px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  font: normal 400 14px/18px var(--font);
-  text-align: left;
-}
-.attachment-menu > button:hover { background: var(--on-card); }
-.attachment-menu > button:focus-visible { outline-offset: -2px; }
+/* Adjuntar · Figma 4960:77887: tres burbujas (galería, documento, cámara) que brotan del + con resorte tipo Apple. */
+.field > .attachment-menu { position: absolute; z-index: 3; left: 50px; bottom: 11px; display: flex; align-items: center; gap: 5px; pointer-events: none; }
+.attachment-menu > button { display: grid; place-items: center; width: 34px; height: 34px; padding: 8px; border: 1px solid var(--border-button-secondary-low-default, #adb0b4); border-radius: 48px; background: #0a0a0a; cursor: pointer; opacity: 0; transform: translateX(calc(-1 * (var(--i) + 1) * 39px)) scale(.3); filter: blur(4px); transition: opacity .22s var(--ease-out) calc((2 - var(--i)) * 30ms), transform .32s var(--ease-sheet) calc((2 - var(--i)) * 30ms), filter .22s var(--ease-out) calc((2 - var(--i)) * 30ms), background-color var(--transition), border-color var(--transition); }
+.attachment-menu > button img { display: block; width: 16px; height: 16px; }
+.field.is-attaching > .attachment-menu { pointer-events: auto; }
+.field.is-attaching > .attachment-menu > button { opacity: 1; transform: none; filter: none; transition: opacity .28s var(--ease-out) calc(var(--i) * 45ms), transform .52s var(--ease-spring) calc(var(--i) * 45ms), filter .28s var(--ease-out) calc(var(--i) * 45ms), background-color var(--transition), border-color var(--transition); }
+.attachment-menu > button:hover { background: var(--on-card, #2e3033); border-color: #fefefe; }
+.attachment-menu > button:active { transform: scale(.92); }
+.attachment-menu > button:focus-visible { outline: 2px solid var(--field-active); outline-offset: 2px; }
+.field > .input-add img { transition: transform .38s var(--ease-spring); }
+.field.is-attaching > .input-add img { transform: rotate(45deg); }
+.field.is-attaching > :is(label, textarea) { pointer-events: auto; }
+.field.is-dictating > .attachment-menu { display: none; }
+@media (prefers-reduced-motion: reduce) { .attachment-menu > button, .field.is-attaching > .attachment-menu > button, .field > .input-add img { transition: opacity .15s linear; transform: none; filter: none; } }
 
 /* === Animación aurora y resplandor === */
 /* Off-center color flow plus moving, unequal light lobes: no uniform halo. */
@@ -886,7 +888,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   scale: var(--specular-scale-x, 1) var(--specular-scale-y, 1);
   filter: blur(10px);
   animation: shimmer-diffusion 5700ms linear infinite;
-  transition: opacity 180ms ease;
+  transition: opacity 180ms var(--ease-out);
 }
 
 .input-aura::before {
@@ -905,7 +907,7 @@ body:has(#home.is-chat) { overflow: hidden; }
   mask-position: -8% 95%, 110% -55%, 48% 60%;
   opacity: .65;
   animation: shimmer-flow 5000ms linear infinite, shimmer-plasma 5700ms linear infinite, shimmer-orbit 20000ms linear infinite;
-  transition: opacity 180ms ease;
+  transition: opacity 180ms var(--ease-out);
 }
 
 .field::after {
@@ -1288,13 +1290,51 @@ dialog p {
   #home.is-otp-entry > .interaction { display: none; }
   .field label { left: 22px; right: 22px; }
   .field textarea { padding-inline: 22px; }
-  .field > .expand { right: 6px; width: 40px; height: 40px; }
+  .field > .expand { right: 10px; width: 32px; height: 32px; }
   .field > .send { right: 6px; width: 40px; height: 40px; }
   .field > .input-add { left: 6px; width: 44px; height: 44px; }
+  .field > .attachment-menu { left: 54px; bottom: 16px; }
   .voice-capture { inset: 0; gap: 0; padding: 0; }
   .voice-action { flex-basis: 44px; width: 44px; height: 44px; }
   .voice-time { white-space: nowrap; }
   .composer .attachments { max-height: min(96px, 20dvh); overflow-y: auto; }
+
+  /* Desenfoque superior sutil y desenfoque inferior de la vista móvil. */
+  #home.is-chat::before,
+  #home:not(.is-chat)::before {
+    content: '';
+    position: fixed;
+    z-index: 19;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(96px + env(safe-area-inset-top));
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(8, 8, 8, .12), rgba(8, 8, 8, 0));
+    -webkit-backdrop-filter: blur(8px) saturate(105%);
+    backdrop-filter: blur(8px) saturate(105%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 24%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 24%, transparent 100%);
+  }
+  #home.is-chat::after,
+  #home:not(.is-chat)::after {
+    content: '';
+    position: fixed;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(30px) saturate(120%);
+    backdrop-filter: blur(30px) saturate(120%);
+  }
+  #home.is-chat::after,
+  #home:not(.is-chat)::after {
+    z-index: 9;
+    bottom: var(--chat-viewport-inset, 0px);
+    height: calc(156px + env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(8, 8, 8, .8), rgba(8, 8, 8, 0));
+    -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 28%, transparent 100%);
+    mask-image: linear-gradient(0deg, #000 0%, #000 28%, transparent 100%);
+  }
 
 }
 
@@ -1322,8 +1362,8 @@ dialog p {
 }
 #home .suggestions { display: none !important; }
 /* La navegación se transforma en una isla de estado durante un proceso. */
-.site-header { transition: background .25s ease, border-color .25s ease, transform .38s cubic-bezier(.32, 1.18, .52, 1); }
-.site-header.is-process { width: min(560px, calc(100vw - 32px)); border: 1px solid rgba(255, 255, 255, .16); background: #0a0a0a; }
+.site-header { transition: background .25s var(--ease-out), border-color .25s var(--ease-out), transform .38s var(--ease-sheet); }
+.site-header.is-process { width: min(560px, calc(100vw - 32px)); border: 1px solid rgba(255, 255, 255, .16); background: rgba(10, 10, 10, .72); }
 .site-header.is-process .header-nav { display: none; }
 .site-header.is-process .header-brand { flex: none; }
 .header-process[hidden], .header-process-count[hidden] { display: none !important; }
@@ -1343,7 +1383,7 @@ dialog p {
 }
 @media (prefers-reduced-motion: reduce) { .site-header { transition: none; } }
 /* Cotizador interactivo dentro de la isla flotante. */
-.site-header.has-float-island { visibility:hidden; pointer-events:none; }
+/* has-float-island ya no oculta el header: el island vive en el chat */
 .af-island-quote[hidden] { display:none; }
 .af-island-quote {
   --af-font-family: var(--font);
@@ -1368,7 +1408,7 @@ dialog p {
   line-height:var(--af-line-lg);
 }
 .af-island-quote button { font-family:inherit; cursor:pointer; }
-.af-island-head { display:flex; align-items:center; gap:16px; padding-right:44px; padding-bottom:16px; font-size:var(--af-size-lg); line-height:var(--af-line-xl); }
+.af-island-head { display:flex; align-items:center; gap:16px; padding-right:0; padding-bottom:16px; font-size:var(--af-size-lg); line-height:var(--af-line-xl); }
 .af-island-head:only-child { padding-bottom:0; }
 .af-island-head > span { position:relative; display:flex; align-items:center; gap:5px; white-space:nowrap; font-weight:var(--af-weight-semibold); }
 .af-island-head > strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:var(--af-weight-semibold); }
@@ -1438,7 +1478,7 @@ dialog p {
 .af-island-quote [data-island-value] { width:100%; accent-color:#fefefe; }
 .af-island-range-labels { color:#898e98; font-size:var(--af-size-sm); line-height:var(--af-line-lg); }
 .af-island-continue { width:max-content; min-width:136px; min-height:48px; margin-top:20px; padding:0 24px; border:0; border-radius:99px; background:#fefefe; color:#2e3033; font:var(--af-weight-semibold) var(--af-size-md)/var(--af-line-lg) var(--af-font-family); }
-.af-island-final { display:grid; gap:14px; padding-top:16px; }
+.af-island-final { display:grid; gap:4px; padding-top:16px; }
 .af-island-final-service,.af-island-final-details,.af-island-payment,.af-island-fees > div { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
 .af-island-final-service > div,.af-island-final-details > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .af-island-final-service span:first-child,.af-island-final-details span:first-child,.af-island-fees span:first-child { color:#adb0b4; font-size:var(--af-size-sm); line-height:var(--af-line-lg); }
@@ -1448,25 +1488,39 @@ dialog p {
 .af-island-final-details > div:first-child > div { display:flex; align-items:baseline; gap:16px; }
 .af-island-final-details strong { font-size:var(--af-size-md); line-height:var(--af-line-lg); font-weight:var(--af-weight-semibold); }
 .af-island-final-service { align-items:center; }
-.af-island-final-service > .af-island-payment-inline { display:inline-flex; flex-direction:row; align-items:center; gap:10px; flex:none; white-space:nowrap; }
+.af-island-final-service > div:first-child { gap:0; }
+.af-island-final-service > div:first-child b { line-height:18px; }
+.af-island-final-service > .af-island-payment-inline { display:inline-flex; flex-direction:row; align-items:center; gap:8px; flex:none; white-space:nowrap; }
 .af-island-payment-inline > b { font-size:var(--af-size-md); line-height:var(--af-line-lg); font-weight:var(--af-weight-semibold); color:var(--white); }
-.af-island-payment-inline .af-toggle-row input { width:36px; height:24px; }
+.af-island-payment-inline .af-toggle-row input { width:33px; height:20px; }
 .af-island-payment-inline .af-toggle-row input::before { width:16px; height:16px; }
-.af-island-payment-inline .af-toggle-row input:checked::before { transform:translateX(12px); }
-.af-island-final > .af-island-kv { display:grid; grid-template-columns:minmax(0, 1fr); width:100%; gap:8px; }
+.af-island-payment-inline .af-toggle-row input::before { top:2px; left:2px; }
+.af-island-payment-inline .af-toggle-row input:checked::before { transform:translateX(13px); }
+.af-island-final > .af-island-kv { display:grid; grid-template-columns:minmax(0, 1fr); width:100%; gap:4px; }
 .af-island-kv > div { display:flex; width:100%; align-items:baseline; justify-content:space-between; gap:16px; }
 .af-island-kv span { color:#adb0b4; font-size:var(--af-size-sm); line-height:var(--af-line-lg); white-space:nowrap; }
 .af-island-kv b { font-size:var(--af-size-md); line-height:var(--af-line-lg); font-weight:var(--af-weight-semibold); color:var(--white); white-space:nowrap; }
 .af-island-kv strong { margin-left:6px; font-weight:var(--af-weight-semibold); }
-.af-island-final > .af-island-fees { display:grid; grid-template-columns:minmax(0, 1fr); width:100%; gap:6px; }
+.af-island-final > .af-island-fees { display:grid; grid-template-columns:minmax(0, 1fr); width:100%; gap:0; }
 .af-island-fees[hidden] { display:none; }
 .af-island-fees > div { display:flex; width:100%; align-items:baseline; justify-content:space-between; gap:16px; }
 .af-island-fees span:last-child { color:#dbdde0; font-size:var(--af-size-sm); line-height:var(--af-line-lg); font-weight:var(--af-weight-regular); white-space:nowrap; }
 .af-island-days { padding:5px 10px; border:.5px solid #7e8187; border-radius:99px; font-size:var(--af-size-sm); }
-.af-island-total { padding-top:4px; font-size:var(--af-size-lg); line-height:var(--af-line-xl); color:#dbdde0; }
-.af-island-total b { font-size:var(--af-size-3xl); line-height:var(--af-line-3xl); font-weight:var(--af-weight-semibold); }
-.af-island-total-end { display:inline-flex; align-items:center; gap:10px; }
-@media(max-width:600px) {  .af-island-head { font-size:var(--af-size-md); line-height:var(--af-line-lg); } .af-island-route { gap:4px; } .af-island-route > button:not(.af-island-swap) { padding:0 8px; font-size:var(--af-size-md); line-height:var(--af-line-lg); } .af-island-options { max-height:min(44dvh, 350px); } }
+.af-island-total { min-height:36px; font-size:var(--af-size-md); line-height:var(--af-line-lg); color:#dbdde0; }
+.af-island-total b { font-size:var(--af-size-3xl); line-height:28px; font-weight:var(--af-weight-semibold); }
+.af-island-total-end { display:inline-flex; align-items:center; gap:8px; }
+@media(max-width:600px) {
+  .af-island-head { font-size:var(--af-size-md); line-height:var(--af-line-lg); }
+  .af-island-quote:has(.af-island-final) .af-island-head { gap:12px; font-size:var(--af-size-lg); line-height:var(--af-line-xl); }
+  .af-island-quote:has(.af-island-final) .af-island-info { display:none; }
+  .af-island-final-service > div:first-child { max-width:112px; }
+  .af-island-final-service > div:first-child b { line-height:16px; white-space:normal; }
+  .af-island-final .af-island-total { min-height:34px; }
+  .af-island-final .af-island-total b { font-size:var(--af-size-2xl); line-height:26px; }
+  .af-island-route { gap:4px; }
+  .af-island-route > button:not(.af-island-swap) { padding:0 8px; font-size:var(--af-size-md); line-height:var(--af-line-lg); }
+  .af-island-options { max-height:min(44dvh, 350px); }
+}
 .af-island-option img { filter: grayscale(1) brightness(2.3); }
 
 /* Acceso al cotizador cuando la isla se contrae: header original + botón CAOS. */
@@ -1475,15 +1529,52 @@ dialog p {
     transform: translateX(calc(-50% - 28px));
   }
 }
-.site-header:not(.is-process) .header-artifact:not([hidden]) { position:absolute; top:50%; right:-56px; transform:translateY(-50%); display:grid; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:32px; background:#0a0a0a; box-shadow:var(--float-island-shadow); color:var(--white); cursor:pointer; -webkit-backdrop-filter:blur(var(--float-island-blur)); backdrop-filter:blur(var(--float-island-blur)); }
+.site-header:not(.is-process) .header-artifact:not([hidden]) { position:absolute; top:50%; right:-56px; transform:translateY(-50%); display:grid; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:32px; background:#0a0a0a; box-shadow:none; color:var(--white); cursor:pointer; -webkit-backdrop-filter:blur(var(--float-island-blur)); backdrop-filter:blur(var(--float-island-blur)); }
 .header-artifact[hidden] { display:none !important; }
 .header-artifact img { display:block; width:16px; height:16px; }
 .header-artifact:hover { background:#0a0a0a !important; }
 .header-artifact:focus-visible { outline:2px solid var(--field-active); outline-offset:2px; }
+
+/* Botón chatbox · Figma 4751:27750: aparece a la derecha del header cuando hay una conversación y no estás en el chat. */
+.header-chat { position: absolute; top: 50%; right: -56px; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--border-button-secondary-high-default, #cfd1d5); border-radius: 48px; background: rgba(10, 10, 10, .62); -webkit-backdrop-filter: blur(28px) saturate(145%); backdrop-filter: blur(28px) saturate(145%); cursor: pointer; opacity: 0; transform: translateY(-50%) translateX(-12px) scale(.82); pointer-events: none; transition: opacity .28s var(--ease-out), transform .52s var(--ease-spring), background-color .2s var(--ease-out); }
+.header-chat img { display: block; width: 20px; height: 20px; }
+.site-header.has-chat-return .header-chat { opacity: 1; transform: translateY(-50%) translateX(0) scale(1); pointer-events: auto; transition-delay: .06s; }
+.site-header.is-scrolled .header-chat { background: rgba(10, 10, 10, .76); }
+.site-header.has-chat-return .header-chat:hover { background: rgba(30, 30, 30, .76); }
+.header-chat:focus-visible { outline: 2px solid var(--field-active); outline-offset: 2px; }
+.site-header.has-chat-return { transform: translateX(calc(-50% - 28px)); transition: background .25s var(--ease-out), border-color .25s var(--ease-out), transform .52s var(--ease-spring); }
+/* El blur del header pasa a un pseudo-elemento: así el header deja de ser "backdrop root"
+   y el ícono lateral puede desenfocar la página detrás de él con el mismo blur. */
+header.site-header { isolation: isolate; -webkit-backdrop-filter: none; backdrop-filter: none; }
+header.site-header::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; -webkit-backdrop-filter: blur(28px) saturate(145%); backdrop-filter: blur(28px) saturate(145%); }
+@media (max-width: 760px) {
+  header.site-header, header.site-header.is-process { background: rgba(10, 10, 10, .44); }
+  header.site-header.is-scrolled { background: rgba(10, 10, 10, .56); }
+  header.site-header::before { background: rgba(10, 10, 10, .06); }
+  body #home.is-chat::before { background: linear-gradient(180deg, rgba(10, 10, 10, .2), rgba(10, 10, 10, .08) 42%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .header-chat, .site-header.has-chat-return { transition: none; } }
+
+/* Botón para ir al artifact · Figma 4947:77707: junto a enviar (16 px), stroke #cfd1d5, badge y animación al crearse. */
+.field > .input-artifact:not([hidden]) { position: absolute; z-index: 3; right: 63px; bottom: 16px; left: auto; display: grid; place-items: center; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 48px; background: transparent; cursor: pointer; transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out); }
+.field > .input-artifact img { display: block; width: 20px; height: 20px; }
+.field > .input-artifact:hover { background: rgba(254, 254, 254, .08) !important; }
+.field > .input-artifact:focus-visible { outline: 2px solid var(--field-active); outline-offset: 2px; }
+.field.is-dictating > .input-artifact { display: none; }
+.input-artifact-badge { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; box-sizing: border-box; border: 2px solid #0a0a0a; border-radius: 50%; background: var(--background-accent-third, #7e4fff); opacity: 0; transform: scale(0); transition: opacity .2s var(--ease-out), transform .3s var(--ease-spring); }
+.input-artifact.has-badge .input-artifact-badge { opacity: 1; transform: scale(1); }
+.input-artifact-badge::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #7e4fff; opacity: 0; }
+/* Solo el badge se anima: aparece con rebote y emite dos pulsos; el ícono se queda quieto. */
+.input-artifact.has-badge.is-new .input-artifact-badge { animation: input-artifact-badge-in .5s var(--ease-spring) both; }
+.input-artifact.has-badge.is-new .input-artifact-badge::after { animation: input-artifact-ping 1.6s cubic-bezier(0, 0, .2, 1) 2; }
+@keyframes input-artifact-badge-in { 0% { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.4); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes input-artifact-ping { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(2.4); opacity: 0; } }
+@media (max-width: 600px) { .field > .input-artifact:not([hidden]) { right: 58px; } }
+@media (prefers-reduced-motion: reduce) { .input-artifact .input-artifact-badge, .input-artifact-badge::after { animation: none !important; } .input-artifact-badge { transition: none; } }
 .header-brand-group { display: flex; align-items: center; gap: 4px; flex: none; }
 @media (max-width: 760px) { .header-brand-group { gap: 8px; } }
 .header-brand { position: relative; z-index: 2; min-width: 40px; padding-left: 4px; }
-.header-back-scroll { flex:none; position:relative; z-index:1; display:grid; place-items:center; width:28px; height:32px; margin-inline-end:0; padding:0; border:0; border-radius:999px; background:transparent; color:var(--white); cursor:pointer; overflow:hidden; transition:width .36s cubic-bezier(.22,1,.36,1), margin-inline-end .36s cubic-bezier(.22,1,.36,1), opacity .26s ease, transform .38s cubic-bezier(.22,1,.36,1); }
+.header-back-scroll { flex:none; position:relative; z-index:1; display:grid; place-items:center; width:28px; height:32px; margin-inline-end:0; padding:0; border:0; border-radius:999px; background:transparent; color:var(--white); cursor:pointer; overflow:hidden; transition:width .36s var(--ease-out), margin-inline-end .36s var(--ease-out), opacity .26s var(--ease-out), transform .38s var(--ease-out); }
 .header-back-scroll[hidden] { display:grid !important; width:0; margin-inline-end:-4px; opacity:0; transform:translateX(20px) scale(.72); pointer-events:none; }
 @media (max-width: 760px) { .header-back-scroll[hidden] { margin-inline-end: -8px; } }
 .header-back-scroll:not([hidden]):hover { opacity:.72; transform:translateX(-2px); }
@@ -1520,7 +1611,7 @@ dialog p {
     <span class="header-process-count" hidden></span>
     <svg class="header-process-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
   </button>
-  <button class="header-artifact" type="button" hidden aria-label="Volver a la cotización" title="Volver a la cotización"><img src="assets/chat-document.svg" alt="" width="16" height="16"></button>
+  <button class="header-chat" id="header-chat" type="button" aria-label="Volver a la conversación" title="Volver a la conversación" tabindex="-1" aria-hidden="true"><img src="assets/header-chatbox.svg" alt="" width="20" height="20"></button>
 </header>
 <!-- Contenido principal -->
 <main id="home">
@@ -1540,11 +1631,17 @@ dialog p {
 <div class="composer-row">
 <div class="field" id="message-field">
 <span class="input-aura" aria-hidden="true"></span>
-<button class="input-add" id="attachment-toggle" type="button" popovertarget="attachment-menu" aria-label="Adjuntar archivo" aria-haspopup="menu" aria-expanded="false" aria-controls="attachment-menu"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTggMkM4LjM2ODE5IDIgOC42NjY2NyAyLjI5ODQ4IDguNjY2NjcgMi42NjY2N1Y3LjMzMzMzSDEzLjMzMzNDMTMuNzAxNSA3LjMzMzMzIDE0IDcuNjMxODEgMTQgOEMxNCA4LjM2ODE5IDEzLjcwMTUgOC42NjY2NyAxMy4zMzMzIDguNjY2NjdIOC42NjY2N1YxMy4zMzMzQzguNjY2NjcgMTMuNzAxNSA4LjM2ODE5IDE0IDggMTRDNy42MzE4MSAxNCA3LjMzMzMzIDEzLjcwMTUgNy4zMzMzMyAxMy4zMzMzVjguNjY2NjdIMi42NjY2N0MyLjI5ODQ4IDguNjY2NjcgMiA4LjM2ODE5IDIgOEMyIDcuNjMxODEgMi4yOTg0OCA3LjMzMzMzIDIuNjY2NjcgNy4zMzMzM0g3LjMzMzMzVjIuNjY2NjdDNy4zMzMzMyAyLjI5ODQ4IDcuNjMxODEgMiA4IDJaIiBmaWxsPSIjRkVGRUZFIi8+Cjwvc3ZnPgo=" alt="" width="16" height="16"></button>
+<button class="input-add" id="attachment-toggle" type="button" aria-label="Adjuntar archivo" aria-haspopup="true" aria-expanded="false" aria-controls="attachment-menu"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTggMkM4LjM2ODE5IDIgOC42NjY2NyAyLjI5ODQ4IDguNjY2NjcgMi42NjY2N1Y3LjMzMzMzSDEzLjMzMzNDMTMuNzAxNSA3LjMzMzMzIDE0IDcuNjMxODEgMTQgOEMxNCA4LjM2ODE5IDEzLjcwMTUgOC42NjY2NyAxMy4zMzMzIDguNjY2NjdIOC42NjY2N1YxMy4zMzMzQzguNjY2NjcgMTMuNzAxNSA4LjM2ODE5IDE0IDggMTRDNy42MzE4MSAxNCA3LjMzMzMzIDEzLjcwMTUgNy4zMzMzMyAxMy4zMzMzVjguNjY2NjdIMi42NjY2N0MyLjI5ODQ4IDguNjY2NjcgMiA4LjM2ODE5IDIgOEMyIDcuNjMxODEgMi4yOTg0OCA3LjMzMzMzIDIuNjY2NjcgNy4zMzMzM0g3LjMzMzMzVjIuNjY2NjdDNy4zMzMzMyAyLjI5ODQ4IDcuNjMxODEgMiA4IDJaIiBmaWxsPSIjRkVGRUZFIi8+Cjwvc3ZnPgo=" alt="" width="16" height="16"></button>
+<div class="attachment-menu" id="attachment-menu" role="menu" aria-label="Tipo de archivo adjunto" aria-hidden="true">
+  <button type="button" role="menuitem" data-accept="image/*" aria-label="Imagen" title="Imagen" style="--i:0"><img src="assets/attach-gallery.svg" alt="" width="16" height="16"></button>
+  <button type="button" role="menuitem" data-accept="application/pdf,.pdf,application/xml,text/xml,.xml" aria-label="Documento (PDF o XML)" title="Documento" style="--i:1"><img src="assets/attach-document-text.svg" alt="" width="16" height="16"></button>
+  <button type="button" role="menuitem" data-accept="image/*" data-capture="environment" aria-label="Cámara" title="Cámara" style="--i:2"><img src="assets/attach-camera.svg" alt="" width="16" height="16"></button>
+</div>
+<button class="header-artifact input-artifact" type="button" hidden aria-label="Ir al artifact" title="Ir al artifact" aria-haspopup="menu" aria-expanded="false"><img src="assets/input-artifact.svg" alt="" width="20" height="20"><span class="input-artifact-badge" aria-hidden="true"></span></button>
 <label id="message-label" for="message" aria-live="polite">Cuéntame qué necesitas</label>
 <textarea id="message" name="message" rows="1" enterkeyhint="send" required maxlength="2000" aria-describedby="message-error"></textarea>
 <button class="round-button send" type="submit" aria-label="Enviar mensaje"><img src="assets/send.svg" alt="" width="16" height="16"></button>
-<button class="round-button expand" id="expand" type="button" aria-label="Dictar mensaje" aria-pressed="false" aria-controls="voice-capture"><img src="assets/input-microphone.svg" alt="" width="16" height="16"></button>
+<button class="round-button expand" id="expand" type="button" aria-label="Dictar mensaje" aria-pressed="false" aria-controls="voice-capture"><img src="assets/input-sound-dark.svg" alt="" width="16" height="16"></button>
 <!-- Controles CAOS del modo voz: micrófono, adjuntar, sonido de IA y terminar. -->
 <div class="voice-capture" id="voice-capture" role="group" aria-label="Controles de conversación por voz" hidden>
   <button class="round-button voice-action" id="voice-delete" type="button" aria-label="Eliminar grabación" title="Eliminar grabación"><img src="assets/caos-voice-speaker.svg" alt="" width="16" height="16"></button>
@@ -1558,11 +1655,6 @@ dialog p {
 </div>
 </div>
 <!-- Dropdown CAOS del botón +: se mantiene dentro del viewport al abrirse. -->
-<div class="attachment-menu" id="attachment-menu" popover="auto" role="menu" aria-label="Tipo de archivo adjunto">
-  <button type="button" role="menuitem" data-accept="image/*" autofocus>Imagen</button>
-  <button type="button" role="menuitem" data-accept="application/pdf,.pdf">PDF</button>
-  <button type="button" role="menuitem" data-accept="application/xml,text/xml,.xml">XML</button>
-</div>
 <p class="error" id="message-error" role="alert" hidden><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE0IiBoZWlnaHQ9IjE0IiB2aWV3Qm94PSIwIDAgMTQgMTQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJjbG9zZS1jaXJjbGUiPgo8cGF0aCBpZD0iX3ZlY3RvciIgZD0iTTcgMS4xNjY2N0MxMC4yMTQyIDEuMTY2NjcgMTIuODMzMyAzLjc4NTgzIDEyLjgzMzMgN0MxMi44MzMzIDEwLjIxNDIgMTAuMjE0MiAxMi44MzMzIDcgMTIuODMzM0MzLjc4NTgzIDEyLjgzMzMgMS4xNjY2NyAxMC4yMTQyIDEuMTY2NjcgN0MxLjE2NjY3IDMuNzg1ODMgMy43ODU4MyAxLjE2NjY3IDcgMS4xNjY2N1pNOC45NjAyMSA1LjAzOThDOC43OTEwNSA0Ljg3MDY0IDguNTEwNzIgNC44NzA2NyA4LjM0MTU1IDUuMDM5OEw3IDYuMzgxOTJMNS42NTg0NSA1LjAzOThDNS40ODkyOCA0Ljg3MDY3IDUuMjA4OTUgNC44NzA2NCA1LjAzOTggNS4wMzk4QzQuODcwNjQgNS4yMDg5NSA0Ljg3MDY3IDUuNDg5MjggNS4wMzk4IDUuNjU4NDVMNi4zODE5MiA3TDUuMDM5OCA4LjM0MTU1QzQuODcwNjcgOC41MTA3MiA0Ljg3MDY0IDguNzkxMDUgNS4wMzk4IDguOTYwMjFDNS4xMjcyOCA5LjA0NzY5IDUuMjM4MyA5LjA4ODM3IDUuMzQ5MTIgOS4wODgzOEM1LjQ1OTk0IDkuMDg4MzggNS41NzA5NSA5LjA0NzY3IDUuNjU4NDUgOC45NjAyMUw3IDcuNjE4MDhMOC4zNDE1NSA4Ljk2MDIxQzguNDI5MDUgOS4wNDc2NyA4LjU0MDA3IDkuMDg4MzggOC42NTA4OCA5LjA4ODM4QzguNzYxNyA5LjA4ODM3IDguODcyNzIgOS4wNDc2OSA4Ljk2MDIxIDguOTYwMjFDOS4xMjkzNiA4Ljc5MTA1IDkuMTI5MzMgOC41MTA3MiA4Ljk2MDIxIDguMzQxNTVMNy42MTgwOCA3TDguOTYwMjEgNS42NTg0NUM5LjEyOTMzIDUuNDg5MjggOS4xMjkzNiA1LjIwODk1IDguOTYwMjEgNS4wMzk4WiIgZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9IiNGNTYyNjIiLz4KPC9nPgo8L3N2Zz4K" alt="" width="14" height="14"><span>Escribe un mensaje para continuar.</span></p>
 <div class="attachments" id="attachments" data-remove-label="Quitar " data-remove-symbol="×" hidden></div>
 <input type="file" id="file-picker" multiple hidden>
@@ -1784,7 +1876,9 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   const homeEl = document.getElementById('home');
   const sentinel = document.getElementById('interaction-sentinel');
   const interaction = homeEl?.querySelector('.interaction');
-  if (!homeEl || !sentinel || !interaction) return;
+  const conversationEl = document.getElementById('conversation');
+  const portalEl = document.getElementById('portal-home');
+  if (!homeEl || !sentinel || !interaction || !conversationEl) return;
   const syncFloatingComposer = () => {
     if (homeEl.classList.contains('is-chat')) {
       if (homeEl.classList.contains('is-floating-composer')) homeEl.classList.remove('is-floating-composer');
@@ -1794,9 +1888,13 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
     if (!floating && interaction.offsetHeight > 0) {
       homeEl.style.setProperty('--floating-composer-h', `${interaction.offsetHeight}px`);
     }
-    const rect = sentinel.getBoundingClientRect();
-    const shouldFloat = floating ? rect.bottom <= 0 : (rect.top + interaction.offsetHeight) <= 0;
-    if (shouldFloat !== floating) homeEl.classList.toggle('is-floating-composer', shouldFloat);
+    // Igual que la versión publicada: al bajar flota cuando su lugar sale de la pantalla; al subir regresa cuando ese lugar ya se ve completo.
+    const gap = parseFloat(getComputedStyle(homeEl).rowGap) || 0, slotTop = sentinel.getBoundingClientRect().top + gap;
+    homeEl.style.setProperty('--floating-composer-gap', `${gap}px`);
+    const shouldFloat = floating ? slotTop < 84 && window.scrollY > 8 : slotTop + interaction.offsetHeight <= 0;
+    if (shouldFloat === floating) return;
+    if (floating) homeEl.dispatchEvent(new Event('antonia:undock'));
+    homeEl.classList.toggle('is-floating-composer', shouldFloat);
   };
   window.addEventListener('scroll', syncFloatingComposer, { passive: true });
   window.addEventListener('resize', syncFloatingComposer, { passive: true });
@@ -1816,15 +1914,120 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   backScrollBtn?.addEventListener('click', () => {
     const targetY = savedScrollY;
     document.querySelector('.float-island:not([hidden]) .float-island__close')?.click();
-    homeEl.classList.remove('is-chat');
-    backScrollBtn.hidden = true;
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: targetY, behavior: 'instant' });
-      syncFloatingComposer();
-    });
+    exitChatToPage(targetY);
   });
+  const atChatEnd = () => conversationEl.scrollHeight - conversationEl.clientHeight - conversationEl.scrollTop <= 3;
+  const hasNestedScroll = target => {
+    if (target instanceof Element && target.closest('.af-map, .af-map-wrap, input, textarea, select')) return true;
+    for (let el = target instanceof Element ? target : target?.parentElement; el && el !== conversationEl; el = el.parentElement) {
+      const overflow = getComputedStyle(el).overflowY;
+      if ((overflow === 'auto' || overflow === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true;
+    }
+    return false;
+  };
+  const exitChatToPage = async (targetY = null) => {
+    if (!homeEl.classList.contains('is-chat') || homeEl.classList.contains('is-chat-transitioning')) return;
+    document.getElementById('message')?.blur();
+    homeEl.classList.add('is-chat-transitioning', 'is-chat-exiting');
+    let animation;
+    if (typeof homeEl.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      animation = homeEl.animate([
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+        { opacity: 0, transform: 'translateY(-18px) scale(.985)' }
+      ], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+      try { await animation.finished; } catch { /* Interrupted transition. */ }
+    }
+    homeEl.classList.remove('is-chat');
+    const top = targetY ?? (portalEl ? portalEl.getBoundingClientRect().top + window.scrollY : homeEl.getBoundingClientRect().bottom + window.scrollY);
+    window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+    homeEl.classList.remove('is-chat-exiting', 'is-chat-transitioning');
+    animation?.cancel();
+    if (backScrollBtn) backScrollBtn.hidden = true;
+    syncFloatingComposer();
+  };
+  let wheelOverflow = 0, lastWheelAt = 0;
+  conversationEl.addEventListener('wheel', event => {
+    if (homeEl.classList.contains('is-chat-exiting')) { event.preventDefault(); return; }
+    if (!homeEl.classList.contains('is-chat') || event.deltaY <= 0 || event.ctrlKey || hasNestedScroll(event.target) || !atChatEnd()) {
+      wheelOverflow = 0;
+      return;
+    }
+    event.preventDefault();
+    const now = performance.now();
+    if (now - lastWheelAt > 450) wheelOverflow = 0;
+    wheelOverflow += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? conversationEl.clientHeight : 1);
+    lastWheelAt = now;
+    if (wheelOverflow >= 48) { wheelOverflow = 0; exitChatToPage(); }
+  }, {passive: false});
+  let touchStartY = 0, touchStartedAtEnd = false;
+  conversationEl.addEventListener('touchstart', event => {
+    touchStartedAtEnd = event.touches.length === 1 && !hasNestedScroll(event.target) && atChatEnd();
+    if (touchStartedAtEnd) touchStartY = event.touches[0].clientY;
+  }, {passive: true});
+  conversationEl.addEventListener('touchend', event => {
+    if (touchStartedAtEnd && event.changedTouches.length && touchStartY - event.changedTouches[0].clientY > 56 && atChatEnd()) exitChatToPage();
+    touchStartedAtEnd = false;
+  }, {passive: true});
   syncFloatingComposer();
 })();
+
+// El chat se recupera desde el ícono lateral o al volver hacia arriba desde el portal.
+(() => {
+  const homeEl = document.getElementById('home');
+  const conversationEl = document.getElementById('conversation');
+  const portalEl = document.getElementById('portal-home');
+  const header = document.querySelector('.site-header');
+  const chatBtn = document.getElementById('header-chat');
+  if (!homeEl || !conversationEl || !header || !chatBtn) return;
+  const hasActiveChat = () => !conversationEl.hidden && Boolean(conversationEl.querySelector(':scope > .message-user, :scope > .af-turn'));
+  const sync = () => {
+    const show = hasActiveChat() && !homeEl.classList.contains('is-chat');
+    header.classList.toggle('has-chat-return', show);
+    chatBtn.tabIndex = show ? 0 : -1;
+    chatBtn.setAttribute('aria-hidden', String(!show));
+  };
+  const enterChat = async () => {
+    if (!hasActiveChat() || homeEl.classList.contains('is-chat') || homeEl.classList.contains('is-chat-transitioning')) return;
+    homeEl.classList.remove('is-floating-composer');
+    homeEl.classList.add('is-chat', 'is-chat-transitioning', 'is-chat-entering');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    conversationEl.scrollTo({ top: conversationEl.scrollHeight, behavior: 'instant' });
+    let animation;
+    if (typeof homeEl.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      animation = homeEl.animate([
+        { opacity: 0, transform: 'translateY(-18px) scale(.985)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' }
+      ], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+      try { await animation.finished; } catch { /* Interrupted transition. */ }
+    }
+    homeEl.classList.remove('is-chat-entering', 'is-chat-transitioning');
+    animation?.cancel();
+  };
+  chatBtn.addEventListener('click', () => {
+    if (homeEl.classList.contains('is-chat')) {
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      return;
+    }
+    enterChat();
+  });
+  let lastScrollY = window.scrollY, scrollRaf = 0;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    const movingUp = y < lastScrollY - 1;
+    lastScrollY = y;
+    if (movingUp && hasActiveChat() && !homeEl.classList.contains('is-chat') && portalEl) {
+      const portalTop = portalEl.getBoundingClientRect().top + y;
+      if (y <= portalTop - 32) enterChat();
+    }
+    cancelAnimationFrame(scrollRaf);
+    scrollRaf = requestAnimationFrame(sync);
+  }, { passive: true });
+  new MutationObserver(sync).observe(homeEl, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(sync).observe(conversationEl, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(sync).observe(conversationEl, { childList: true });
+  sync();
+})();
+
 </script>
 <!-- Avisos accesibles -->
 <div id="status" role="status" aria-live="polite"></div>
@@ -1888,7 +2091,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   }
 })();
 </script>
-<script data-source="js/rotating-title.js">
+<script data-source="js/rotating-title.js?v=20261214-apple1">
 // RotatingText adaptado a HTML/CSS/JS: flip ascendente, sin React ni dependencias.
 (() => {
   'use strict';
@@ -1961,7 +2164,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
     ], {
       duration: entering ? enterDuration : exitDuration,
       delay: position * stagger,
-      easing: entering ? 'cubic-bezier(.34, 1.4, .64, 1)' : 'cubic-bezier(.5, 0, .75, 0)',
+      easing: entering ? 'cubic-bezier(0.34, 1.18, 0.64, 1)' : 'cubic-bezier(0.4, 0, 1, 1)',
       fill: 'both'
     }));
     const active = animations;
@@ -2159,77 +2362,49 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   });
   picker.addEventListener('cancel', () => input.focus({preventScroll: true}));
 
-  // Dropdown de adjuntos: usa la capa superior del navegador para no recortar la aurora.
+  // Adjuntar: el + despliega tres burbujas (galería, documento, cámara) dentro del input.
   const attachmentMenu = document.querySelector('#attachment-menu');
   const attachmentToggle = document.querySelector('#attachment-toggle');
   const attachmentItems = [...attachmentMenu.querySelectorAll('[role="menuitem"]')];
   attachmentItems.forEach(item => { item.tabIndex = -1; });
-
-  function closeAttachmentMenu() {
-    if (attachmentMenu.matches(':popover-open')) attachmentMenu.hidePopover();
+  const isAttachOpen = () => field.classList.contains('is-attaching');
+  function setAttachOpen(open) {
+    if (open && input.disabled) return;
+    field.classList.toggle('is-attaching', open);
+    attachmentToggle.setAttribute('aria-expanded', String(open));
+    attachmentMenu.setAttribute('aria-hidden', String(!open));
+    attachmentItems.forEach(item => { item.tabIndex = open ? 0 : -1; });
   }
-  // Abre hacia abajo en el inicio y hacia arriba si el compositor está junto al borde inferior.
-  function positionAttachmentMenu(opening = false) {
-    if (opening !== true && !attachmentMenu.matches(':popover-open')) return;
-    const anchor = form.querySelector('.composer-row').getBoundingClientRect();
-    const menu = attachmentMenu.getBoundingClientRect();
-    const menuStyle = getComputedStyle(attachmentMenu);
-    const menuWidth = menu.width || parseFloat(menuStyle.width);
-    const menuHeight = menu.height || parseFloat(menuStyle.height);
-    const viewport = window.visualViewport;
-    const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
-    const right = left + (viewport?.width || innerWidth);
-    const bottom = top + (viewport?.height || innerHeight);
-    const below = anchor.bottom + 4;
-    const y = below + menuHeight <= bottom - 8 ? below : anchor.top - menuHeight - 4;
-    attachmentMenu.style.left = `${Math.max(left + 8, Math.min(anchor.left, right - menuWidth - 8))}px`;
-    attachmentMenu.style.top = `${Math.max(top + 8, Math.min(y, bottom - menuHeight - 8))}px`;
-  }
+  function closeAttachmentMenu() { if (isAttachOpen()) setAttachOpen(false); }
   function openAttachmentMenu(index = 0) {
-    if (input.disabled) return;
-    if (!attachmentMenu.matches(':popover-open')) attachmentMenu.showPopover();
-    positionAttachmentMenu();
-    attachmentItems[index].focus({preventScroll: true});
+    setAttachOpen(true);
+    attachmentItems[index]?.focus({preventScroll: true});
   }
+  attachmentToggle.addEventListener('click', () => setAttachOpen(!isAttachOpen()));
   attachmentToggle.addEventListener('keydown', event => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault(); openAttachmentMenu(event.key === 'ArrowUp' ? attachmentItems.length - 1 : 0);
-    }
-  });
-  attachmentMenu.addEventListener('beforetoggle', event => {
-    attachmentToggle.setAttribute('aria-expanded', String(event.newState === 'open'));
-    if (event.newState === 'open') positionAttachmentMenu(true);
-  });
-  attachmentMenu.addEventListener('toggle', event => {
-    if (event.newState === 'open') {
-      positionAttachmentMenu();
-    }
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') { event.preventDefault(); openAttachmentMenu(0); }
   });
   attachmentMenu.addEventListener('keydown', event => {
     const current = attachmentItems.indexOf(document.activeElement);
     let next;
-    if (event.key === 'ArrowDown') next = (current + 1) % attachmentItems.length;
-    if (event.key === 'ArrowUp') next = (current - 1 + attachmentItems.length) % attachmentItems.length;
+    if (event.key === 'ArrowRight') next = (current + 1) % attachmentItems.length;
+    if (event.key === 'ArrowLeft') next = (current - 1 + attachmentItems.length) % attachmentItems.length;
     if (event.key === 'Home') next = 0;
     if (event.key === 'End') next = attachmentItems.length - 1;
     if (next !== undefined) { event.preventDefault(); attachmentItems[next].focus(); }
-    if (event.key === 'Escape') {
-      event.preventDefault(); closeAttachmentMenu(); attachmentToggle.focus({preventScroll: true});
-    }
+    if (event.key === 'Escape') { event.preventDefault(); closeAttachmentMenu(); attachmentToggle.focus({preventScroll: true}); }
   });
-  attachmentMenu.addEventListener('focusout', event => {
-    if (!attachmentMenu.contains(event.relatedTarget) && event.relatedTarget !== attachmentToggle) closeAttachmentMenu();
+  document.addEventListener('pointerdown', event => {
+    if (isAttachOpen() && !attachmentMenu.contains(event.target) && !attachmentToggle.contains(event.target)) closeAttachmentMenu();
   });
+  input.addEventListener('input', closeAttachmentMenu);
   attachmentItems.forEach(item => item.addEventListener('click', () => {
     picker.accept = item.dataset.accept;
+    if (item.dataset.capture) picker.setAttribute('capture', item.dataset.capture); else picker.removeAttribute('capture');
     closeAttachmentMenu();
     picker.click();
   }));
   form.addEventListener('submit', closeAttachmentMenu);
-  window.addEventListener('resize', positionAttachmentMenu, {passive: true});
-  window.addEventListener('scroll', positionAttachmentMenu, {passive: true, capture: true});
-  window.visualViewport?.addEventListener('resize', positionAttachmentMenu, {passive: true});
-  window.visualViewport?.addEventListener('scroll', positionAttachmentMenu, {passive: true});
   // Cierra los menús abiertos cuando el clic ocurre fuera de ellos.
   document.addEventListener('click', event => {
     document.querySelectorAll('details[open]').forEach(detail => { if (!detail.contains(event.target)) detail.open = false; });
@@ -2939,12 +3114,39 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 </script>
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
-    <link rel="stylesheet" href="float-island.css?v=20261207-gpu-morph">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261211-track-ui3">
+    <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261214-ease3">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
-<script src="js/antonia-map.js?v=20261129-1030"></script>
+
+<style data-source="input-compacto">
+/* === Input compacto al hacer scroll fuera del chat · js/input-dock.js (igual a la versión publicada) ===
+   El campo se recoge hasta el botón principal y se abre como una píldora de una línea. */
+#home.is-floating-composer > .interaction { pointer-events: none; }
+#home.is-floating-composer .composer > * { pointer-events: auto; }
+#home.is-floating-composer .composer-row { justify-content: center; pointer-events: none; }
+#home.is-floating-composer .field { flex: none; width: 100%; pointer-events: auto; }
+#home.is-landing { position: relative; z-index: 15; }
+#home.is-landing .composer-row { justify-content: center; }
+#home.is-landing .field { flex: none; width: 100%; box-shadow: 0 12px 36px rgb(0 0 0 / .55); }
+#home .field.is-compact { width: min(300px, 100%); height: 56px; cursor: text; }
+#home:is(.is-floating-composer, .is-landing) .field > :is(.send, .expand) {
+  transition: bottom 420ms var(--ease-sheet), right 420ms var(--ease-sheet), opacity 320ms var(--ease-sheet), visibility 0s, background var(--transition);
+}
+#home .field.is-compact > .send { right: 8px; bottom: 8px; }
+#home .field.is-compact > .expand { right: 12px; bottom: 12px; }
+#home .field.is-compact.is-settled > :is(.send, .expand) { transition: none; }
+#home .field.is-compact label { top: 17px; left: 22px; right: auto; max-width: calc(100% - 78px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#home .field.is-compact textarea { padding: 17px 56px 17px 22px; overflow: hidden; }
+/* Compacto siempre muestra el botón principal, aunque el campo conserve el foco. */
+#home .field.is-compact > .send { opacity: 0; visibility: hidden; pointer-events: none; }
+#home .field.is-compact > .expand { display: grid; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+#home .field.is-compact > .expand img { opacity: 1; transform: none; }
+#home .field.is-compact > :is(.input-add, .input-artifact, .attachment-menu, .artifact-menu) { display: none !important; }
+</style>
+<script src="js/antonia-map.js?v=20261214-trkmap1"></script>
 <script src="assets/municipios-colombia.js?v=20261129-1"></script>
-<script src="js/float-island.js?v=20261207-gpu-morph2"></script>
-<script src="js/antonia-flujos.js?v=20261211-track-ui4"></script>
+<script src="js/float-island.js?v=20261214-mod1"></script>
+<script src="js/antonia-flujos.js?v=20261214-mod2"></script>
+<script src="js/input-dock.js?v=20261214-dock1"></script>
 </body>
 </html>

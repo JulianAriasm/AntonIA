@@ -41,7 +41,7 @@
     ], {
       duration: entering ? enterDuration : exitDuration,
       delay: position * stagger,
-      easing: entering ? 'cubic-bezier(.34, 1.4, .64, 1)' : 'cubic-bezier(.5, 0, .75, 0)',
+      easing: entering ? 'cubic-bezier(0.34, 1.18, 0.64, 1)' : 'cubic-bezier(0.4, 0, 1, 1)',
       fill: 'both'
     }));
     const active = animations;
