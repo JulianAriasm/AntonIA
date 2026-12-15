@@ -1175,3 +1175,77 @@ body.af-vivo-on .af-pin { display: none !important; }
 @container seguimiento (max-width: 619px) {
   .af-trk-map > .af-guide-chips { left: 16px; right: 72px; }
 }
+
+/* Artifact de cambio · Figma 3938:60511. Stroke y fondo del body (float-island), sin inputs:
+   muestra los datos que la persona debe escribir en el chat, chips, términos y acciones. */
+.float-island:has(.af-island-change) .float-island__surface { padding: 24px; }
+.af-island-change { gap: 24px; }
+.af-island-change-title { color: #fefefe; font: 500 14px/normal var(--font, sans-serif); }
+.af-island-change-fields { gap: 8px; max-height: min(52dvh, 420px); }
+.af-island-field { gap: 2px; padding: 4px 8px; }
+.af-island-field:first-child { padding-block: 8px; }
+.af-island-field-lbl { color: #adb0b4; font: 400 12px/16px var(--font, sans-serif); }
+.af-island-field-val { color: #fefefe; font: 500 14px/18px var(--font, sans-serif); }
+.af-island-field-val.is-empty { color: #7e8187; font-weight: 400; }
+.af-island-field-chips { gap: 12px; padding: 0; }
+.af-island-dd-chip { padding: 8px 12px; border: .5px solid #7e8187; color: #fefefe; font: 300 12px/16px var(--font, sans-serif); transition: background-color .32s var(--ease-sheet), border-color .32s var(--ease-sheet); }
+.af-island-dd-chip[aria-pressed="true"] { border-color: transparent; background: #45484d; font-weight: 300; }
+.af-island-tyc { gap: 8px; padding: 0; }
+.af-island-tyc input { appearance: none; -webkit-appearance: none; position: relative; width: 15.5px; height: 15.5px; border: 1px solid #adb0b4; border-radius: 6px; background: transparent; transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out); }
+.af-island-tyc input:checked { border-color: transparent; background: #f6f8f9; }
+.af-island-tyc input:checked::after { content: ''; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid #0a0a0a; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.af-island-tyc input:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
+.af-island-tyc span { color: #61a7f2; font: 500 14px/normal var(--font, sans-serif); text-decoration: underline; text-decoration-thickness: 6%; text-underline-offset: 46%; }
+.af-island-change-actions { align-items: flex-end; padding-top: 0; }
+.af-island-change-submit { height: 56px; min-width: 92px; padding: 0 24px; color: #2e3033; font: 500 14px/normal var(--font, sans-serif); }
+.af-island-change-cancel { padding: 8px 0; color: #fefefe; font: 500 14px/normal var(--font, sans-serif); text-decoration: underline; text-decoration-color: #7e8187; text-decoration-thickness: 6%; text-underline-offset: 46%; }
+.af-island-change-cancel:hover { color: #fefefe; text-decoration-color: #fefefe; }
+
+/* Cambio · feedback al confirmar con datos pendientes: faltantes en rojo y aviso dentro del artifact. */
+.af-island-field { position: relative; border-radius: 8px; transition: background-color .32s var(--ease-sheet); }
+.af-island-field.is-missing { background: rgb(214 43 43 / .08); }
+.af-island-field.is-missing::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: #ff6b6b; }
+.af-island-field.is-missing .af-island-field-lbl { color: #ffc2c2; }
+.af-island-field-val.is-error { color: #ffc2c2; font-weight: 500; }
+.af-island-field.is-missing .af-island-dd-chip:not([aria-pressed="true"]) { border-color: rgb(255 107 107 / .6); }
+.af-island-tyc.is-missing input { border-color: #ff6b6b; }
+.af-island-tyc.is-missing span { color: #ffc2c2; text-decoration-color: rgb(255 194 194 / .6); }
+.af-island-change-alert { display: flex; align-items: flex-start; gap: 8px; padding: 12px 16px; border-radius: 12px; background: rgb(214 43 43 / .12); color: #ffc2c2; font: 400 13px/18px var(--font, sans-serif); animation: af-change-alert-in .32s var(--ease-sheet); }
+.af-island-change-alert svg { flex: none; margin-top: 1px; color: #ff6b6b; }
+@keyframes af-change-alert-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .af-island-change-alert { animation: none; } }
+
+/* Estado inicial del cambio (Figma 3938:62122): vacíos «—» en #dbdde0. El error es solo texto en rojo, sin fondo ni barra. */
+.af-island-field-val.is-empty { color: #dbdde0; font-weight: 500; }
+.af-island-field.is-missing { background: none; }
+.af-island-field.is-missing::before { display: none; }
+
+/* Recoger en punto Inter · mapa para elegir el punto (misma base y controles que Sigue tu envío). */
+.af-points-map { position: relative; width: 100%; height: 240px; margin: 6px 0 10px; overflow: hidden; border: .5px solid rgb(255 255 255 / .1); border-radius: 20px; background: var(--artifact-bg, #0a0a0a); }
+.af-points-map .af-map-controls { top: 12px; right: 12px; transform: none; gap: 6px; padding: 0; border-radius: 0; background: none; }
+.af-points-map .af-map-controls::before, .af-points-map .af-map-controls::after { display: none; }
+.af-points-map .af-map-control { width: 36px; height: 36px; border: .5px solid rgb(255 255 255 / .16); background: rgb(16 16 18 / .58); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+.af-points-map .maplibregl-cooperative-gesture-screen { display: none; }
+.af-point-pin { position: absolute; display: grid; justify-items: center; width: auto; height: auto; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .32s var(--ease-spring); }
+.af-point-pin svg { grid-area: 1 / 1; width: 36px; height: 46px; }
+.af-point-pin img { grid-area: 1 / 1; align-self: start; margin-top: 10px; }
+.af-point-pin .pin-body { fill: #0a0a0a; stroke: #adb0b4; stroke-width: 1.5; transition: fill .32s var(--ease-sheet), stroke .32s var(--ease-sheet); }
+.af-point-label { grid-area: 2 / 1; margin-top: 4px; padding: 4px 10px; border-radius: 48px; background: rgb(16 16 18 / .78); color: #dbdde0; font: 500 11px/14px var(--font, sans-serif); white-space: nowrap; transition: background-color .32s var(--ease-sheet), color .32s var(--ease-sheet); }
+.af-point-pin:hover { transform: translateY(-2px); }
+.af-point-pin.is-selected { z-index: 2; transform: scale(1.08); }
+.af-point-pin.is-selected .pin-body { fill: #7e4fff; stroke: #fefefe; }
+.af-point-pin.is-selected .af-point-label { background: #fefefe; color: #0a0a0a; }
+.af-point-pin:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 4px; border-radius: 8px; }
+.af-point-me { pointer-events: none; }
+/* La etiqueta va encima del pin para que la punta del pin marque el lugar exacto. */
+.af-point-pin svg { grid-area: 2 / 1; }
+.af-point-pin img { grid-area: 2 / 1; }
+.af-point-label { grid-area: 1 / 1; margin: 0 0 4px; }
+/* Más especificidad que los pines del seguimiento: pin y etiqueta apilados (etiqueta arriba). */
+.af-map-pin.destination.af-point-pin { position: absolute; display: grid; place-items: initial; justify-items: center; width: auto; height: auto; }
+.af-map-pin.destination.af-point-pin svg, .af-map-pin.destination.af-point-pin img { grid-area: 2 / 1; }
+.af-map-pin.destination.af-point-pin img { align-self: start; margin-top: 10px; }
+.af-map-pin.destination.af-point-pin .af-point-label { grid-area: 1 / 1; }
+/* La etiqueta no hereda el punto de 7 px de los pines del seguimiento. */
+.af-map-pin.af-point-pin .af-point-label { width: auto; height: auto; border-radius: 48px; background: rgb(16 16 18 / .78); }
+.af-map-pin.af-point-pin.is-selected .af-point-label { background: #fefefe; color: #0a0a0a; }

@@ -128,6 +128,65 @@
       }).observe(el);
     });
   }
+
+  // Mapa para elegir un punto Inter cercano (cambio «Recoger en punto Inter»). Misma base y controles que el seguimiento.
+  window.AntoniaPointsMap = {
+    create(el, points, onSelect) {
+      let map = null, selected = '', markers = new Map(), userMarker = null;
+      const pinHTML = name => `${PIN}<span class="af-point-label">${name.replace(/^Punto Inter\s*/i, '').replace(/^·\s*/, '')}</span>`;
+      function paint() { markers.forEach((pin, name) => { const on = name === selected; pin.classList.toggle('is-selected', on); pin.setAttribute('aria-pressed', String(on)); }); }
+      function fitAll(duration) {
+        if (!map) return;
+        const bounds = points.reduce((b, p) => b.extend(p.at), new maplibregl.LngLatBounds(points[0].at, points[0].at));
+        if (userMarker) bounds.extend(userMarker.getLngLat());
+        map.fitBounds(bounds, {padding: {top: 70, right: 70, bottom: 50, left: 50}, maxZoom: 16, duration: calm.matches ? 0 : duration});
+      }
+      function build() {
+        if (map || !window.maplibregl || !el.isConnected || !el.clientWidth) return;
+        map = new maplibregl.Map({container: el, style: styleUrl(), center: points[0].at, zoom: 15, pitch: 40, bearing: 0, cooperativeGestures: true, attributionControl: false});
+        map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
+        const controls = document.createElement('div');
+        controls.className = 'af-map-controls';
+        controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', 'Controles del mapa');
+        [['add', 'Acercar mapa', () => map.zoomIn()], ['minus', 'Alejar mapa', () => map.zoomOut()], ['gps', 'Ver puntos cerca de mí', () => {
+          if (!navigator.geolocation) return fitAll(700);
+          navigator.geolocation.getCurrentPosition(position => {
+            const at = [position.coords.longitude, position.coords.latitude];
+            if (!userMarker) { const me = document.createElement('span'); me.className = 'af-map-pin origin af-point-me'; me.innerHTML = '<span></span>'; me.setAttribute('aria-label', 'Tu ubicación'); userMarker = new maplibregl.Marker({element: me, anchor: 'center'}).setLngLat(at).addTo(map); }
+            else userMarker.setLngLat(at);
+            fitAll(900);
+          }, () => fitAll(700), {timeout: 8000});
+        }]].forEach(([icon, label, action]) => {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'af-map-control'; button.setAttribute('aria-label', label); button.title = label;
+          button.innerHTML = `<img src="assets/map-controls/${icon}.svg" alt="" width="20" height="20">`;
+          button.addEventListener('click', action); controls.append(button);
+        });
+        el.append(controls);
+        points.forEach(point => {
+          const pin = document.createElement('button');
+          pin.type = 'button'; pin.className = 'af-map-pin destination af-point-pin';
+          pin.innerHTML = pinHTML(point.name); pin.setAttribute('aria-label', `Elegir ${point.name}`);
+          pin.addEventListener('click', event => { event.stopPropagation(); onSelect?.(point.name); });
+          markers.set(point.name, pin);
+          new maplibregl.Marker({element: pin, anchor: 'bottom'}).setLngLat(point.at).addTo(map);
+        });
+        paint();
+        map.once('load', () => { el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); fitAll(0); });
+        if ('ResizeObserver' in window) new ResizeObserver(() => map.resize()).observe(el);
+      }
+      return {
+        el,
+        mount() { requestAnimationFrame(() => { build(); map?.resize(); }); },
+        setSelected(name) {
+          const changed = name !== selected;
+          selected = name || ''; paint();
+          const point = points.find(p => p.name === selected);
+          if (map && point && changed) map.easeTo({center: point.at, zoom: Math.max(map.getZoom(), 16), duration: calm.matches ? 0 : 700, easing: t => 1 - Math.pow(1 - t, 3)});
+        }
+      };
+    }
+  };
   new MutationObserver(initialize).observe(document.documentElement, {childList: true, subtree: true});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize); else initialize();
 })();

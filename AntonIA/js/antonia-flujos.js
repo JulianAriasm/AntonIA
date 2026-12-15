@@ -57,13 +57,15 @@
   const FRANJAS = ['Mañana · 8 a.m. a 12 m.', 'Tarde · 12 m. a 6 p.m.', 'Todo el día · 8 a.m. a 6 p.m.'];
   const VIVIENDA = ['Casa', 'Apartamento', 'Conjunto', 'Portería inteligente', 'Finca'];
   const PUNTOS = ['Punto Inter Abejorral · Centro', 'Punto Inter Abejorral · Parque principal'];
+  // Ubicación de ejemplo de cada punto Inter (Abejorral), para el mapa de selección.
+  const PUNTOS_GEO = [{name: PUNTOS[0], at: [-75.42905, 5.78925]}, {name: PUNTOS[1], at: [-75.42775, 5.78995]}];
   // Campo: [tipo, etiqueta, opciones|placeholder, opcional]. Tipos: in, dd, ta, ro (solo lectura), h (sección), note.
   const FORMS = {
-    dir: {t: 'Edita o ingresa la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva dirección?', cf: 'Confirmar dirección', f: [['ro', 'Ciudad', 'Abejorral'], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa (opcional)', 1], ['in', 'Barrio', 'Ej.: Centro'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
-    ciudad: {t: 'Elige la nueva ciudad y la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva ciudad?', cf: 'Confirmar ciudad', f: [['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa (opcional)', 1], ['in', 'Barrio', 'Ej.: El Poblado'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
+    dir: {t: 'Edita o ingresa la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva dirección?', cf: 'Confirmar dirección', f: [['ro', 'Ciudad', 'Abejorral'], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: Centro'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
+    ciudad: {t: 'Elige la nueva ciudad y la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva ciudad?', cf: 'Confirmar ciudad', f: [['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: El Poblado'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
     reprog: {t: 'Elige la nueva fecha de entrega', ok: 'Reprogramar entrega', q: '¿Reprogramamos tu entrega?', f: [['dd', 'Fecha de entrega', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: dejar en portería', 1]]},
     nuevo: {t: 'Confirma los datos para la nueva visita', ok: 'Solicitar nuevo intento', q: '¿Solicitamos un nuevo intento de entrega?', f: [['ro', 'Dirección de entrega', 'Abejorral · dirección registrada'], ['dd', 'Fecha de la visita', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: timbrar en el apto 302', 1]]},
-    dest: {t: 'Datos de quien recibe', ok: 'Guardar', q: '¿Este es el nuevo destinatario?', f: [['in', 'Nombre completo', 'Ej.: Andrés Gómez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Correo electrónico', 'Ej.: andres@correo.com', 0, 'email'], ['h', 'Dirección de entrega'], ['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa', 1], ['in', 'Barrio', 'Ej.: Chapinero'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
+    dest: {t: 'Datos de quien recibe', ok: 'Guardar', q: '¿Este es el nuevo destinatario?', f: [['in', 'Nombre completo', 'Ej.: Andrés Gómez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Correo electrónico', 'Ej.: andres@correo.com', 0, 'email'], ['h', 'Dirección de entrega'], ['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: Chapinero'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
     vecino: {t: 'Ingresa los datos del vecino', ok: 'Guardar', q: '¿Entregamos tu envío a este vecino?', f: [['in', 'Nombre completo', 'Ej.: Martha Ruiz'], ['in', 'Número de documento', 'Ej.: 52123456', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Apartamento o casa del vecino', 'Ej.: Torre 1, apto 402']]},
     punto: {t: 'Elige el punto Inter donde lo recogerás', ok: 'Guardar', q: '¿Recogerás tu envío en este punto?', f: [['ro', 'Ciudad', 'Abejorral'], ['dd', 'Punto Inter', PUNTOS], ['note', 'Horario de atención: lunes a sábado de 8 a.m. a 6 p.m. Presenta tu documento al recogerlo.']]},
     tercero: {t: 'Ingresa los datos de quien recogerá el envío', ok: 'Guardar', q: '¿Autorizas a esta persona?', f: [['in', 'Nombre completo', 'Ej.: Juan Pérez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel']]},
@@ -353,6 +355,7 @@
   const listar = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
   const low = s => s.charAt(0).toLowerCase() + s.slice(1);
   function formBubbleChips(id, fieldIndex) {
+    return ''; // Las opciones se eligen en el artifact del cambio; los mensajes del chat no muestran chips.
     const f = campos(id)[fieldIndex];
     if (!f || f[0] !== 'dd') return '';
     const opts = f[2] || [];
@@ -360,6 +363,10 @@
     return `<div class="af-bubble-chips" role="group" aria-label="${esc(f[1])}">${opts.map(opt => `<button type="button" class="af-bubble-chip" data-bubble-dd="${fieldIndex}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('')}</div>`;
   }
   function formPrompt(id) {
+    // Los datos a escribir se ven en el artifact del cambio; la burbuja no los repite.
+    return `Escribe aquí los datos y los verás en el resumen del cambio.${COBRA[id] ? ' Este cambio tiene un costo adicional.' : ''}`;
+  }
+  function formPromptLegacy(id) {
     const t = S.tr;
     const isDest = t?.role !== 'remitente';
     switch (id) {
@@ -551,7 +558,8 @@
       ...faltan.map(x => ({label: x.f[1], dd: false, i: x.i})),
       ...listasPend.map(x => ({label: x.f[1], dd: true, i: x.i}))
     ];
-    quoteIslandOpen = !missingItems.length;
+    // El artifact sigue visible y se actualiza con cada dato que la persona escribe.
+    quoteIslandOpen = true;
     paintIsland();
     updateComposerLabel();
     let msg;
@@ -564,7 +572,7 @@
         const art = /^(direcci|ciudad|fecha|franja|raz[oó]n)/i.test(missingItems[0].label) ? 'la' : 'el';
         msg = `${prefix}¿Cuál es ${art} ${low(missingItems[0].label)}?${chips}`;
       } else {
-        msg = `${prefix}Me faltan estos datos:<ul>${missingItems.map(m => `<li>${esc(m.label)}</li>`).join('')}</ul>${chips}`;
+        msg = `${prefix}Aún faltan algunos datos; te los marqué en el resumen del cambio.`;
       }
     } else if (!V.tyc) {
       if (/acepto|t[eé]rminos/i.test(text)) {
@@ -577,6 +585,12 @@
       return doneChange();
     }
     agentMessage(msg);
+    // Con datos incompletos o errados: el resumen muestra el aviso y el chat vuelve a él.
+    if (missingItems.length || bad.size) {
+      t.submitTried = true;
+      renderQuoteIsland();
+      setTimeout(() => { if (S.tr === t && t.form) { markProgramScroll(1200); floatIsland.element.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); } }, 420);
+    }
   }
   const resumen = (id, V) => campos(id).map((f, i) => f[0] === 'ro' ? [f[1], f[2]] : ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? [f[1], V[i]] : null).filter(Boolean);
   const receiptHTML = id => `<div class="af-card af-rcp"><div class="af-pair"><span class="af-lbl">Número de guía</span><span class="af-val">${esc(S.tr.guia)}</span></div><div class="af-pair"><span class="af-lbl">Cambio</span><span class="af-val">${esc(CAMBIOS[id])}</span></div><div class="af-pair"><span class="af-lbl">Estado</span><span class="af-val">${COBRA[id] ? 'Pendiente de pago' : 'En revisión'}</span></div></div>`;
@@ -851,6 +865,7 @@
     card.querySelector('[data-toggle-card]')?.setAttribute('aria-expanded', 'false');
   }
   function collapseTrackingCard(card, summary = '') {
+    return; // Igual que el cotizador: las tarjetas de cambios (rol, código, opciones) quedan completas en el chat.
     if (!card) return;
     const sumEl = card.querySelector('.af-qcard-summary');
     if (sumEl) sumEl.textContent = summary;
@@ -1236,7 +1251,8 @@
     if (initialText) fillFromText(initialText);
     const V = t.vals;
     const missingReq = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim());
-    quoteIslandOpen = !missingReq;
+    // El artifact del cambio aparece desde el inicio y muestra qué datos debe escribir la persona.
+    quoteIslandOpen = true;
     paintIsland();
     if (initialText && !missingReq) {
       agent('Anoté tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).');
@@ -1315,7 +1331,11 @@
     const val = l => { const i = F.f.findIndex(f => f[1] === l); return i < 0 ? '' : String(V[i] || '').trim(); };
     if (id === 'dir') t.addr = [val('Dirección'), val('Complemento de la dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', Abejorral';
     if (id === 'ciudad') t.addr = [val('Dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', ' + val('Ciudad');
-    t.form = null; t.vals = null; t.errors = null; t.changeDone = true;
+    // El artifact del cambio queda fijo en el chat y el seguimiento no se vuelve a abrir debajo.
+    renderQuoteIsland();
+    retireIsland();
+    quoteIslandOpen = false;
+    t.form = null; t.vals = null; t.errors = null; t.changeDone = true; t.submitTried = false;
     const rest = cambiosRol().filter(x => !agotado(x));
     t.picking = rest.length > 0;
     spin(); await wait(1200);
@@ -1493,6 +1513,40 @@
     }
     return head + body;
   }
+  // Aviso dentro del artifact (no en el chat) cuando se intenta confirmar con datos pendientes.
+  // Mapa de puntos Inter dentro del artifact: se crea una vez y se conserva entre actualizaciones del resumen.
+  let pointsMap = null;
+  function mountPointsMap() {
+    const t = S.tr;
+    if (!t?.form || !window.AntoniaPointsMap) return;
+    const idx = campos(t.form).findIndex(f => f[0] === 'dd' && /punto inter/i.test(f[1]));
+    if (idx < 0) return;
+    if (!pointsMap) {
+      const el = document.createElement('div');
+      el.className = 'af-points-map';
+      el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Mapa de puntos Inter cercanos');
+      pointsMap = window.AntoniaPointsMap.create(el, PUNTOS_GEO, name => {
+        if (!S.tr?.form || S.busy) return;
+        S.tr.vals = S.tr.vals || {};
+        S.tr.vals[idx] = name;
+        if (S.tr.errors) delete S.tr.errors[idx];
+        renderQuoteIsland(true);
+      });
+    }
+    const slot = quoteIsland.querySelector('[data-points-slot]');
+    if (slot) { slot.replaceWith(pointsMap.el); pointsMap.mount(); }
+    pointsMap.setSelected(String(t.vals?.[idx] || ''));
+  }
+  function changeAlertHTML() {
+    const t = S.tr, id = t.form, V = t.vals || {};
+    if (!t.submitTried) return '';
+    const faltan = campos(id).filter((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()).map(f => low(f[1]));
+    const errados = Object.values(t.errors || {}).some(Boolean);
+    const text = faltan.length ? `Para continuar falta ${esc(listar(faltan))}.${errados ? ' Revisa también los datos marcados en rojo.' : ''}`
+      : errados ? 'Revisa los datos marcados en rojo para continuar.'
+      : !V.tyc ? 'Acepta los términos y condiciones para confirmar el cambio.' : '';
+    return text ? `<div class="af-island-change-alert" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><span>${text}</span></div>` : '';
+  }
   function changeArtifactHTML() {
     const t = S.tr, id = t.form, F = FORMS[id], V = t.vals || (t.vals = {}), skip = t.skip || (t.skip = {}), errors = t.errors || (t.errors = {});
     const title = id === 'tercero' ? 'Autorizar entrega en punto Interrapidísimo' : (CAMBIOS[id] || F.t);
@@ -1503,15 +1557,22 @@
         const opts = f[2] || [];
         const cur = String(V[i] || '');
         const chips = opts.map(opt => `<button type="button" class="af-island-dd-chip" data-island-dd="${i}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('');
-        return `<div class="af-island-field"><span class="af-island-field-lbl">${esc(label)}</span><div class="af-island-field-chips" role="group" aria-label="${esc(label)}">${chips}</div></div>`;
+        const ddMissing = t.submitTried && !f[3] && !cur;
+        const pointsSlot = /punto inter/i.test(label) ? '<div class="af-points-slot" data-points-slot></div>' : '';
+        return `<div class="af-island-field${ddMissing ? ' is-missing' : ''}"><span class="af-island-field-lbl">${esc(label)}</span>${pointsSlot}<div class="af-island-field-chips" role="group" aria-label="${esc(label)}">${chips}</div>${ddMissing ? `<span class="af-island-field-val is-error">Elige ${esc(low(label))}</span>` : ''}</div>`;
       }
       const err = errors[i];
       const val = type === 'ro' ? f[2] : (skip[i] ? 'Omitido' : String(V[i] || '').trim());
       const emptyPrompt = f[3] ? 'Opcional' : (/nombre/i.test(label) ? 'Confirma tu nombre' : /celular/i.test(label) ? 'Confirma tu número de celular' : /documento|nit/i.test(label) ? 'Confirma tu número de documento' : /correo/i.test(label) ? 'Confirma tu correo electrónico' : /direcci/i.test(label) ? 'Confirma tu dirección' : `Confirma tu ${low(label)}`);
-      const cls = (err || (!val && !f[3])) ? 'af-island-field-val is-error' : val ? 'af-island-field-val' : 'af-island-field-val is-empty';
-      return `<div class="af-island-field"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(err || val || emptyPrompt)}</span></div>`;
+      // Faltantes: en gris mientras se llenan; en rojo solo después de intentar «Modificar envío».
+      const missing = !val && !f[3] && type !== 'ro';
+      const flagged = Boolean(err) || (missing && t.submitTried);
+      const cls = flagged ? 'af-island-field-val is-error' : val ? 'af-island-field-val' : 'af-island-field-val is-empty';
+      // Estado inicial · Figma 3938:62122: los datos vacíos se ven como «—»; el rojo solo aparece al confirmar con datos faltantes o errados.
+      const shown = err || val || (flagged ? `Falta ${low(label)}` : f[3] ? 'Opcional' : '—');
+      return `<div class="af-island-field${flagged ? ' is-missing' : ''}"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(shown)}</span></div>`;
     }).join('');
-    return `<div class="af-island-change" data-island-change="${esc(id)}"><p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label><div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div></div>`;
+    return `<div class="af-island-change" data-island-change="${esc(id)}"><p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc${t.submitTried && !V.tyc ? ' is-missing' : ''}"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label>${changeAlertHTML()}<div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div></div>`;
   }
   let keptMapWrap = null;
   // Cambio de pestaña publicado: el mapa se conserva y solo cambia el panel, que anima su altura (380 ms, curva de sheet de iOS).
@@ -1607,7 +1668,8 @@
     const t = S.tr;
     if (t.form) {
       const roleLabel = t.role ? `<span class="af-island-role-chip">${t.role === 'remitente' ? 'Remitente' : 'Destinatario'}</span>` : '';
-      return `<div class="af-island-track-head"><strong>Cambios Guía ${esc(t.guia)}</strong>${roleLabel}</div>${changeArtifactHTML()}`;
+      // Artifact de cambio · Figma 3938:60511: solo título, datos a confirmar (sin inputs), chips, términos y acciones.
+      return changeArtifactHTML();
     }
     // Mientras se elige rol o cambio, el seguimiento se queda completo en su lugar; el artifact de cambios aparece con el formulario.
     if (t.modifying && !t.form) return trackHTML(true);
@@ -1622,6 +1684,7 @@
     if (!quoteIslandOpen) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
       floatIsland.setContent(trackIslandHTML());
+      mountPointsMap();
       if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) trkEl.style.height = `${trackPanelH}px`; }
       updateDockTitle();
       return;
@@ -1723,18 +1786,13 @@
     }
     if (event.target.closest('[data-island-submit-change]') && S.tr?.form && !S.busy) {
       const t = S.tr, id = t.form, V = t.vals || (t.vals = {});
-      t.errors = t.errors || {};
-      let hasMissing = false;
-      campos(id).forEach((f, i) => {
-        if (['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()) {
-          if (!t.errors[i]) t.errors[i] = `Falta ${low(f[1])}`;
-          hasMissing = true;
-        }
-      });
+      const hasMissing = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()) || Object.values(t.errors || {}).some(Boolean);
       if (hasMissing || !V.tyc) {
-        renderQuoteIsland(true);
-        if (hasMissing) agentMessage('Completa los datos marcados en el resumen superior para continuar.');
-        else agentMessage('Acepta los <b>términos y condiciones</b> en el resumen superior para confirmar el cambio.');
+        // Feedback en el mismo artifact: faltantes en rojo y aviso, sin mensajes nuevos ni mover el chat.
+        t.submitTried = true;
+        renderQuoteIsland();
+        const card = floatIsland.element.querySelector('.af-island-change');
+        if (card?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) card.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(-3px)'}, {transform: 'translateX(0)'}], {duration: 380, easing: 'cubic-bezier(.32, .72, 0, 1)'});
         return;
       }
       doneChange();
@@ -1764,7 +1822,7 @@
       updateQuotePrices();
       return;
     }
-    if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; }
+    if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; if (S.tr.submitTried) renderQuoteIsland(); }
   });
 
   const pinEl = document.createElement('button');
@@ -1874,6 +1932,7 @@
     return `Cotización · ${r ? `${r.o} → ${r.d}` : 'Origen → Destino'}`;
   }
   function retireIsland() {
+    pointsMap = null;
     const el = floatIsland.element;
     if (!el.hidden && el.isConnected && quoteIsland.childElementCount) {
       const kept = document.createElement('section');
