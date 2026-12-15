@@ -602,8 +602,10 @@
   ];
   const guideInfo = guia => MY_GUIDES.find(item => item.guia === guia) || {guia, label: 'Guía', route: 'Medellín → Abejorral', status: 'En reparto'};
   const accFrame = '<span class="af-acc-frame" aria-hidden="true"><svg><path/></svg></span>';
-  function guideCardsHTML() {
-    return `<div class="af-guides">${MY_GUIDES.map(item => `<button type="button" class="af-acc" data-track-guia="${item.guia}">${accFrame}<span class="af-acc-corner"><img src="${A}acc-chevron-down.svg" width="16" height="16" alt=""></span><span class="af-acc-head"><strong>${esc(item.label)} ${item.guia}</strong><span>${esc(item.route)} · ${esc(item.status)}</span></span></button>`).join('')}</div>`;
+  // Elige la guía · Figma 4916:11095: una tarjeta por guía; sin lista, se muestran las guías guardadas.
+  function guideCardsHTML(guias) {
+    const list = guias?.length ? guias.map(guideInfo) : MY_GUIDES;
+    return `<div class="af-guides">${list.map(item => `<button type="button" class="af-acc" data-track-guia="${item.guia}">${accFrame}<span class="af-acc-corner"><img src="${A}acc-chevron-down.svg" width="16" height="16" alt=""></span><span class="af-acc-head"><strong>${esc(item.label)} ${item.guia}</strong><span>${esc(item.route)} · ${esc(item.status)}</span></span></button>`).join('')}</div>`;
   }
   function guideListHTML(guias) {
     const rows = guias.map(guideInfo).map(item => `<div class="af-acc-item" data-guide-row="${item.guia}"><button type="button" class="af-acc-item-main" data-track-guia="${item.guia}"><span class="af-acc-item-top"><strong>Guía ${item.guia}</strong><i aria-hidden="true"></i><em>${esc(item.status)}</em></span><span class="af-acc-item-desc">${esc(item.route)} · ${esc(item.status)}</span></button><button type="button" class="af-acc-trash" data-remove-guia="${item.guia}" aria-label="Quitar guía ${item.guia}"><img src="${A}acc-trash.svg" width="20" height="20" alt=""></button></div>`).join('');
@@ -627,6 +629,16 @@
   function trackStepIndex() {
     return S.est <= 1 ? 0 : S.est === 2 ? 1 : S.est === 3 ? 2 : S.est === 4 ? 3 : S.est === 13 ? 5 : 4;
   }
+  // Chips de guías: con varias guías consultadas, permiten cambiar de guía o quitarla sin salir del seguimiento.
+  function guideChipsHTML(active) {
+    const set = S.guideSet || [];
+    if (set.length < 2 || !set.includes(active)) return '';
+    const chips = set.map(guia => {
+      const info = guideInfo(guia), on = guia === active;
+      return `<span class="af-guide-chip${on ? ' is-active' : ''}" data-guide-chip="${guia}"><button type="button" class="af-guide-chip-main" data-switch-guia="${guia}" role="tab" aria-selected="${on}" title="${esc(info.route)} · ${esc(info.status)}">${esc(guia)}</button><button type="button" class="af-guide-chip-x" data-drop-guia="${guia}" aria-label="Quitar guía ${guia}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`;
+    }).join('');
+    return `<div class="af-guide-chips" role="tablist" aria-label="Tus guías">${chips}</div>`;
+  }
   function trackHTML(isIsland = false) {
     const t = S.tr;
     if (!['mapa', 'historial', 'vermas'].includes(t.tab)) t.tab = 'mapa';
@@ -636,15 +648,16 @@
       vermas: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
     };
     const tabs = [['mapa', 'Mapa'], ['historial', 'Historial'], ['vermas', 'Ver más']];
-    const head = `<div class="af-trk-head"><div class="af-trk-title-row"><strong>Guía ${esc(t.guia)}</strong><strong>Medellín ➞ Abejorral</strong></div><div class="af-track-meta"><span class="af-track-service">Mensajería expresa</span><span class="af-track-dot">·</span><span>Entrega en dirección</span><span class="af-track-dot">·</span><span>Sin cobro</span></div></div>`;
+    const head = `<div class="af-trk-head"><div class="af-trk-title-row"><strong>Guía ${esc(t.guia)}</strong><strong>${esc(guideInfo(t.guia).route.replace('→', '➞'))}</strong></div><div class="af-track-meta"><span class="af-track-service">Mensajería expresa</span><span class="af-track-dot">·</span><span>Entrega en dirección</span><span class="af-track-dot">·</span><span>Sin cobro</span></div></div>`;
     const tabIndex = tabs.findIndex(([k]) => k === t.tab);
     // Estructura publicada: el mapa es el contenedor y la información flota encima en un panel (hoja inferior en móvil).
-    let h = `<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
+    let h = `<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}${guideChipsHTML(t.guia)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
     h += `<div class="af-tabs" role="tablist" style="--tab-index:${tabIndex}"><span class="af-tabs-pill" aria-hidden="true"></span>${tabs.map(([k, l]) => `<button type="button" class="af-tab" role="tab" data-tab="${k}" aria-selected="${t.tab === k}">${tabIcons[k]}${l}</button>`).join('')}</div>`;
     h += `<div class="af-tab-panel" data-panel="${t.tab}">`;
     if (t.tab === 'mapa') {
       const now = TRACK_STEPS[trackStepIndex()];
-      h += `<ol class="af-trk-stops"><li class="is-from"><b>Medellín</b><span>Origen</span></li><li class="is-now"><b>${esc(now.title)}</b><span>${esc(now.date || now.description)}</span></li><li class="is-to"><b>Abejorral</b><span>Destino</span></li></ol>`;
+      const [fromCity = 'Medellín', toCity = 'Abejorral'] = guideInfo(t.guia).route.split('→').map(part => part.trim());
+      h += `<ol class="af-trk-stops"><li class="is-from"><b>${esc(fromCity)}</b><span>Origen</span></li><li class="is-now"><b>${esc(now.title)}</b><span>${esc(now.date || now.description)}</span></li><li class="is-to"><b>${esc(toCity)}</b><span>Destino</span></li></ol>`;
     } else if (t.tab === 'historial') {
       const activeStep = trackStepIndex();
       const events = TRACK_STEPS.map((step, index) => {
@@ -689,7 +702,7 @@
       case 'receipt': return receiptHTML(v.id);
       case 'alert': return alertHTML(v.html);
       case 'track': return trackHTML();
-      case 'guide-cards': return guideCardsHTML();
+      case 'guide-cards': return guideCardsHTML(v.guias);
       case 'guide-list': return guideListHTML(v.guias);
       default: return '';
     }
@@ -1047,7 +1060,11 @@
     if (t && (t.auth === 'role' || t.auth === 'otp')) return otpStep(text);
     if (t && t.picking) { const id = findCambio(text); if (id) return chooseOpt(id, false); }
     if (t && t.guia && /modific|cambi/i.test(text)) return modify(false);
-    const guias = [...new Set(text.match(/\b\d{13}\b/g) || [])];
+    // Varias guías separadas por coma (o punto y coma, salto de línea, «y»): se detectan todas, sin repetidas y en orden.
+    const guideTokens = text.split(/[,;\n|]+|\s+(?:y|e)\s+/i)
+      .map(part => (part.match(/\d(?:[ .-]?\d){8,14}/) || [''])[0].replace(/\D/g, ''))
+      .filter(digits => digits.length >= 9 && digits.length <= 15);
+    const guias = [...new Set(guideTokens.length ? guideTokens : (text.match(/\b\d{13}\b/g) || []))];
     const g = guias[0] || (text.match(/\b\d(?:[ .-]*\d){5,}\b/) || [''])[0].replace(/\D/g, '');
     // Atajo por intención: «cambiar … guía X» va directo a la validación, sin pasar por el rastreo.
     if (/cambi|modific|reprogram|devolver|devoluci|redirig|autoriz/i.test(text) && g.length === 13 && S.step !== 3) {
@@ -1062,7 +1079,14 @@
     if (guias.length > 1 && S.step !== 3) {
       spin(); await wait(1300);
       S.tr = {await: true};
-      return agent('Aquí tienes el resultado del rastreo de tu envío.', [], [{t: 'guide-list', guias}]);
+      // Máximo 5 guías por consulta: si llegan más, se muestran las primeras 5 y se avisa.
+      const MAX_GUIAS = 5;
+      const shown = guias.slice(0, MAX_GUIAS);
+      const intro = guias.length > MAX_GUIAS
+        ? `Puedo consultar máximo ${MAX_GUIAS} guías a la vez. Te muestro las primeras ${MAX_GUIAS}; las demás (${guias.length - MAX_GUIAS}) escríbelas en otro mensaje. Elige tu guía a seguir.`
+        : 'Listo. Elige tu guía a seguir.';
+      S.guideSet = shown;
+      return agent(intro, [], [{t: 'guide-cards', guias: shown}]);
     }
     if (/\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text) && !g) {
       spin(); await wait(900);
@@ -1074,6 +1098,7 @@
       spin(); await wait(1300);
       if (!g) { S.tr = {await: true}; return agent('Claro. Para seguir tu envío dame el número de guía.'); }
       if (g.length !== 13) { S.tr = {await: true}; return agent(`No encontré la guía <b>${esc(g)}</b>. Revisa que tenga 13 dígitos y escríbela de nuevo.`); }
+      if (!S.guideSet?.includes(g)) S.guideSet = null;
       S.tr = {guia: g, tab: 'mapa'}; S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
       keptMapWrap = null;
       retireIsland(); trackPanelH = null;
@@ -1516,6 +1541,56 @@
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
     if (isIsland) floatIsland.remember(markup);
   }
+  // Cambia la guía del seguimiento en su lugar: el mapa se conserva y solo cambian los chips y el panel.
+  function switchTrackGuide(root, guia) {
+    if (!root || !S.tr || !guia) return;
+    const panel = root.querySelector(':scope > .af-trk-panel'), from = panel?.offsetHeight;
+    S.tr = {guia, tab: S.tr.tab || 'mapa'};
+    const markup = trackIslandHTML();
+    const tmp = document.createElement('div');
+    tmp.innerHTML = markup;
+    const fresh = tmp.querySelector('.af-trk');
+    const freshChips = fresh.querySelector(':scope > .af-guide-chips'), oldChips = root.querySelector(':scope > .af-guide-chips');
+    if (oldChips && freshChips) {
+      // Solo cambia el chip activo: los chips no se reconstruyen para que la transición sea suave.
+      oldChips.querySelectorAll('[data-guide-chip]').forEach(chip => {
+        const on = chip.dataset.guideChip === guia;
+        chip.classList.toggle('is-active', on);
+        chip.querySelector('[data-switch-guia]')?.setAttribute('aria-selected', String(on));
+      });
+    } else if (freshChips) root.querySelector(':scope > .af-map-wrap')?.after(freshChips);
+    else oldChips?.remove();
+    const freshPanel = fresh.querySelector(':scope > .af-trk-panel');
+    if (panel && freshPanel) {
+      panel.replaceWith(freshPanel);
+      freshPanel.animate?.([{opacity: .4, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      animateTrackPanel(freshPanel, from);
+    }
+    root.dataset.view = S.tr.tab;
+    root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    liveArtifactKey = `track:${guia}`;
+    liveArtifactLabel = `Seguimiento · Guía ${guia}`;
+    floatIsland.remember(markup);
+  }
+  function dropTrackGuide(root, guia) {
+    const set = S.guideSet || [];
+    const index = set.indexOf(guia);
+    if (index < 0) return;
+    const next = set.filter(item => item !== guia);
+    S.guideSet = next.length ? next : null;
+    const chip = root.querySelector(`[data-guide-chip="${guia}"]`);
+    const finish = () => {
+      chip?.remove();
+      if (next.length < 2) root.querySelector(':scope > .af-guide-chips')?.remove();
+      // Si se quita la guía activa, se pasa a la siguiente (o a la anterior si era la última).
+      if (S.tr?.guia === guia && next.length) switchTrackGuide(root, next[Math.min(index, next.length - 1)]);
+      else floatIsland.remember(trackIslandHTML());
+    };
+    if (chip?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const a = chip.animate([{opacity: 1, transform: 'scale(1)', maxWidth: `${chip.offsetWidth}px`}, {opacity: 0, transform: 'scale(.7)', maxWidth: '0px', marginRight: '-8px'}], {duration: 260, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'forwards'});
+      a.onfinish = finish;
+    } else finish();
+  }
   function toggleTrackSheet(root) {
     const t = S.tr, panel = root?.querySelector(':scope > .af-trk-panel');
     if (!t || !panel) return;
@@ -1598,6 +1673,10 @@
       updateQuotePrices();
       return;
     }
+    const switchChip = event.target.closest('[data-switch-guia]');
+    if (switchChip && S.tr?.guia) { if (switchChip.dataset.switchGuia !== S.tr.guia) switchTrackGuide(switchChip.closest('.af-trk'), switchChip.dataset.switchGuia); return; }
+    const dropChip = event.target.closest('[data-drop-guia]');
+    if (dropChip && S.tr?.guia) { dropTrackGuide(dropChip.closest('.af-trk'), dropChip.dataset.dropGuia); return; }
     const sheetHandle = event.target.closest('[data-trk-handle]');
     if (sheetHandle && S.tr?.guia) { toggleTrackSheet(sheetHandle.closest('.af-trk')); return; }
     const tab = event.target.closest('[data-tab]');
