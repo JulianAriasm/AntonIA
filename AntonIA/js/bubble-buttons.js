@@ -11,7 +11,7 @@
     {opacity: 1, transform: 'none', filter: 'blur(0)'}
   ], {duration: 620, delay, easing: EASE, fill: 'backwards'});
 
-  // Adjuntos: imagen, documento y cámara brotan uno tras otro desde la «×» hacia la derecha.
+  // Adjuntos: imagen, documento y cámara brotan uno tras otro desde el botón de adjuntar hacia la izquierda.
   const field = document.querySelector('#message-field');
   const menu = document.querySelector('#attachment-menu');
   if (field && menu) {
@@ -19,10 +19,11 @@
     new MutationObserver(() => {
       const now = field.classList.contains('is-attaching');
       if (now && !open && !reduced.matches) {
-        [...menu.querySelectorAll(':scope > button')].forEach((button, i) => {
-          const gap = i ? button.offsetLeft - menu.children[i - 1].offsetLeft : 39;
-          bubble(button, -gap, i * 70);
-        });
+        // El menú se despliega hacia la izquierda: el primero brota del botón de adjuntar (a su derecha)
+        // y cada uno de los siguientes brota del anterior.
+        const items = [...menu.querySelectorAll(':scope > button')];
+        const gaps = items.map((button, i) => (i ? items[i - 1].offsetLeft - button.offsetLeft : button.offsetWidth + 5));
+        items.forEach((button, i) => bubble(button, gaps[i], i * 70));
       }
       open = now;
     }).observe(field, {attributes: true, attributeFilter: ['class']});

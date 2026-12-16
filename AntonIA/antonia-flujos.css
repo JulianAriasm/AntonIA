@@ -1675,3 +1675,24 @@ body .af-trk-map .af-trk-panel {
   body .float-island .af-trk-map .af-trk-panel .af-track-meta { justify-content: center; }
   body .float-island .af-trk-map .af-trk-panel > .af-cta { width: 100%; }
 }
+
+/* Adjuntar · ícono arrow-to-line-up (Figma AntonIA 4893:69941) a 16 px a la izquierda del botón de audio.
+   Al abrir, el ícono cambia a «×» y las burbujas (galería, documento, cámara) se despliegan hacia la izquierda. */
+body .field > .input-add { left: auto; right: 55px; bottom: 16px; }
+body .field > .input-add img { position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; transition: opacity .2s var(--ease-out), transform .38s var(--ease-spring); }
+body .field > .input-add .input-add-close { opacity: 0; transform: rotate(-90deg) scale(.6); }
+body .field.is-attaching > .input-add .input-add-icon { opacity: 0; transform: rotate(90deg) scale(.6); }
+body .field.is-attaching > .input-add .input-add-close { opacity: 1; transform: none; }
+body .field > .attachment-menu { left: auto; right: 92px; bottom: 15px; flex-direction: row-reverse; }
+body .field > .attachment-menu > button { transform: translateX(calc((var(--i) + 1) * 39px)) scale(.3); }
+body .field.is-attaching > .attachment-menu > button { transform: none; }
+/* Con el menú abierto, el botón de artifacts se aparta para dejar sitio a las burbujas. */
+body .field > .input-artifact:not([hidden]) { right: 89px; transition: opacity .2s var(--ease-out); }
+body .field.is-attaching > .input-artifact { opacity: 0; pointer-events: none; }
+@media (max-width: 600px) {
+  body .field > .input-add { left: auto; right: 44px; bottom: 10px; }
+  body .field > .input-add img { top: 14px; left: 14px; }
+  body .field > .attachment-menu { left: auto; right: 92px; bottom: 15px; }
+  body .field > .input-artifact:not([hidden]) { right: 84px; }
+}
+@media (prefers-reduced-motion: reduce) { body .field > .input-add img { transition: opacity .15s linear; transform: none !important; } }
