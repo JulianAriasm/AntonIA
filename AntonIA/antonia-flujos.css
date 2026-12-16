@@ -1655,3 +1655,23 @@ body .af-trk-map .af-trk-panel {
 @keyframes input-artifact-breathe { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1); } }
 @keyframes input-artifact-pulse { 0% { opacity: .9; transform: scale(.9); } 70%, 100% { opacity: 0; transform: scale(1.75); } }
 @media (prefers-reduced-motion: reduce) { .field > .input-artifact:not([hidden])::before, .field > .input-artifact:not([hidden])::after { animation: none; } }
+
+/* Móvil · panel de info sobre el mapa como el «Complex modal» de CAOS (Figma CAOS 30734:4173): hoja inferior a todo
+   el ancho, esquinas superiores de 24 px, glass, handle de 48 × 2 px, encabezado centrado, 24 px entre bloques y CTA
+   a todo el ancho. Solo cambia la estructura del panel; header e input no se tocan. */
+@container seguimiento (max-width: 619px) {
+  body .float-island .af-trk-map .af-trk-panel,
+  body .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel,
+  body .af-trk-map .af-trk-panel.af-chg-panel {
+    top: auto; right: 0; bottom: 0; left: 0; width: 100%; max-width: none; height: auto; max-height: calc(100% - 72px);
+    gap: 24px; padding: 42px 20px 20px; border: 0; border-radius: 24px 24px 0 0;
+    background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .13) 0%, rgb(126 79 255 / .045) 48%, transparent 78%), rgb(0 0 0 / .4);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  body .float-island .af-trk-map .af-trk-handle { position: absolute; z-index: 1; top: 0; left: calc(50% - 48px); display: block; width: 96px; height: 36px; padding: 0; border: 0; background: none; transform: none; cursor: pointer; }
+  body .float-island .af-trk-map .af-trk-handle::before { top: 16px; width: 48px; height: 2px; border-radius: 32px; background: var(--color-ds-background-general-gray-fifth, #898e98); }
+  body .float-island .af-trk-map .af-trk-panel .af-trk-head { align-items: center; text-align: center; }
+  body .float-island .af-trk-map .af-trk-panel .af-trk-title-row { align-items: center; }
+  body .float-island .af-trk-map .af-trk-panel .af-track-meta { justify-content: center; }
+  body .float-island .af-trk-map .af-trk-panel > .af-cta { width: 100%; }
+}
