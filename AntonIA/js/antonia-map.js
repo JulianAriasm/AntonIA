@@ -21,29 +21,42 @@
   }
   // Vista inclinada pero con el norte hacia arriba: las ciudades y las rutas entre ellas se leen derechas.
   // La entrada parte de una vista plana y levemente girada (ENTRY_BEARING) y se endereza mientras se inclina.
+  // Tramo ya recorrido: desde el origen hasta la ubicación actual del envío.
+  function sliceRoute(route, f) {
+    if (f >= 1) return route;
+    const here = pointAt(route, f), kx = Math.cos(route[0][1] * Math.PI / 180), out = [route[0]];
+    let total = 0; const seg = [];
+    for (let i = 1; i < route.length; i++) { const d = Math.hypot((route[i][0] - route[i - 1][0]) * kx, route[i][1] - route[i - 1][1]); seg.push(d); total += d; }
+    let goal = total * f;
+    for (let i = 0; i < seg.length && goal > seg[i]; i++) { out.push(route[i + 1]); goal -= seg[i]; }
+    out.push(here);
+    return out;
+  }
+  // Últimos kilómetros del tramo recorrido, hasta la ubicación actual: es lo que se ve de cerca. El resplandor y el pulso
+  // se dibujan solo ahí (los puntos lejanos, más allá del horizonte de la vista inclinada, se proyectan mal en pantalla).
+  function nearTail(line, km = 2.5) {
+    const kx = Math.cos(line.at(-1)[1] * Math.PI / 180), limit = km / 111.32;
+    let total = 0, i = line.length - 1;
+    while (i > 0 && total < limit) { total += Math.hypot((line[i][0] - line[i - 1][0]) * kx, line[i][1] - line[i - 1][1]); i--; }
+    return line.slice(i);
+  }
   // Vista como la referencia (prueba-web-olive): cerca, a nivel de calles, inclinada y girada; centrada en la ubicación actual de la guía.
-  const PITCH = 58, BEARING = 48, ENTRY_BEARING = 0, NEAR_ZOOM = 11.8;
-  const LOOP = 3400, TRAVEL = .74, TAIL = .34; // Duración del bucle, parte que dura el viaje y largo de la estela (fracción de la ruta).
-  const ACCENT = '126,79,255'; // El destello que recorre el tramo hecho usa el color accent (#7e4fff).
+  const PITCH = 58, BEARING = 48, ENTRY_BEARING = 0, NEAR_ZOOM = 14.6;
+  // Pulso como en antonia2.vercel.app: viaje a velocidad constante, pausa, cola larga y frente corto (fracción del tramo).
+  const TRAVEL = 2600, REST = 700, TAIL = .4, FRONT = .035;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // El mapa sigue el tema: base oscura con ruta blanca, o base clara con ruta oscura.
   const light = () => document.documentElement.dataset.theme === 'light';
   const styleUrl = () => `https://tiles.openfreemap.org/styles/${light() ? 'positron' : 'dark'}`;
   const PIN = '<svg width="36" height="46" viewBox="0 0 36 46" aria-hidden="true"><path class="pin-body" d="M18 1.5c9.1 0 16.5 7.2 16.5 16.2 0 9.5-8.4 14.2-13.6 22.9-.9 1.6-1.6 3.9-2.9 3.9s-2-2.3-2.9-3.9C9.9 31.900 1.5 27.2 1.5 17.700 1.5 8.700 8.900 1.500 18 1.500Z"/></svg><img src="assets/logo.svg" width="11" height="16" alt="">';
 
-  // Intensidad de la estela a una distancia d del frente: corte rápido adelante y cola larga atrás.
-  const trail = d => d > 0 ? Math.max(0, 1 - d / .012) : Math.pow(Math.max(0, 1 + d / TAIL), 2.4);
-  function gradient(head, rgb, peak, cut = 1) {
-    const stops = [...new Set([0, ...[-1, -.8, -.62, -.46, -.32, -.2, -.1, -.04].map(k => head + k * TAIL * cut), head, head + .012, cut, Math.min(1, cut + .0005), 1].filter(x => x >= 0 && x <= 1).map(x => Math.round(x * 1e4) / 1e4))].sort((a, b) => a - b);
-    return ['interpolate', ['linear'], ['line-progress'], ...stops.flatMap(x => [x, `rgba(${rgb},${(x > cut ? 0 : trail((x - head) / Math.max(cut, .05)) * peak).toFixed(3)})`])];
-  }
   // Grosores que escalan con el zoom: de cerca la ruta brilla ancha; de lejos (rutas entre ciudades) se afina y no se ve borrosa.
   const byZoom = (far, mid, near) => ['interpolate', ['linear'], ['zoom'], 6, far, 10, mid, 14, near];
   // Recorrido hecho: línea encendida hasta donde va el envío. Lo que falta: línea punteada tenue (deshabilitada).
   function traveledGradient(ink, cut) {
-    if (cut >= 1) return ['interpolate', ['linear'], ['line-progress'], 0, `rgba(${ink},.95)`, 1, `rgba(${ink},.75)`];
+    if (cut >= 1) return ['interpolate', ['linear'], ['line-progress'], 0, `rgba(${ink},.62)`, 1, `rgba(${ink},.48)`];
     const c = Math.max(.0005, cut);
-    return ['interpolate', ['linear'], ['line-progress'], 0, `rgba(${ink},.95)`, c, `rgba(${ink},.8)`, Math.min(1, c + .0005), `rgba(${ink},0)`, 1, `rgba(${ink},0)`];
+    return ['interpolate', ['linear'], ['line-progress'], 0, `rgba(${ink},.62)`, c, `rgba(${ink},.5)`, Math.min(1, c + .0005), `rgba(${ink},0)`, 1, `rgba(${ink},0)`];
   }
   function drawRoute(map, route, cut = 1) {
     if (map.getSource('ruta-ejemplo')) return;
@@ -52,32 +65,80 @@
     map.addSource('ruta-ejemplo', {type: 'geojson', lineMetrics: true, data: {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: route}}});
     layer('ruta-pendiente', {'line-color': `rgba(${ink},.62)`, 'line-width': byZoom(2.5, 3, 4), 'line-dasharray': [1.6, 1.6]}, {'line-cap': 'butt'});
     layer('ruta', {'line-gradient': traveledGradient(ink, cut), 'line-width': byZoom(2.5, 3.5, 5)});
-    layer('destello', {'line-gradient': gradient(-1, ACCENT, 0, cut), 'line-width': byZoom(2.5, 3.5, 5), 'line-blur': 0});
   }
   function setProgress(map, cut) {
     if (!map.getLayer('ruta')) return;
     map.setPaintProperty('ruta', 'line-gradient', traveledGradient(light() ? '29,28,28' : '254,254,254', cut), {validate: false});
   }
 
-  function animateRoute(map, el, arrive) {
+  // Resplandor y pulso como en antonia2.vercel.app: se dibujan aparte, calcando en pantalla el tramo recorrido
+  // (las líneas anchas con blur de MapLibre se pliegan en las curvas cerradas y dejan rayos fuera del trazo).
+  function drawGlow(map, traveled) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'af-map-glow'); svg.setAttribute('aria-hidden', 'true');
+    const paths = ['wide', 'near'].map(name => { const path = document.createElementNS(NS, 'path'); path.setAttribute('class', name); svg.append(path); return path; });
+    map.getCanvas().after(svg);
+    const layers = [['halo', 1], ['core', Math.min(2, devicePixelRatio || 1)]].map(([name, ratio]) => {
+      const canvas = document.createElement('canvas');
+      canvas.className = `af-map-spark ${name}`; canvas.setAttribute('aria-hidden', 'true'); svg.after(canvas);
+      return {name, ratio, canvas, ctx: canvas.getContext('2d')};
+    });
+    let line = [], stops = [];
+    const measure = () => {
+      line = traveled();
+      const flat = line.map(point => maplibregl.MercatorCoordinate.fromLngLat(point)), at = [0];
+      for (let i = 1; i < flat.length; i++) at.push(at[i - 1] + Math.hypot(flat[i].x - flat[i - 1].x, flat[i].y - flat[i - 1].y));
+      stops = at.map(d => d / (at.at(-1) || 1));
+    };
+    const trace = () => {
+      const d = line.length > 1 ? 'M' + line.map(point => { const p = map.project(point); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L') : '';
+      paths.forEach(path => path.setAttribute('d', d));
+    };
+    measure();
+    map.on('move', trace); map.on('resize', trace); trace();
+    // Destello: un solo trazo que sigue el tramo, con la intensidad acumulada en pasos pequeños para que la cola se degrade sin cortes.
+    const STEPS = 28;
+    const spark = head => {
+      const box = map.getContainer(), w = box.clientWidth, h = box.clientHeight, dark = !light(), on = head > 0 && head - TAIL < 1 && line.length > 1;
+      const points = on ? line.map(point => map.project(point)) : [];
+      const spot = t => {
+        const i = Math.max(1, stops.findIndex(stop => stop >= t)), k = (t - stops[i - 1]) / (stops[i] - stops[i - 1] || 1);
+        return [points[i - 1].x + (points[i].x - points[i - 1].x) * k, points[i - 1].y + (points[i].y - points[i - 1].y) * k];
+      };
+      for (const {name, ratio, canvas, ctx} of layers) {
+        if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, w, h);
+        if (!on) continue;
+        const core = name === 'core', peak = core ? 1 : dark ? .8 : .4;
+        ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = core ? (dark ? 4.5 : 3) : 9;
+        ctx.strokeStyle = core || dark ? '#fff' : '#1d1c1c';
+        let before = 0;
+        for (let n = 1; n <= STEPS; n++) {
+          const k = n / STEPS, level = Math.min(.995, peak * k * k), from = Math.max(0, head - TAIL * (1 - k)), to = Math.min(1, head + FRONT * (1 - k));
+          const alpha = 1 - (1 - level) / (1 - before); before = level;
+          if (from >= 1 || to <= from) continue;
+          ctx.globalAlpha = alpha; ctx.beginPath(); ctx.moveTo(...spot(from));
+          stops.forEach((stop, i) => { if (stop > from && stop < to) ctx.lineTo(points[i].x, points[i].y); });
+          ctx.lineTo(...spot(to)); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    };
+    return {spark, refresh: () => { measure(); trace(); }};
+  }
+
+  function animateRoute(map, el, glow, arrive) {
     let raf = 0, visible = false, start = 0, arrived = false;
     const active = () => visible && !document.hidden && !calm.matches && !el.closest('.is-past');
     function frame(now) {
       raf = 0;
-      if (!active() || !el.isConnected) { start = 0; return paint(-1); }
+      if (!active() || !el.isConnected) { start = 0; return glow.spark(-1); }
       start ||= now;
-      const t = ((now - start) % LOOP) / LOOP, k = Math.min(1, t / TRAVEL);
-      // Arranca y llega suave; al llegar, la estela termina de entrar en el destino.
-      const eased = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      const out = Math.max(0, (t - TRAVEL) / (1 - TRAVEL));
-      const cut = progressOf(el);
-      paint((eased + out * TAIL) * cut, 1 - out, cut);
-      if (k < 1) arrived = false; else if (!arrived) { arrived = true; arrive(); }
+      // Velocidad constante; al llegar a la ubicación actual, la cola termina de entrar al mismo ritmo.
+      const head = ((now - start) % (TRAVEL * (1 + TAIL) + REST)) / TRAVEL;
+      glow.spark(head);
+      if (head < 1) arrived = false; else if (!arrived) { arrived = true; arrive(); }
       raf = requestAnimationFrame(frame);
-    }
-    function paint(head, power = 1, cut = progressOf(el)) {
-      if (!map.getLayer('destello')) return;
-      map.setPaintProperty('destello', 'line-gradient', gradient(head, ACCENT, power, cut), {validate: false});
     }
     const wake = () => { if (!raf && active()) raf = requestAnimationFrame(frame); };
     new IntersectionObserver(entries => { visible = entries.at(-1).isIntersecting; wake(); }, {threshold: .05}).observe(el);
@@ -107,6 +168,7 @@
       el.dataset.ready = 'true';
       // Gestos cooperativos: la rueda y un dedo siguen moviendo el chat; para el mapa, Cmd/Ctrl + rueda o dos dedos.
       let route = routeOf(el);
+      let glow = null;
       const map = new maplibregl.Map({container: el, style: styleUrl(), center: pointAt(route, progressOf(el)), zoom: calm.matches ? NEAR_ZOOM : 10, pitch: calm.matches ? PITCH : 20, bearing: calm.matches ? BEARING : ENTRY_BEARING, maxPitch: 70, cooperativeGestures: true, attributionControl: false});
       map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
       const controls = document.createElement('div');
@@ -160,7 +222,8 @@
         ready = true;
         el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
         frameRoute(map, el, 1600);
-        el.__restartRoute = animateRoute(map, el, () => ripple.animate([{transform: 'scale(.3)', opacity: .7}, {transform: 'scale(1)', opacity: 0}], {duration: 900, easing: 'cubic-bezier(.2, .7, .3, 1)'}));
+        glow = drawGlow(map, () => nearTail(sliceRoute(route, progressOf(el))));
+        el.__restartRoute = animateRoute(map, el, glow, () => ripple.animate([{transform: 'scale(.3)', opacity: .7}, {transform: 'scale(1)', opacity: 0}], {duration: 900, easing: 'cubic-bezier(.2, .7, .3, 1)'}));
       });
       map.on('error', () => { el.dataset.mapError = 'true'; });
       el.addEventListener('antonia:panel', () => { if (!touched && ready) frameRoute(map, el, 600); });
@@ -174,6 +237,7 @@
         map.getSource('ruta-ejemplo')?.setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: route}});
         setProgress(map, progressOf(el));
         placeMarkers();
+        glow?.refresh();
         touched = false;
         if (!ready) return;
         if (!calm.matches) map.jumpTo({center: pointAt(route, progressOf(el)), zoom: 10, pitch: 20, bearing: ENTRY_BEARING});
