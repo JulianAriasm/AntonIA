@@ -780,10 +780,8 @@ button.af-acc-corner:hover, button.af-acc:hover .af-acc-corner { background: rgb
 .af-route-value.af-placeholder { color: var(--color-ds-text-field-label, #e4e7ea); }
 .af-route-choice { cursor: pointer; }
 .af-route-choice:hover { border-color: var(--color-ds-border-general-gray-fourth, #7e8187); }
-.af-route-choice:focus-visible, .af-route-swap:focus-visible { outline: 2px solid var(--af-accent); outline-offset: 2px; }
-.af-route-swap { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 8px; border: .5px solid #45484d; border-radius: 50%; background: transparent; cursor: pointer; }
-.af-route-swap img { display: block; width: 16px; height: 16px; }
-@media (max-width: 600px) { .af-route-fields { gap: 6px; padding-inline: 0; } .af-route-field { padding-inline: 10px; } .af-route-swap { width: 36px; height: 36px; padding: 6px; } }
+.af-route-choice:focus-visible { outline: 2px solid var(--af-accent); outline-offset: 2px; }
+@media (max-width: 600px) { .af-route-fields { gap: 6px; padding-inline: 0; } .af-route-field { padding-inline: 10px; } }
 
 /* Resumen de la ruta una vez seleccionadas las dos ciudades */
 .af-card.af-route-summary { box-sizing: border-box; width: min(100%, 481px); height: 65px; min-height: 65px; justify-content: center; padding: 0 24px; }
@@ -1422,8 +1420,11 @@ body.af-vivo-on .af-pin { display: none !important; }
 /* Entrada con desenfoque (como el onboarding de Krea): el contenido pasa de muy desenfocado y transparente a nítido,
    pieza por pieza. Aplica al resultado final del cotizador y al panel de información sobre el mapa. */
 @keyframes af-blur-in { from { opacity: 0; filter: blur(18px); transform: translateY(4px); } to { opacity: 1; filter: blur(0); transform: none; } }
+/* Resumen final: desenfoque y subida de abajo hacia arriba al mismo tiempo. */
+@keyframes af-blur-rise { from { opacity: 0; filter: blur(18px); transform: translateY(32px); } to { opacity: 1; filter: blur(0); transform: none; } }
+/* El cotizador y cambios usan la entrada estilo Apple (rise, en antonia-flujos.js), salvo el resumen final del cotizador, que conserva el desenfoque. */
 .float-island:not(.is-kept) .af-island-quote:has(.af-qr) > *,
-.float-island:not(.is-kept) .af-island-quote .af-qr > * { animation: af-blur-in .8s cubic-bezier(.22, 1, .36, 1) both; }
+.float-island:not(.is-kept) .af-island-quote .af-qr > * { animation: af-blur-rise .9s cubic-bezier(.33, 1, .68, 1) both; }
 .float-island:not(.is-kept) .af-island-quote:has(.af-qr) > :nth-child(2) { animation-delay: .08s; }
 .float-island:not(.is-kept) .af-island-quote .af-qr > :nth-child(1) { animation-delay: .16s; }
 .float-island:not(.is-kept) .af-island-quote .af-qr > :nth-child(2) { animation-delay: .22s; }
@@ -1448,3 +1449,91 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-map-glow .near { stroke-width: 6px; opacity: .2; filter: blur(2.5px); }
 .af-map-spark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .af-map-spark.halo { filter: blur(5px); }
+
+/* Desglose colapsado: no debe verse nada. La entrada con desenfoque no aplica al desglose (forzaba su opacidad a 1)
+   y el contenedor recorta su contenido mientras está cerrado. */
+.float-island .af-island-quote .af-qr > .af-qr-fees { animation: none; }
+.af-island-final > .af-qr-fees { overflow: hidden; }
+.af-island-final > .af-qr-fees:not(.is-open) { visibility: hidden; transition: grid-template-rows .5s var(--ease-sheet), opacity .3s var(--ease-out), margin .5s var(--ease-sheet), visibility 0s .5s; }
+.af-island-final > .af-qr-fees.is-open { visibility: visible; }
+/* Toggle «Pago en casa»: todo el riel (y su texto) responde al clic; el área táctil se amplía alrededor del riel. */
+.af-toggle-row { cursor: pointer; user-select: none; }
+.af-toggle-row input { position: relative; flex: none; cursor: pointer; }
+.af-toggle-row input::after { content: ''; position: absolute; inset: -8px -6px; }
+
+/* Menú de artifacts con el componente de proceso (antes en el header): punto accent, título, detalle y flecha. */
+.field > .artifact-menu { min-width: 280px; padding: 6px; gap: 2px; border-radius: 28px; }
+.artifact-menu > button { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px 8px 14px; border-radius: 999px; }
+.artifact-menu > button .am-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--background-accent-thiertiary, #7e4fff); }
+.artifact-menu > button .am-copy { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.artifact-menu > button .am-copy b { color: #fefefe; font: 600 13px/16px var(--font, sans-serif); }
+.artifact-menu > button .am-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--body, #dbdde0); font: 400 12px/16px var(--font, sans-serif); font-variant-numeric: tabular-nums; }
+.artifact-menu > button .am-arrow { flex: none; color: var(--body, #dbdde0); transition: transform .24s var(--ease-out); }
+.artifact-menu > button:hover, .artifact-menu > button:focus-visible { background: rgb(255 255 255 / .065); }
+.artifact-menu > button:hover .am-arrow { transform: translateX(2px); }
+
+/* ───────────── Composición tipográfica estilo Apple (macbook-pro/proled-xdr-display) ─────────────
+   Solo jerarquía, tracking, interlineado y aires; misma familia tipográfica y misma funcionalidad.
+   Escala: caption 12–14 px con tracking −0.01/−0.016 em en gris · etiqueta 15–17 px semibold con −0.022 em ·
+   cifra protagonista 32 px semibold, interlineado 1 y −0.02 em. Lockups apretados (eyebrow → título → detalle)
+   y aire generoso entre bloques. */
+
+/* Tarjetas del chat (cotizador y cambios) */
+body .af-turn .af-quote-card { padding: 28px; }
+body .af-turn .af-quote-card.is-collapsed { padding-block: 20px; }
+body .af-turn .af-quote-card .af-qcard-body { gap: 16px; }
+body .af-turn .af-quote-card:not(.is-collapsed) .af-qcard-head { margin-bottom: 4px; }
+body .af-qcard-head { font-size: 17px; line-height: 1.235; letter-spacing: -.022em; }
+body .af-qcard-head .af-result-title, body .af-qcard-head > strong { letter-spacing: -.022em; }
+body .af-qcard-sub { font-size: 14px; line-height: 1.43; letter-spacing: -.016em; }
+body .af-track-card-title { font-size: 15px; line-height: 20px; letter-spacing: -.016em; }
+
+/* Ciudades y valor declarado */
+body .af-route-value, body .af-value-input { letter-spacing: -.016em; }
+
+/* Filas seleccionables: eyebrow → título → detalle, como «Up to / 13 more hours / than …» */
+body .af-parcel-list, body .af-service-list, body .af-changes-list { gap: 4px; }
+body .af-parcel-row, body .af-service-row, body .af-change-item { min-height: 64px; }
+body .af-parcel-row-title, body .af-service-row-title, body .af-change-item-title { gap: 2px; }
+body .af-parcel-row-title span, body .af-service-row-title small, body .af-change-item-desc { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: -.01em; }
+body .af-parcel-row-title b, body .af-service-row-title b, body .af-change-item-copy strong { font-size: 15px; line-height: 20px; letter-spacing: -.022em; }
+body .af-parcel-row-detail, body .af-change-cost-inline { font-size: 14px; line-height: 18px; letter-spacing: -.016em; }
+body .af-service-row-price { font-size: 17px; line-height: 22px; font-weight: 500; letter-spacing: -.022em; font-variant-numeric: tabular-nums; }
+body .af-pick { letter-spacing: -.016em; }
+
+/* Resumen final del cotizador */
+body .af-island-quote .af-island-head { font-size: 17px; line-height: 1.235; letter-spacing: -.022em; }
+body .af-island-quote .af-svc-card { letter-spacing: -.01em; }
+body .af-island-quote:has(.af-qr) { gap: 20px; }
+body .af-qr { gap: 8px; }
+body .af-qr-rows { gap: 12px; padding-top: 4px; }
+body .af-qr-row > span { font-size: 12px; line-height: 16px; letter-spacing: -.01em; }
+body .af-qr-row > b, body .af-qr-cod b { font-size: 15px; line-height: 20px; letter-spacing: -.022em; }
+body .af-qr-fees-inner { letter-spacing: -.01em; }
+body .af-qr-total { padding-top: 16px; }
+body .af-qr-total > span:first-child { font-size: 14px; line-height: 18px; letter-spacing: -.016em; color: #adb0b4; }
+body .af-qr-total-end b { font-size: 32px; line-height: 1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* Artifact de cambios */
+body .af-island-change { gap: 16px; }
+body .af-island-change-title { font-size: 17px; line-height: 1.235; letter-spacing: -.022em; }
+body .af-island-change-fields { gap: 14px; }
+body .af-island-field { gap: 4px; }
+body .af-island-field-lbl { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: -.01em; }
+body .af-island-field-val { font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.022em; }
+body .af-island-tyc span { letter-spacing: -.016em; }
+body .af-island-change-actions { padding-top: 8px; }
+body .af-island-change-submit, body .af-island-change-cancel { letter-spacing: -.016em; }
+
+/* Panel de información de «Sigue tu envío» */
+body .af-trk-map .af-trk-panel { gap: 24px; }
+body .af-trk-panel .af-trk-head { gap: 8px; }
+body .af-trk-panel .af-trk-title-row strong { font-size: 24px; line-height: 1.1; letter-spacing: -.02em; }
+body .af-trk-panel .af-track-meta { font-size: 14px; line-height: 20px; letter-spacing: -.016em; }
+body .af-trk-panel .af-track-meta > span { line-height: 20px; }
+body .af-trk-panel .af-trk-history b { font-size: 15px; line-height: 20px; letter-spacing: -.022em; }
+body .af-trk-panel .af-trk-history span { font-size: 13px; line-height: 18px; letter-spacing: -.01em; }
+body .af-trk-panel .af-trk-history small { margin-top: 4px; font-size: 12px; line-height: 16px; letter-spacing: 0; }
+body .af-trk-panel .af-trk-history li::before { top: 2px; }
+body .af-trk-panel .af-trk-history li:not(:last-child)::after { top: 22px; }
+body .af-trk-panel .af-cta { letter-spacing: -.016em; }

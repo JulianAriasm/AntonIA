@@ -133,17 +133,10 @@
     const dm = text.match(/(\d+(?:[.,]\d+)?)\s*(?:cm)?\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(?:cm)?\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
     const dims = dm ? [dm[1], dm[2], dm[3]].map(v => parseFloat(v.replace(',', '.'))) : (preset?.dims || null);
     const vol = dims ? dims[0] * dims[1] * dims[2] / 5000 : 0;
-    let name = preset?.label || '';
-    if (!name) {
-      name = text
-        .replace(/(?:\d+(?:[.,]\d+)?\s*(?:kg|kilo|kilos|kilogramos)\b)/ig, '')
-        .replace(/\d+(?:[.,]\d+)?\s*(?:cm)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:cm)?\s*[x×]\s*\d+(?:[.,]\d+)?/ig, '')
-        .replace(/\$?\s*\d[\d.,]*/g, '')
-        .replace(/\b(?:origen|destino|valor declarado|pago en casa|cotizar|cotizacion|envio|desde|hasta|hacia|a|de|para|y|con|pesa|mide|mide|kg|cm|cop|pesos)\b/ig, ' ')
-        .replace(/[,:;→-]/g, ' ').replace(/\s+/g, ' ').trim();
-      name = cap(name || 'Paquete').split(' ').slice(0, 3).join(' ');
-    }
-    return {name, kg, dims, vol, bill: Math.max(kg, vol), weightLabel: preset?.weight || null};
+    // Sin tipo explícito, el contenido se nombra por el tamaño que corresponde al peso (no con palabras sueltas del mensaje).
+    const bySize = preset || PARCEL_SIZES.find(size => kg <= size.max && (size.id !== 'documento' || /documento|sobre/.test(normalized))) || PARCEL_SIZES.at(-1);
+    const name = bySize.label;
+    return {name, kg, dims, vol, bill: Math.max(kg, vol), weightLabel: bySize.weight || null};
   }
   function parseServiceIndex(t) {
     const text = norm(t);
@@ -201,6 +194,11 @@
       if (Number.isFinite(wordVal) && wordVal >= 1000) return {v: wordVal, cod: parseCodDirective(text)};
     }
     const match = dimensionFree.match(/\$\s*(\d[\d.,\s]*\d|\d+)|\bvalor(?:\s+declarado)?\s*(?:es|de|:)?\s*\$?\s*(\d[\d.,\s]*\d|\d+)|\b(\d{1,3}(?:[.,\s]\d{3})+|\d{5,})\s*(?:cop|pesos)\b/i);
+    // Valor sin signo de pesos: «vale 75000», «cuesta 120.000», «valor 80 000», o un monto de 5 a 7 cifras (no guías ni pesos en kg).
+    const worded = dimensionFree.match(/\b(?:vale|valen|cuesta|cuestan|valor(?:\s+declarado)?|precio|asegurad[oa]\s+(?:en|por))\s*(?:es|de|en|por|:)?\s*\$?\s*(\d{1,3}(?:[.,\s]\d{3})+|\d{4,7})\b/i);
+    const loose = dimensionFree.replace(/\d+(?:[.,]\d+)?\s*(?:kg|kilos?|g|gr|gramos?|cm)\b/ig, ' ').match(/(?:^|[^\d.,])(\d{1,3}(?:[.,]\d{3})+|\d{5,7})(?![\d.,]*\d)/);
+    if (!match && worded) { const v = normalizeDeclaredAmount(worded[1]); if (Number.isFinite(v)) return {v, cod: parseCodDirective(text)}; }
+    if (!match && S.step !== 3 && loose) { const v = normalizeDeclaredAmount(loose[1]); if (Number.isFinite(v) && v >= 1000) return {v, cod: parseCodDirective(text)}; }
     const bare = S.step === 3 ? (dimensionFree.match(/^\s*\$?\s*([\d.,\s]+)\s*$/)?.[1] || dimensionFree.match(/\b(\d{1,3}(?:[.,\s]\d{3})+|\d{5,})\b/)?.[1] || null) : null;
     if (!match && !bare) return null;
     const raw = bare || match.slice(1).find(Boolean);
@@ -258,7 +256,7 @@
       return `<button type="button" class="af-route-field af-route-choice" data-route-city="${key}" aria-label="Seleccionar ciudad de ${label.toLowerCase()}" aria-haspopup="listbox" aria-expanded="false">${content}</button>`;
     };
     const label = routeDraft.o && routeDraft.d ? `${routeDraft.o} → ${routeDraft.d}` : routeDraft.o ? `${routeDraft.o} → Destino` : routeDraft.d ? `Origen → ${routeDraft.d}` : 'Origen → Destino';
-    return `<div class="af-card af-progress af-quote-card af-route-card" data-quote-step="1">${quoteCardHead(label, {collapsible: true})}<div class="af-qcard-body"><div class="af-route-fields">${city('o', 'origen')}<button type="button" class="af-route-swap" data-route-swap aria-label="Intercambiar origen y destino"><img src="assets/city-swap.svg" width="16" height="16" alt=""></button>${city('d', 'destino')}</div></div></div>`;
+    return `<div class="af-card af-progress af-quote-card af-route-card" data-quote-step="1">${quoteCardHead(label, {collapsible: true})}<div class="af-qcard-body"><div class="af-route-fields">${city('o', 'origen')}${city('d', 'destino')}</div></div></div>`;
   }
   function progressHTML(showControls = false) {
     const d = S.d;
@@ -966,7 +964,7 @@
   }
   // Las tarjetas interactivas de turnos anteriores quedan como registro.
   function freeze() {
-    conv.querySelectorAll('.af-turn [data-svc], .af-turn [data-opt], .af-turn [data-route-city], .af-turn [data-route-swap], .af-turn [data-parcel-size], .af-turn [data-declared-input], .af-turn [data-value-submit]').forEach(b => { b.disabled = true; });
+    conv.querySelectorAll('.af-turn [data-svc], .af-turn [data-opt], .af-turn [data-route-city], .af-turn [data-parcel-size], .af-turn [data-declared-input], .af-turn [data-value-submit]').forEach(b => { b.disabled = true; });
     conv.querySelectorAll('.af-turn .af-frm').forEach(f => f.querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = true; }));
   }
   function agentMessage(html) {
@@ -1016,6 +1014,7 @@
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     markProgramScroll(1200);
     conv.append(block); reveal();
+    riseTurn(block);
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     watchAccFrames(block);
@@ -1216,6 +1215,8 @@
       S.step = 4;
       return agent(ask.svc, [], [{t: 'services'}]);
     }
+    // Todo en un mensaje (ruta, peso, valor y servicio): el «Revisando…» de handle sigue activo, así que se libera antes de cotizar.
+    S.busy = false;
     return choose(S.d.serviceIndex, false);
   }
   async function choose(i, bubble = true) {
@@ -1737,10 +1738,33 @@
     }
     return trackHTML(true);
   }
+  // Entrada estilo Apple (apple.com/apple-homeview): fundido suave de abajo hacia arriba, pieza por pieza.
+  const RISE_KEYS = [{opacity: 0, transform: 'translateY(32px)'}, {opacity: 1, transform: 'none'}];
+  function rise(els, delay = 0) {
+    if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    els.forEach((el, i) => el.animate(RISE_KEYS, {duration: 900, delay: delay + i * 90, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
+  }
+  // Componentes del cotizador y de cambios en el chat (el seguimiento conserva su propia entrada).
+  function riseTurn(block) {
+    rise([...block.children].filter(el => !el.matches('.af-agent, .af-trk, .af-guide-cards, .af-guide-list') && !el.querySelector('.af-trk')), 120);
+  }
+  // En el artifact solo entra lo nuevo: las piezas que ya estaban (mismo tipo) se actualizan sin animar.
+  let islandKeys = new Set();
+  function riseIsland() {
+    const keyOf = el => `${el.className}|${el.dataset.islandChange || ''}`;
+    const kids = [...quoteIsland.children];
+    const keys = new Set(kids.map(keyOf));
+    const fresh = kids.filter(el => !islandKeys.has(keyOf(el)) && !el.matches('.af-island-head, .af-trk, .af-trk-island') && !el.querySelector('.af-trk'));
+    islandKeys = keys;
+    // El resumen final del cotizador conserva su entrada con desenfoque (CSS af-blur-in).
+    if (quoteIsland.querySelector('.af-qr')) return;
+    rise(fresh.flatMap(el => el.matches('.af-island-change') ? [...el.children] : [el]));
+  }
   function renderQuoteIsland(animate = true) {
     if (!quoteIslandOpen) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
       floatIsland.setContent(trackIslandHTML());
+      riseIsland();
       mountPointsMap();
       if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) trkEl.style.height = `${trackPanelH}px`; }
       updateDockTitle();
@@ -1749,6 +1773,7 @@
     if (VIVO.tipo !== 'cotizacion' || S.step < 1) return;
     // Sin bump: el contenido se actualiza en sitio, igual que las pestañas del seguimiento.
     floatIsland.setContent(quoteIslandHTML());
+    riseIsland();
     updateDockTitle();
     const range = quoteIsland.querySelector('[data-island-value]');
     if (range) range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
@@ -2005,6 +2030,7 @@
     }
     floatIsland.remember(null);
     floatIsland.setOpen(false);
+    islandKeys = new Set();
     liveArtifactKey = '';
   }
   function quoteInProgressCard() {
@@ -2033,14 +2059,17 @@
     const trackActive = active && VIVO.tipo === 'rastreo' && Boolean(S.tr?.guia);
     const hasQuoteSelection = Boolean(routeDraft.o || routeDraft.d || S.d.route || S.d.item || S.d.value != null || S.quote);
     // La cotización solo se muestra cuando está el resultado; no hay artifact que se vaya construyendo.
-    const awaitingGuide = Boolean(S.tr?.await && !S.tr?.guia);
+    // Si la cotización ya está publicada en el chat, se queda: pedir una guía (válida o no) nunca la oculta.
+    const quoteShown = !floatIsland.element.hidden && floatIsland.element.isConnected && liveArtifactKey.startsWith('quote:');
+    const awaitingGuide = Boolean(S.tr?.await && !S.tr?.guia) && !quoteShown;
     const canOpenIsland = (quoteActive && !awaitingGuide && hasQuoteSelection && S.step >= 5 && Boolean(S.quote)) || trackActive;
     const islandShouldOpen = canOpenIsland && quoteIslandOpen;
     const wasIslandOpen = !floatIsland.element.hidden && floatIsland.element.dataset.morphing !== 'close';
     if (quoteActive) quoteSavedStep = S.step;
     const wasProcess = siteHeader.classList.contains('is-process');
     const fromWidth = siteHeader.getBoundingClientRect().width;
-    const showProcessHeader = active && !quoteActive && !trackActive;
+    // El header ya no se modifica en ningún momento (sin modo «proceso»); los artifacts se eligen desde el botón del input.
+    const showProcessHeader = false;
     siteHeader.classList.toggle('is-process', showProcessHeader);
     floatIsland.setWidth(trackActive ? (S.tr?.form ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
     floatIsland.setLabel(trackActive ? (S.tr?.form ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
@@ -2265,7 +2294,8 @@
     }
     artifactMenu.innerHTML = list.map((item, i) => {
       const [kind, ...rest] = String(item.label || 'Artifact').split(' · ');
-      return `<button type="button" role="menuitem" data-artifact-index="${i}" style="--i:${i}"><b>${esc(kind)}</b><span>${esc(rest.join(' · '))}</span></button>`;
+      // Mismo componente que el proceso del header: punto accent, título, detalle y flecha.
+      return `<button type="button" role="menuitem" data-artifact-index="${i}" style="--i:${i}"><span class="am-dot" aria-hidden="true"></span><span class="am-copy"><b>${esc(kind)}</b><span>${esc(rest.join(' · '))}</span></span><svg class="am-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`;
     }).reverse().join('');
     artifactMenu._items = list;
     artifactMenu.classList.add('is-open');
@@ -2455,30 +2485,6 @@
     }
     const routeCity = e.target.closest('[data-route-city]');
     if (routeCity) return openCityPicker(routeCity);
-    const swap = e.target.closest('[data-route-swap]');
-    if (swap && S.step >= 1) {
-      closeCityPicker();
-      if (S.step > 1 && S.d.route) {
-        [S.d.route.o, S.d.route.d] = [S.d.route.d, S.d.route.o];
-        routeDraft = {...S.d.route};
-        const card = swap.closest('.af-route-card');
-        for (const key of ['o', 'd']) {
-          const field = card.querySelector(`[data-route-city="${key}"] .af-route-value`);
-          if (field) { field.textContent = S.d.route[key]; field.classList.remove('af-placeholder'); }
-        }
-        collapseQuoteCard(card);
-        recalculateQuoteFromEdit();
-        return;
-      }
-      [routeDraft.o, routeDraft.d] = [routeDraft.d, routeDraft.o];
-      for (const key of ['o', 'd']) {
-        const field = swap.closest('.af-route-card').querySelector(`[data-route-city="${key}"] .af-route-value`);
-        field.textContent = routeDraft[key] || `Ciudad de ${key === 'o' ? 'origen' : 'destino'}`;
-        field.classList.toggle('af-placeholder', !routeDraft[key]);
-      }
-      updateComposerLabel();
-      return;
-    }
     const role = e.target.closest('[data-role]');
     if (role && !role.disabled && S.tr?.auth === 'role' && !S.busy) {
       userBubble(role.dataset.role === 'remitente' ? 'Remitente' : 'Destinatario');
