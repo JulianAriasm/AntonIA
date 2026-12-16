@@ -149,6 +149,34 @@
     if (/\b(activar|activa|con|incluir|incluye)\b.{0,24}\b(pago en casa|contra entrega|recaudo)\b|pago en casa\s*(si|activo)/.test(text)) return true;
     return null;
   }
+  const VMIN = 45000, VMAX = 2000000;
+  const valuePct = v => 100 * (v - VMIN) / (VMAX - VMIN);
+  // Pone el slider en un valor exacto (si se digitó, se respeta aunque no sea múltiplo de $1.000).
+  function setValueSlider(form, v) {
+    const range = form.querySelector('[data-value-range]');
+    form.dataset.value = String(v);
+    range.step = v % 1000 === (VMIN % 1000) ? '1000' : 'any';
+    range.value = String(v);
+    range.style.setProperty('--vs-progress', `${valuePct(v)}%`);
+    form.querySelector('[data-value-output]').textContent = fmt(v);
+  }
+  // Animación del slider hacia el valor digitado (misma curva suave de las entradas).
+  function animateValueSlider(form, to, duration = 800) {
+    return new Promise(resolve => {
+      const from = Number(form.dataset.value) || VMIN;
+      const token = (form._anim = (form._anim || 0) + 1);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { setValueSlider(form, to); return resolve(); }
+      const t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 3);
+      const step = now => {
+        if (form._anim !== token) return resolve();
+        const t = Math.min(1, (now - t0) / duration);
+        const v = t < 1 ? Math.round(from + (to - from) * ease(t)) : to;
+        setValueSlider(form, v);
+        if (t < 1) requestAnimationFrame(step); else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  }
   function normalizeDeclaredAmount(raw) {
     let s = String(raw || '').trim().replace(/[$\s]/g, '');
     if (!s) return NaN;
@@ -264,8 +292,9 @@
     if (S.step === 3 && d.item && !showControls) return `<div class="af-card af-progress af-quote-card"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${esc(d.item.name)}<span class="af-w">${d.item.weightLabel ? esc(d.item.weightLabel) : `${String(d.item.kg).replace('.', ',')} kg.`}</span></span></div></div>`;
     if ((S.step === 4 && d.value != null) || showControls) {
       const routeLabel = d.route ? `${d.route.o} → ${d.route.d}` : 'Origen → Destino';
-      const val = d.value != null ? fmt(d.value) : '';
-      return `<div class="af-card af-progress af-quote-card af-value-card" data-quote-step="3">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><form class="af-value-form" data-value-form novalidate><input type="text" inputmode="numeric" enterkeyhint="send" class="af-value-input" data-declared-input placeholder="Ingresa el valor declarado" value="${esc(val)}" aria-label="Ingresa el valor declarado" autocomplete="off"><button type="submit" class="af-value-submit" data-value-submit aria-label="Confirmar valor declarado"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d1c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><p class="af-value-error" data-value-error hidden></p></div></div>`;
+      // Valor declarado · Figma 4062:74616: monto protagonista, slider de $45.000 a $2.000.000 y botón de flecha.
+      const v = d.value != null ? Math.min(VMAX, Math.max(VMIN, d.value)) : VMIN;
+      return `<div class="af-card af-progress af-quote-card af-value-card" data-quote-step="3">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el valor declarado.</p><form class="af-value-form af-vs" data-value-form novalidate data-value="${v}"><div class="af-vs-field"><output class="af-vs-out" data-value-output>${fmt(v)}</output><input type="range" class="af-vs-range" data-value-range min="${VMIN}" max="${VMAX}" step="1000" value="${v}" aria-label="Valor declarado" style="--vs-progress:${valuePct(v)}%"><div class="af-vs-limits"><span>${fmt(VMIN)}</span><span>${fmt(VMAX)}</span></div></div><button type="submit" class="af-value-submit" data-value-submit aria-label="Confirmar valor declarado"><img src="${A}value-arrow-right.svg" width="20" height="20" alt=""></button></form><p class="af-value-error" data-value-error hidden></p></div></div>`;
     }
     return '';
   }
@@ -964,7 +993,7 @@
   }
   // Las tarjetas interactivas de turnos anteriores quedan como registro.
   function freeze() {
-    conv.querySelectorAll('.af-turn [data-svc], .af-turn [data-opt], .af-turn [data-route-city], .af-turn [data-parcel-size], .af-turn [data-declared-input], .af-turn [data-value-submit]').forEach(b => { b.disabled = true; });
+    conv.querySelectorAll('.af-turn [data-svc], .af-turn [data-opt], .af-turn [data-route-city], .af-turn [data-parcel-size], .af-turn [data-declared-input], .af-turn [data-value-range], .af-turn [data-value-submit]').forEach(b => { b.disabled = true; });
     conv.querySelectorAll('.af-turn .af-frm').forEach(f => f.querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = true; }));
   }
   function agentMessage(html) {
@@ -1015,6 +1044,8 @@
     markProgramScroll(1200);
     conv.append(block); reveal();
     riseTurn(block);
+    // Paso del valor declarado: el input del chat queda activo para digitar la cifra.
+    if (block.querySelector('.af-value-card [data-value-range]')) requestAnimationFrame(() => input.focus({preventScroll: true}));
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     watchAccFrames(block);
@@ -1077,7 +1108,7 @@
   const ask = {
     route: '¡Claro! Dime la ciudad de origen y destino para empezar la cotización.',
     item: 'Cuéntame más sobre tu envío: ¿qué tipo de paquete es y cuánto pesa aproximadamente?',
-    value: 'Perfecto. Ahora dime el valor declarado del contenido del paquete para calcular el seguro.',
+    value: 'Perfecto. ¿Cuánto vale lo que envías? Ese será el valor declarado, el monto por el que quedará asegurado tu envío.',
     svc: '¿Con qué servicio quieres enviarlo?'
   };
   function trackingIntent(text) {
@@ -1210,9 +1241,14 @@
       return [...conv.querySelectorAll('.af-value-card')].at(-1) ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
     }
     if (S.d.serviceIndex == null) {
-      const valueInput = [...conv.querySelectorAll('[data-declared-input]')].at(-1);
-      if (valueInput) valueInput.value = fmt(S.d.value);
       S.step = 4;
+      // Si la tarjeta del slider está a la vista, el slider se ajusta al valor digitado y luego se avanza.
+      const valueForm = [...conv.querySelectorAll('.af-value-card [data-value-form]')].at(-1);
+      if (valueForm && !valueForm.querySelector('[data-value-range]').disabled) {
+        S.busy = true;
+        valueForm.querySelector('[data-value-error]')?.setAttribute('hidden', '');
+        return animateValueSlider(valueForm, S.d.value).then(() => wait(250)).then(() => agent(ask.svc, [], [{t: 'services'}]));
+      }
       return agent(ask.svc, [], [{t: 'services'}]);
     }
     // Todo en un mensaje (ruta, peso, valor y servicio): el «Revisando…» de handle sigue activo, así que se libera antes de cotizar.
@@ -1746,7 +1782,10 @@
   }
   // Componentes del cotizador y de cambios en el chat (el seguimiento conserva su propia entrada).
   function riseTurn(block) {
-    rise([...block.children].filter(el => !el.matches('.af-agent, .af-trk, .af-guide-cards, .af-guide-list') && !el.querySelector('.af-trk')), 120);
+    const cards = [...block.children].filter(el => !el.matches('.af-agent, .af-trk, .af-guide-cards, .af-guide-list') && !el.querySelector('.af-trk'));
+    rise(cards, 120);
+    // Dentro de cada tarjeta, sus piezas también entran en cascada.
+    cards.forEach(card => rise([...card.querySelectorAll(':scope > .af-qcard-body > *:not([hidden]):not(.af-vs), :scope > .af-qcard-body > .af-vs > *')], 260));
   }
   // En el artifact solo entra lo nuevo: las piezas que ya estaban (mismo tipo) se actualizan sin animar.
   let islandKeys = new Set();
@@ -2540,17 +2579,15 @@
     if (!valueForm || S.step < 3 || S.busy) return;
     e.preventDefault();
     const card = valueForm.closest('.af-value-card');
-    const field = valueForm.querySelector('[data-declared-input]');
+    const field = valueForm.querySelector('[data-value-range]');
     const errEl = card?.querySelector('[data-value-error]');
-    const raw = normalizeDeclaredAmount(field?.value);
-    if (!Number.isFinite(raw) || raw < 45000 || raw > 2000000) {
-      if (errEl) { errEl.textContent = 'Ingresa un valor entre $45.000 y $2.000.000.'; errEl.hidden = false; }
-      field?.focus();
+    const raw = Number(valueForm.dataset.value);
+    if (!Number.isFinite(raw) || raw < VMIN || raw > VMAX) {
+      if (errEl) { errEl.textContent = 'Elige un valor entre $45.000 y $2.000.000.'; errEl.hidden = false; }
       return;
     }
     if (errEl) errEl.hidden = true;
     field.disabled = true;
-    field.value = fmt(raw);
     if (S.step > 3) {
       S.d.value = raw;
       collapseQuoteCard(card);
@@ -2560,7 +2597,29 @@
     userBubble(fmt(raw));
     confirmQuoteDetails(raw);
   });
+  // Mientras se digita en el chat una cifra válida, el monto y el slider suben animados hasta ella.
+  let valueTypingTimer = 0;
+  input.addEventListener('input', () => {
+    clearTimeout(valueTypingTimer);
+    if (S.step !== 3) return;
+    const valueForm = [...conv.querySelectorAll('.af-value-card [data-value-form]')].at(-1);
+    if (!valueForm || valueForm.querySelector('[data-value-range]').disabled) return;
+    const text = input.value.trim();
+    if (!/^\$?\s*[\d.,\s]+$/.test(text)) return;
+    const n = normalizeDeclaredAmount(text);
+    if (!Number.isFinite(n) || n < VMIN || n > VMAX) return;
+    valueTypingTimer = setTimeout(() => animateValueSlider(valueForm, n), 220);
+  });
   const onField = e => {
+    if (e.target.matches('[data-value-range]')) {
+      // Al arrastrar, el valor avanza de $1.000 en $1.000.
+      const form = e.target.closest('[data-value-form]');
+      form._anim = (form._anim || 0) + 1;
+      if (e.target.step !== '1000') e.target.step = '1000';
+      setValueSlider(form, Math.round((Number(e.target.value) - VMIN) / 1000) * 1000 + VMIN);
+      form.closest('.af-value-card')?.querySelector('[data-value-error]')?.setAttribute('hidden', '');
+      return;
+    }
     if (e.target.matches('[data-declared-input]')) {
       const errEl = e.target.closest('.af-value-card')?.querySelector('[data-value-error]');
       if (errEl) errEl.hidden = true;

@@ -1537,3 +1537,38 @@ body .af-trk-panel .af-trk-history small { margin-top: 4px; font-size: 12px; lin
 body .af-trk-panel .af-trk-history li::before { top: 2px; }
 body .af-trk-panel .af-trk-history li:not(:last-child)::after { top: 22px; }
 body .af-trk-panel .af-cta { letter-spacing: -.016em; }
+
+/* Valor declarado con slider · Figma 4062:74616 */
+body .af-value-card .af-qcard-body { gap: 8px; }
+body .af-value-card .af-qcard-sub { margin-top: -10px; color: var(--color-ds-text-neutral-white, #fefefe); }
+.af-value-form.af-vs { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 0; padding: 8px 16px 0; box-sizing: border-box; }
+.af-vs-field { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; width: 100%; padding-block: 8px; }
+.af-vs-out { color: var(--color-ds-text-neutral-heading, #fefefe); font: 500 24px/28px var(--font, sans-serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.af-vs-range { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 18px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.af-vs-range::-webkit-slider-runnable-track { height: 4px; border-radius: 48px; background: linear-gradient(to right, var(--color-ds-background-general-gray-secondary, #e4e7ea) var(--vs-progress, 0%), var(--color-ds-background-general-gray-sixth, #45484d) var(--vs-progress, 0%)); }
+.af-vs-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: -6px; border: 1.5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: #fefefe; transition: transform .2s var(--ease-out); }
+.af-vs-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.af-vs-range::-moz-range-track { height: 4px; border-radius: 48px; background: var(--color-ds-background-general-gray-sixth, #45484d); }
+.af-vs-range::-moz-range-progress { height: 4px; border-radius: 48px; background: var(--color-ds-background-general-gray-secondary, #e4e7ea); }
+.af-vs-range::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: #fefefe; }
+.af-vs-range:focus-visible { outline: none; }
+.af-vs-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgb(126 79 255 / .35); }
+.af-vs-range:disabled { cursor: default; opacity: .55; }
+.af-vs-limits { display: flex; justify-content: space-between; width: 100%; margin-top: 2px; color: var(--color-ds-text-neutral-gray-second, #adb0b4); font: 400 12px/16px var(--font, sans-serif); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.af-vs .af-value-submit { position: static; transform: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 48px; background: var(--color-ds-background-button-primary-default, #fefefe); }
+.af-vs .af-value-submit img { width: 20px; height: 20px; }
+
+/* Hover de los seleccionables (paquete, servicio y opciones de cambio): como el seleccionado de referencia, sin stroke.
+   Solo color accent (#7e4fff): un brillo que nace abajo a la derecha y un velo vertical muy leve. Los íconos no cambian. */
+.af-parcel-row, .af-service-row, .af-change-item { position: relative; isolation: isolate; overflow: hidden; }
+.af-parcel-row::after, .af-service-row::after, .af-change-item::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(120% 160% at 88% 125%, rgb(126 79 255 / .2), rgb(126 79 255 / .06) 55%, transparent 80%), linear-gradient(to bottom, rgb(126 79 255 / .015), rgb(126 79 255 / .09));
+  opacity: 0; transition: opacity .4s var(--ease-out);
+}
+body .af-parcel-row:is(:hover, :focus-visible):not(:disabled):not([aria-pressed="true"]),
+body .af-service-row:is(:hover, :focus-visible):not(:disabled):not([aria-pressed="true"]),
+body .af-change-item:is(:hover, :focus-visible):not(:disabled) { background: transparent; }
+.af-parcel-row:is(:hover, :focus-visible):not(:disabled):not([aria-pressed="true"])::after,
+.af-service-row:is(:hover, :focus-visible):not(:disabled):not([aria-pressed="true"])::after,
+.af-change-item:is(:hover, :focus-visible):not(:disabled)::after { opacity: 1; }
