@@ -1696,3 +1696,11 @@ body .field.is-attaching > .input-artifact { opacity: 0; pointer-events: none; }
   body .field > .input-artifact:not([hidden]) { right: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { body .field > .input-add img { transition: opacity .15s linear; transform: none !important; } }
+
+/* Con los controles de voz activos, el botón de adjuntar se corre a la izquierda y queda a 16 px del control de voz
+   más a la izquierda (parlante en escritorio; micrófono cuando el parlante se oculta en pantallas angostas). */
+body .field > .input-add { transition: right .45s var(--ease-spring), background-color var(--transition); }
+body .field.is-dictating > .input-add { right: 164px; }
+@media (max-width: 760px) { body .field.is-dictating > .input-add { right: 112px; } }
+@media (max-width: 600px) { body .field.is-dictating > .input-add { right: 106px; } }
+@media (prefers-reduced-motion: reduce) { body .field > .input-add { transition: none; } }
