@@ -138,10 +138,28 @@
     const name = bySize.label;
     return {name, kg, dims, vol, bill: Math.max(kg, vol), weightLabel: bySize.weight || null};
   }
+  // Días hábiles de cada servicio (de su etiqueta «N Días hábiles»).
+  const serviceDays = service => parseInt(service.days, 10) || 0;
+  const NUM_WORDS = {un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8};
+  // Plazo pedido en la conversación («que llegue en 2 días hábiles», «mañana», «lo más rápido»…) → servicio que lo cumple:
+  // el que llega justo en ese plazo o, si no hay uno exacto, el más económico que alcanza a llegar antes.
+  function parseDeliveryDays(text) {
+    if (/\b(urgente|lo mas rapido|lo antes posible|cuanto antes|express|expreso)\b/.test(text)) return 1;
+    if (/\bpasado manana\b/.test(text)) return 2;
+    if (/\b(para|llegue|llega|entregue|entrega|este)\s+manana\b|\bmanana mismo\b/.test(text)) return 1;
+    const m = text.match(/\b(\d{1,2}|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho)\s+dias?\b/);
+    if (!m) return null;
+    const n = /\d/.test(m[1]) ? parseInt(m[1], 10) : NUM_WORDS[m[1]];
+    return n > 0 ? n : null;
+  }
   function parseServiceIndex(t) {
     const text = norm(t);
     const i = SERVICES.findIndex(service => text.includes(norm(service.name)) || text.includes(norm(service.name.replace('Mensajeria ', ''))));
-    return i < 0 ? null : i;
+    if (i >= 0) return i;
+    const days = parseDeliveryDays(text);
+    if (days == null) return null;
+    const fits = SERVICES.map((service, idx) => ({idx, d: serviceDays(service)})).filter(x => x.d <= days).sort((a, b) => b.d - a.d);
+    return fits.length ? fits[0].idx : 0;
   }
   function parseCodDirective(t) {
     const text = norm(t);
@@ -1246,6 +1264,8 @@
     }
     if (value) S.d.value = value.v;
     if (cod != null) S.d.cod = cod;
+    // Pago en casa activo por defecto, salvo que la persona diga lo contrario en la conversación.
+    if (S.d.cod == null) S.d.cod = true;
     if (serviceIndex != null) S.d.serviceIndex = serviceIndex;
 
     if (!S.d.route) {

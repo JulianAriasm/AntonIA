@@ -1635,13 +1635,23 @@ body .artifact-menu > button:hover, body .artifact-menu > button:focus-visible {
 /* Resplandor accent en los artifacts finales (resumen del cotizador y panel de info sobre el mapa): un brillo radial
    tenue que nace abajo a la izquierda, como la referencia, sobre el fondo y el stroke que ya tenían. */
 body .float-island:has(.af-qr) .float-island__surface::before {
-  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .13) 0%, rgb(126 79 255 / .05) 45%, transparent 75%), var(--artifact-bg, #0a0a0a);
+  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .077) 45%, transparent 75%), var(--artifact-bg, #0a0a0a);
 }
 body .af-trk-map .af-trk-panel {
-  background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .13) 0%, rgb(126 79 255 / .045) 48%, transparent 78%), rgb(0 0 0 / .4);
+  background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .069) 48%, transparent 78%), rgb(0 0 0 / .4);
 }
 
 /* Adjuntos: al abrir, la entrada la hace la animación de burbuja (bubble-buttons.js); el CSS solo cuida hover y cierre. */
 @media (prefers-reduced-motion: no-preference) {
   #message-field.is-attaching > .attachment-menu > button { transition: background-color var(--transition), border-color var(--transition); }
 }
+
+/* Botón de artifacts del input: flecha hacia arriba con un pulso accent constante mientras haya artifacts en el chat. */
+.field > .input-artifact:not([hidden]) { isolation: isolate; overflow: visible; }
+.field > .input-artifact:not([hidden])::before,
+.field > .input-artifact:not([hidden])::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; pointer-events: none; }
+.field > .input-artifact:not([hidden])::before { background: rgb(126 79 255 / .16); animation: input-artifact-breathe 2.4s ease-in-out infinite; }
+.field > .input-artifact:not([hidden])::after { border: 1.5px solid rgb(126 79 255 / .55); animation: input-artifact-pulse 2.4s cubic-bezier(.22, 1, .36, 1) infinite; }
+@keyframes input-artifact-breathe { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes input-artifact-pulse { 0% { opacity: .9; transform: scale(.9); } 70%, 100% { opacity: 0; transform: scale(1.75); } }
+@media (prefers-reduced-motion: reduce) { .field > .input-artifact:not([hidden])::before, .field > .input-artifact:not([hidden])::after { animation: none; } }
