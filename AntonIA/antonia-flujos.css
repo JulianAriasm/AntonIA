@@ -1704,3 +1704,26 @@ body .field.is-dictating > .input-add { right: 164px; }
 @media (max-width: 760px) { body .field.is-dictating > .input-add { right: 112px; } }
 @media (max-width: 600px) { body .field.is-dictating > .input-add { right: 106px; } }
 @media (prefers-reduced-motion: reduce) { body .field > .input-add { transition: none; } }
+
+/* Header · Glass (Figma: luz −45°, refracción 24, profundidad 44, dispersión 100, escarcha 16, separación 0).
+   - Relleno: negro al 40 %.
+   - Escarcha: blur de 16 px del fondo.
+   - Luz −45°: borde especular #fafbfc al 60 % arriba a la izquierda y un brillo diagonal que se apaga hacia el centro.
+   - Profundidad/refracción: sombra interna que oscurece y curva los bordes, como el grosor del vidrio.
+   - Dispersión: un leve halo frío/cálido en los bordes opuestos (separación de color del vidrio). */
+body header.site-header, body header.site-header.is-scrolled, body header.site-header.is-process {
+  background: rgb(0 0 0 / .4);
+  box-shadow:
+    inset 1px 1px 0 rgb(250 251 252 / .6),
+    inset -1px -1px 0 rgb(250 251 252 / .1),
+    inset 3px 2px 6px -3px rgb(150 180 255 / .22),
+    inset -3px -2px 6px -3px rgb(255 160 190 / .16);
+}
+body header.site-header::before {
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+  background: linear-gradient(135deg, rgb(250 251 252 / .14) 0%, rgb(250 251 252 / .04) 30%, transparent 56%);
+  box-shadow: inset 0 0 14px rgb(0 0 0 / .32), inset 0 -6px 12px -8px rgb(250 251 252 / .1);
+}
+@media (max-width: 760px) {
+  body header.site-header, body header.site-header.is-scrolled, body header.site-header.is-process { background: rgb(0 0 0 / .4); }
+}
