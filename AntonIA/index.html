@@ -384,6 +384,9 @@ main {
 }
 body:has(#home.is-chat) { overflow: hidden; }
 body:has(#home.is-chat.is-chat-transitioning) .portal-home { display: block; }
+/* Mientras se sale del chat con scroll, el contenido de abajo sube detrás del chat (fijo, movido por JS). */
+body:has(#home.is-chat.is-chat-peeking) .portal-home { display: block; position: fixed; z-index: 0; top: 0; left: 0; right: 0; will-change: transform; }
+#home.is-chat.is-chat-peeking > .conversation { will-change: transform; }
 #home.is-chat.is-chat-transitioning { background: #0a0a0a; will-change: opacity, transform; }
 #home.is-chat.is-chat-entering { opacity: 0; }
 #home.is-chat::before {
@@ -816,6 +819,9 @@ body #home.is-chat::after { background: linear-gradient(0deg, #0a0a0a 0%, rgba(1
     transition: box-shadow 150ms var(--ease-out);
   }
   #home { position: relative; z-index: 4; }
+  /* El brillo de bordes (varía con el volumen de la voz) va por encima de todo: header, chat, blur y degradados. */
+  #mobile-glow-frame { display: none; }
+  body:has(#mobile-voice-aurora:not([hidden])) > #mobile-glow-frame { display: block; position: fixed; inset: 0; z-index: 2147483000; border-radius: 24px; pointer-events: none; transition: box-shadow 150ms var(--ease-out); }
   body:has(#mobile-voice-aurora:not([hidden])) .input-aura,
   .field.is-dictating > .input-aura { display: none; }
   .field.is-dictating,
@@ -1619,8 +1625,8 @@ header.site-header::before { content: ''; position: absolute; inset: 0; z-index:
 <section class="intro" aria-labelledby="page-title">
   <!-- Logo Inter del estado inicial · Figma 2520:34790 -->
   <img class="intro-logo" src="data:image/svg+xml;base64,PCEtLSBJbnRlciDCtyBGaWdtYSAyNzE5OjY0MDggwrcgTG9nby9JY29uL2xnL0xpZ2h0IC0tPgo8c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgdmlld0JveD0iMCAwIDU2IDU2IiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8cGF0aCBkPSJNMzUuNTMwNiAxNi45MTg4QzM4LjAyNDUgMTYuOTE4OCA0MC4wNDY5IDE0LjkyMTkgNDAuMDQ2OSAxMi40NTk0QzQwLjA0NjkgOS45OTY5NSAzOC4wMjQ1IDggMzUuNTMwNiA4QzMzLjAzNjggOCAzMS4wMTQ0IDkuOTk2OTUgMzEuMDE0NCAxMi40NTk0QzMxLjAxNDQgMTQuOTIxOSAzMy4wMzY4IDE2LjkxODggMzUuNTMwNiAxNi45MTg4WiIgZmlsbD0iI0ZFRkVGRSIvPgo8cGF0aCBkPSJNMzguNjQ4IDI5LjQ4MzJDMzcuOTk2MiAyOS40ODMyIDM3LjM0MTggMjkuMjUxNyAzNi44MjE0IDI4Ljc4MzZDMzMuMTUwMiAyNS40ODQyIDI4LjgwOTEgMjMuNjE3IDIzLjkxNDIgMjMuMjMyOUMyMC4xNzM0IDIyLjk0MDMgMTcuNDg4OSAyMy42NjUzIDE3LjQ2MDUgMjMuNjczQzE2LjAyMDQgMjQuMDgyNSAxNC41MjEgMjMuMjYwOCAxNC4xMDYyIDIxLjgzODhDMTMuNjkxNCAyMC40MTY4IDE0LjUyODcgMTguOTI4NiAxNS45Njg5IDE4LjUxOTFDMTYuNTEyNSAxOC4zNjM5IDI5LjM4ODggMTQuODUwOCA0MC40NzcyIDI0LjgyMDJDNDEuNTg1IDI1LjgxNzQgNDEuNjY0OCAyNy41MTE3IDQwLjY1NzUgMjguNjA1NUM0MC4xMjE2IDI5LjE4NTUgMzkuMzg3NCAyOS40ODA2IDM4LjY1MDYgMjkuNDgwNkwzOC42NDggMjkuNDgzMloiIGZpbGw9IiNGRUZFRkUiLz4KPHBhdGggZD0iTTM5LjI4MTggNDcuOTk5OUMzNy45MjE1IDQ3Ljk5OTkgMzYuNzQ5MyA0Ni45OTI2IDM2LjU4OTUgNDUuNjI2NUMzNS45NDU1IDQwLjEzNDMgMzMuNjI2OCAzNi4yNTIzIDI5LjY5MjggMzQuMDkyNUMyNi42NTc5IDMyLjQyMzggMjMuNzAyOSAzMi4zODU2IDIzLjY3NDYgMzIuMzg1NkMyMi4xODI5IDMyLjM4ODEgMjAuOTYxNyAzMS4yMDAxIDIwLjk1NCAyOS43MTk2QzIwLjk0NjMgMjguMjM5MSAyMi4xNjIzIDI3LjAzMzMgMjMuNjYxNyAyNy4wMjU2QzIzLjgzNjkgMjcuMDI1NiAyNy44NDMgMjcuMDMwNyAzMi4wNzMzIDI5LjI2OTNDMzUuOTk0NCAzMS4zNDUxIDQwLjg5NzEgMzUuNzU4OCA0MS45ODE3IDQ1LjAxMDlDNDIuMTU0MyA0Ni40ODEyIDQxLjA4NTIgNDcuODExNyAzOS41OTYxIDQ3Ljk4MjFDMzkuNDkwNSA0Ny45OTQ5IDM5LjM4NDggNDcuOTk5OSAzOS4yODE4IDQ3Ljk5OTlaIiBmaWxsPSIjRkVGRUZFIi8+CjxwYXRoIGQ9Ik0yOC40MTc1IDM4LjAxMjdDMjYuNDAyOSAzNi42MzEzIDIzLjg5MSAzNS44Mzc2IDIxLjUyNTkgMzUuODM3NkMxOS43NTYgMzUuODM3NiAxOC4xNDg0IDM2LjI1NzQgMTYuNzQ2OSAzNy4wODQxQzE1LjgxNjkgMzcuNjMxMSAxNS40MTc1IDM4LjYwNzkgMTUuNzAzNSAzOS42MzA2QzE2LjAwNDkgNDAuNzA2NiAxNi45MjQ3IDQxLjQ1NzEgMTcuOTQyMyA0MS40NTcxQzE4LjM0NjggNDEuNDU3MSAxOC43NDYxIDQxLjM0MDEgMTkuMTM1MSA0MS4xMTExQzE5LjIzMDUgNDEuMDU1MSAxOS40MjExIDQwLjk3ODggMTkuNTAxIDQwLjk0ODNDMTkuNTEzOCA0MC45NDMyIDE5LjUyOTMgNDAuOTM4MSAxOS41NDczIDQwLjkyOEMyMC4xNjA1IDQwLjczNDYgMjAuNjI2OCA0MC42MDc0IDIwLjg2MTIgNDAuNTYxNkMyMC45MTUzIDQwLjU1OTEgMjEuMDMxMyA0MC41NDY0IDIxLjEyOTIgNDAuNTM4N0MyMS4xOTM2IDQwLjUzMzcgMjEuMjUwMyA0MC41MjYgMjEuMjY4MyA0MC41MjZDMjEuNDMwNiA0MC41MTU4IDIxLjU5NTUgNDAuNTEwOCAyMS43NjA0IDQwLjUxMDhDMjEuODE5NiA0MC41MTA4IDIxLjg4MTUgNDAuNTEwOCAyMS45NDA3IDQwLjUxMDhDMjIuMzYwNiA0MC41MjA5IDIyLjYxNTcgNDAuNTQ4OSAyMi45ODY3IDQwLjYzMDNDMjMuOTg2MyA0MC44NDkxIDI0LjkxNjMgNDEuMjc5IDI1Ljk5NTggNDIuMDE5M0MyNi4zMjA0IDQyLjI0MzEgMjYuNzE0NiA0Mi4zNjAyIDI3LjEzNzEgNDIuMzYwMkMyNy45ODQ3IDQyLjM2MDIgMjguODM0OSA0MS44OTIxIDI5LjI0NzEgNDEuMTkyNUMyOS44ODM0IDQwLjExNjUgMjkuNTM1NiAzOC43Nzg0IDI4LjQxNDkgMzguMDEwMUwyOC40MTc1IDM4LjAxMjdaIiBmaWxsPSIjRkVGRUZFIi8+Cjwvc3ZnPgo=" alt="Inter Rapidísimo" width="56" height="56">
-  <h1 id="page-title" aria-label="Hola, ¿qué quieres hacer?"><span aria-hidden="true"><span id="title-prefix">Hola, ¿qué quieres </span><span class="title-rotator" id="title-rotator"><span class="title-word">hacer?</span></span></span></h1>
-  <template id="title-words"><span>hacer?</span><span>enviar?</span><span>rastrear?</span><span>cotizar?</span><span>seguir?</span></template>
+  <!-- Bienvenida · Figma 4893:69933: entra palabra por palabra, de desenfocada a nítida. -->
+  <h1 id="page-title" class="intro-welcome" aria-label="Bienvenidos a Inter Rapidísimo"><span aria-hidden="true"><span class="welcome-line"><span class="welcome-word" style="--i:0">Bienvenidos</span> <span class="welcome-word" style="--i:1">a</span></span><span class="welcome-line"><span class="welcome-word" style="--i:2">Inter</span> <span class="welcome-word" style="--i:3">Rapidísimo</span></span></span></h1>
 </section>
 <section class="conversation" id="conversation" aria-label="Conversación" aria-live="polite" hidden></section>
 <!-- Contenedor del Input y acciones sugeridas -->
@@ -1945,29 +1951,131 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
     if (backScrollBtn) backScrollBtn.hidden = true;
     syncFloatingComposer();
   };
-  let wheelOverflow = 0, lastWheelAt = 0;
-  conversationEl.addEventListener('wheel', event => {
+  // Salida continua del chat: al llegar al final, seguir bajando empuja el chat hacia arriba y el contenido de abajo
+  // sube detrás, como si la página siguiera. Cuando el final del chat toca el header, se suelta el chat y se sigue
+  // navegando el contenido (el input pasa a flotar con su animación de siempre). Sin saltos de pantalla.
+  const siteHeader = document.querySelector('.site-header');
+  // El recorrido de salida/entrada va más lento que el scroll normal para que se lea como una transición.
+  const PEEK_SPEED = .55;
+  let peek = 0, peekBase = null, peekIdle = 0, peekAnim = 0, peekDir = 1, peekLocked = false;
+  // Lleva el recorrido a un punto con una animación propia (no depende de la inercia del trackpad).
+  const animatePeekTo = (target, duration, done) => {
+    cancelAnimationFrame(peekAnim);
+    const from = peek, t0 = performance.now();
+    const ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / duration);
+      peek = from + (target - from) * ease(k);
+      if (k >= 1) peek = target;
+      applyPeek();
+      if (k < 1 && peekBase) peekAnim = requestAnimationFrame(step); else done?.();
+    };
+    peekAnim = requestAnimationFrame(step);
+  };
+  const lastContentBottom = () => {
+    const kids = [...conversationEl.children].filter(el => !el.hidden && el.getClientRects().length);
+    return kids.length ? kids.at(-1).getBoundingClientRect().bottom : conversationEl.getBoundingClientRect().top;
+  };
+  const startPeek = () => {
+    const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+    const chatEnd = lastContentBottom();
+    // El contenido de abajo entra desde el borde inferior y llega bajo el header justo cuando el final del chat lo toca.
+    peekBase = {chatEnd, headerBottom, portalStart: Math.max(chatEnd + 48, window.innerHeight), portalEnd: headerBottom};
+    homeEl.classList.add('is-chat-peeking');
+  };
+  const clearPeek = () => {
+    cancelAnimationFrame(peekAnim); clearTimeout(peekIdle);
+    conversationEl.style.transform = '';
+    if (portalEl) portalEl.style.transform = '';
+    homeEl.classList.remove('is-chat-peeking');
+    peek = 0; peekBase = null; peekLocked = false;
+  };
+  const finishPeek = () => {
+    const screenTop = peekBase.portalEnd;
+    clearPeek();
+    document.getElementById('message')?.blur();
+    homeEl.classList.remove('is-chat');
+    // El contenido queda exactamente donde estaba en pantalla: se ajusta el scroll de la página a esa posición.
+    const docTop = portalEl ? portalEl.getBoundingClientRect().top + window.scrollY : 0;
+    window.scrollTo({top: Math.max(0, docTop - screenTop), behavior: 'instant'});
+    if (backScrollBtn) backScrollBtn.hidden = true;
+    syncFloatingComposer();
+  };
+  const applyPeek = () => {
+    if (!peekBase) return;
+    if (peek <= 0) { clearPeek(); return; }
+    const distance = Math.max(1, peekBase.chatEnd - peekBase.headerBottom);
+    if (peek >= distance) { peek = distance; finishPeek(); return; }
+    conversationEl.style.transform = `translateY(${-peek}px)`;
+    const k = peek / distance;
+    if (portalEl) portalEl.style.transform = `translateY(${peekBase.portalStart + (peekBase.portalEnd - peekBase.portalStart) * k}px)`;
+  };
+  // Si se suelta a mitad de camino: avanza hasta salir si ya recorrió buena parte; si no, vuelve al chat.
+  const settlePeek = () => {
+    if (!peekBase) return;
+    const distance = Math.max(1, peekBase.chatEnd - peekBase.headerBottom);
+    const k0 = peek / distance;
+    // Bajando: sale si ya recorrió más de un tercio. Subiendo: siempre termina de entrar al chat.
+    const target = peekDir > 0 && k0 > .35 ? distance : 0, from = peek, t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - k, 3);
+      peek = from + (target - from) * e; applyPeek();
+      if (k < 1 && peekBase) peekAnim = requestAnimationFrame(step);
+    };
+    peekAnim = requestAnimationFrame(step);
+  };
+  const pushPeek = dy => {
+    if (peekLocked) return true;
+    // Cada evento mueve como máximo 28 px: la inercia del trackpad no produce saltos.
+    dy = Math.max(-28, Math.min(28, dy));
+    cancelAnimationFrame(peekAnim);
+    if (!peekBase) { if (dy <= 0) return false; startPeek(); }
+    peekDir = dy >= 0 ? 1 : -1;
+    peek = Math.max(0, peek + dy * PEEK_SPEED); applyPeek();
+    clearTimeout(peekIdle); peekIdle = setTimeout(settlePeek, 260);
+    return true;
+  };
+  homeEl.addEventListener('wheel', event => {
     if (homeEl.classList.contains('is-chat-exiting')) { event.preventDefault(); return; }
-    if (!homeEl.classList.contains('is-chat') || event.deltaY <= 0 || event.ctrlKey || hasNestedScroll(event.target) || !atChatEnd()) {
-      wheelOverflow = 0;
-      return;
-    }
-    event.preventDefault();
-    const now = performance.now();
-    if (now - lastWheelAt > 450) wheelOverflow = 0;
-    wheelOverflow += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? conversationEl.clientHeight : 1);
-    lastWheelAt = now;
-    if (wheelOverflow >= 48) { wheelOverflow = 0; exitChatToPage(); }
+    if (!homeEl.classList.contains('is-chat') || event.ctrlKey || homeEl.classList.contains('is-chat-transitioning')) return;
+    if (peekLocked) { event.preventDefault(); return; }
+    if (!peekBase && (hasNestedScroll(event.target) || event.target.closest?.('.interaction') || !atChatEnd())) return;
+    const dy = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? conversationEl.clientHeight : 1);
+    if (pushPeek(dy)) event.preventDefault();
   }, {passive: false});
-  let touchStartY = 0, touchStartedAtEnd = false;
-  conversationEl.addEventListener('touchstart', event => {
-    touchStartedAtEnd = event.touches.length === 1 && !hasNestedScroll(event.target) && atChatEnd();
-    if (touchStartedAtEnd) touchStartY = event.touches[0].clientY;
+  // Volver al chat subiendo desde el contenido: cuando el contenido llega al header, el chat entra desde arriba
+  // (el mismo recorrido de la salida, al revés) en lugar de aparecer de golpe.
+  homeEl.addEventListener('antonia:chat-peek-enter', () => {
+    if (homeEl.classList.contains('is-chat') || !portalEl) return;
+    const portalScreen = portalEl.getBoundingClientRect().top;
+    homeEl.classList.remove('is-floating-composer');
+    homeEl.classList.add('is-chat');
+    window.scrollTo({top: 0, behavior: 'instant'});
+    conversationEl.scrollTo({top: conversationEl.scrollHeight, behavior: 'instant'});
+    startPeek();
+    const distance = Math.max(1, peekBase.chatEnd - peekBase.headerBottom);
+    const k = Math.min(1, Math.max(0, (portalScreen - peekBase.portalStart) / (peekBase.portalEnd - peekBase.portalStart)));
+    peekDir = -1;
+    peek = Math.max(1, k * distance);
+    conversationEl.style.transform = `translateY(${-peek}px)`;
+    portalEl.style.transform = `translateY(${portalScreen}px)`;
+    // La entrada corre sola (1 s, suave al inicio y al final) e ignora la inercia que siga llegando del scroll.
+    clearTimeout(peekIdle);
+    peekLocked = true;
+    animatePeekTo(0, 1000, () => { peekLocked = false; });
+  });
+  let touchY = null;
+  homeEl.addEventListener('touchstart', event => {
+    touchY = event.touches.length === 1 && homeEl.classList.contains('is-chat') && !hasNestedScroll(event.target) && (peekBase || atChatEnd()) ? event.touches[0].clientY : null;
   }, {passive: true});
-  conversationEl.addEventListener('touchend', event => {
-    if (touchStartedAtEnd && event.changedTouches.length && touchStartY - event.changedTouches[0].clientY > 56 && atChatEnd()) exitChatToPage();
-    touchStartedAtEnd = false;
-  }, {passive: true});
+  homeEl.addEventListener('touchmove', event => {
+    if (touchY == null || !homeEl.classList.contains('is-chat')) return;
+    const y = event.touches[0].clientY, dy = touchY - y;
+    touchY = y;
+    if (!peekBase && (dy <= 0 || !atChatEnd())) return;
+    if (pushPeek(dy / PEEK_SPEED * .85)) { clearTimeout(peekIdle); event.preventDefault(); }
+  }, {passive: false});
+  homeEl.addEventListener('touchend', () => { touchY = null; if (peekBase && !peekLocked) settlePeek(); }, {passive: true});
   syncFloatingComposer();
 })();
 
@@ -2017,7 +2125,9 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
     lastScrollY = y;
     if (movingUp && hasActiveChat() && !homeEl.classList.contains('is-chat') && portalEl) {
       const portalTop = portalEl.getBoundingClientRect().top + y;
-      if (y <= portalTop - 32) enterChat();
+      const headerBottom = header.getBoundingClientRect().bottom;
+      if (portalEl.getBoundingClientRect().top >= headerBottom - 1) homeEl.dispatchEvent(new Event('antonia:chat-peek-enter'));
+      else if (y <= portalTop - 32) enterChat();
     }
     cancelAnimationFrame(scrollRaf);
     scrollRaf = requestAnimationFrame(sync);
@@ -2100,6 +2210,8 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   const intro = document.querySelector('.intro');
   const main = document.querySelector('#home');
   const input = document.querySelector('#message');
+  // Sin rotador (la bienvenida reemplazó el título rotativo) no hay nada que animar aquí.
+  if (!rotator || !document.querySelector('#title-words')) return;
   const words = [...document.querySelector('#title-words').content.children].map(word => word.textContent);
   const prefixNode = document.querySelector('#title-prefix');
   const prefix = prefixNode.textContent;
@@ -2632,6 +2744,8 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   const mobileAurora = document.querySelector('#mobile-voice-aurora');
   const mobileAuroraBlob = document.querySelector('#mobile-aurora-blob');
   const mobileGlowFrame = document.querySelector('#mobile-glow-frame');
+  // El marco de brillo de la voz vive en la capa más alta del body: queda sobre el header, el chat y sus blur.
+  if (mobileGlowFrame && mobileGlowFrame.parentElement !== document.body) document.body.append(mobileGlowFrame);
   const isMobileAuroraViewport = () => window.matchMedia('(max-width: 760px)').matches;
   let mobileAuroraRaf = 0, mobileSpeechEnergy = 0, mobileAuroraLevel = 0.18;
   function applyMobileAurora(v, speakingAi) {
@@ -3115,7 +3229,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
     <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261216-hover3">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261216-glow2">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
 
 <style data-source="input-compacto">
@@ -3144,10 +3258,12 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 #home .field.is-compact > :is(.input-add, .input-artifact, .attachment-menu, .artifact-menu) { display: none !important; }
 </style>
 <script src="js/antonia-routes.js?v=20261216-glow1"></script>
-<script src="js/antonia-map.js?v=20261216-glow3"></script>
+<script src="js/antonia-map.js?v=20261216-pts1"></script>
 <script src="assets/municipios-colombia.js?v=20261129-1"></script>
 <script src="js/float-island.js?v=20261214-mod1"></script>
-<script src="js/antonia-flujos.js?v=20261216-hover3"></script>
+<script src="js/antonia-flujos.js?v=20261216-add2"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
+<script src="js/home-typing.js?v=20261216-type1"></script>
+<script src="js/bubble-buttons.js?v=20261216-bub2"></script>
 </body>
 </html>

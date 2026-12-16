@@ -679,14 +679,18 @@
     return S.est <= 1 ? 0 : S.est === 2 ? 1 : S.est === 3 ? 2 : S.est === 4 ? 3 : S.est === 13 ? 5 : 4;
   }
   // Chips de guías: con varias guías consultadas, permiten cambiar de guía o quitarla sin salir del seguimiento.
+  const MAX_GUIAS = 5;
   function guideChipsHTML(active) {
-    const set = S.guideSet || [];
-    if (set.length < 2 || !set.includes(active)) return '';
+    // Siempre hay chip (también con una sola guía) y, mientras haya cupo (menos de 5), un chip «+» para agregar guías.
+    const set = S.guideSet?.includes(active) ? S.guideSet : [active];
+    const single = set.length === 1;
     const chips = set.map(guia => {
       const info = guideInfo(guia), on = guia === active;
-      return `<span class="af-guide-chip${on ? ' is-active' : ''}" data-guide-chip="${guia}"><button type="button" class="af-guide-chip-main" data-switch-guia="${guia}" role="tab" aria-selected="${on}" title="${esc(info.route)} · ${esc(info.status)}">${esc(guia)}</button><button type="button" class="af-guide-chip-x" data-drop-guia="${guia}" aria-label="Quitar guía ${guia}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`;
+      const close = single ? '' : `<button type="button" class="af-guide-chip-x" data-drop-guia="${guia}" aria-label="Quitar guía ${guia}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+      return `<span class="af-guide-chip${on ? ' is-active' : ''}${single ? ' is-single' : ''}" data-guide-chip="${guia}"><button type="button" class="af-guide-chip-main" data-switch-guia="${guia}" role="tab" aria-selected="${on}" title="${esc(info.route)} · ${esc(info.status)}">${esc(guia)}</button>${close}</span>`;
     }).join('');
-    return `<div class="af-guide-chips" role="tablist" aria-label="Tus guías">${chips}</div>`;
+    const add = set.length < MAX_GUIAS ? `<button type="button" class="af-guide-add" data-add-guia aria-label="Agregar guías a la consulta" title="Agregar guías"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>` : '';
+    return `<div class="af-guide-chips" role="tablist" aria-label="Tus guías">${chips}${add}</div>`;
   }
   // Información completa del envío (antes «Ver más» del seguimiento): ahora es la primera opción de «Realizar cambios».
   function fullInfoHTML() {
@@ -954,6 +958,7 @@
     // El OTP se ingresa exclusivamente en las casillas del componente dentro del chat.
     else if (t?.auth === 'otp') prompt = 'Cuéntame qué necesitas';
     else if (t?.picking) prompt = '¿Qué cambio quieres realizar?';
+    else if (S.addingGuides) prompt = 'Ingresa tu número de guía(s) adicionales a consultar';
     else if (t?.await) prompt = 'Escribe el número de guía';
     else if (S.step === 1) prompt = routeDraft.o ? 'Elige o escribe la ciudad de destino' : 'Escribe origen y destino';
     else if (S.step === 2) prompt = '¿Qué vas a enviar? Indica peso y medidas';
@@ -1046,6 +1051,9 @@
     riseTurn(block);
     // Paso del valor declarado: el input del chat queda activo para digitar la cifra.
     if (block.querySelector('.af-value-card [data-value-range]')) requestAnimationFrame(() => input.focus({preventScroll: true}));
+    // Código OTP: el primer dígito queda activo para digitar de una vez.
+    const otpFirst = block.querySelector('[data-otp-digit]:not(:disabled)');
+    if (otpFirst) requestAnimationFrame(() => setTimeout(() => { if (otpFirst.isConnected && !otpFirst.disabled) otpFirst.focus({preventScroll: true}); }, 0));
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     watchAccFrames(block);
@@ -1134,6 +1142,26 @@
       .filter(digits => digits.length >= 9 && digits.length <= 15);
     const guias = [...new Set(guideTokens.length ? guideTokens : (text.match(/\b\d{13}\b/g) || []))];
     const g = guias[0] || (text.match(/\b\d(?:[ .-]*\d){5,}\b/) || [''])[0].replace(/\D/g, '');
+    // Guías adicionales desde el chip «+»: se suman a la consulta y el artifact se actualiza en su lugar.
+    if (S.addingGuides) {
+      S.addingGuides = false;
+      const nuevas = guias.filter(x => x.length === 13);
+      const root = floatIsland.element.isConnected && !floatIsland.element.hidden ? floatIsland.element.querySelector('.af-trk') : null;
+      if (nuevas.length && root && S.tr?.guia) {
+        spin(); await wait(900);
+        const set = S.guideSet?.includes(S.tr.guia) ? S.guideSet : [S.tr.guia];
+        const fresh = nuevas.filter(x => !set.includes(x)), added = fresh.slice(0, Math.max(0, MAX_GUIAS - set.length));
+        if (!added.length) return agent(fresh.length ? `Ya tienes el máximo de ${MAX_GUIAS} guías en esta consulta.` : 'Esas guías ya están en tu consulta.');
+        S.guideSet = [...set, ...added];
+        // El artifact anterior se elimina (sin dejar copia) y el nuevo, con todas las guías, se genera debajo del mensaje.
+        S.tr = {guia: added[0], tab: 'mapa'}; applyGuideState(added[0]); S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
+        keptMapWrap = null; discardIsland(); trackPanelH = null;
+        setVivo('rastreo', null);
+        const left = fresh.length - added.length;
+        return agent(`Listo, agregué ${added.length === 1 ? `la guía <b>${added[0]}</b>` : `${added.length} guías`} a tu consulta.${left ? ` Solo caben ${MAX_GUIAS} por consulta; ${left === 1 ? 'una no se agregó' : `${left} no se agregaron`}.` : ''}`);
+      }
+      updateComposerLabel();
+    }
     // Atajo por intención: «cambiar … guía X» va directo a la validación, sin pasar por el rastreo.
     if (/cambi|modific|reprogram|devolver|devoluci|redirig|autoriz/i.test(text) && g.length === 13 && S.step !== 3) {
       const want = findCambio(text), verified = t && t.guia === g && t.auth === 'ok';
@@ -1148,7 +1176,6 @@
       spin(); await wait(1300);
       S.tr = {await: true};
       // Máximo 5 guías por consulta: si llegan más, se muestran las primeras 5 y se avisa.
-      const MAX_GUIAS = 5;
       const shown = guias.slice(0, MAX_GUIAS);
       const intro = guias.length > MAX_GUIAS
         ? `Puedo consultar máximo ${MAX_GUIAS} guías a la vez. Aquí tienes el seguimiento de las primeras ${MAX_GUIAS}; las demás (${guias.length - MAX_GUIAS}) escríbelas en otro mensaje.`
@@ -1171,7 +1198,7 @@
       spin(); await wait(1300);
       if (!g) { S.tr = {await: true}; return agent('Claro. Para seguir tu envío dame el número de guía.'); }
       if (g.length !== 13) { S.tr = {await: true}; return agent(`No encontré la guía <b>${esc(g)}</b>. Revisa que tenga 13 dígitos y escríbela de nuevo.`); }
-      if (!S.guideSet?.includes(g)) S.guideSet = null;
+      if (!S.guideSet?.includes(g)) S.guideSet = [g];
       S.tr = {guia: g, tab: 'mapa'}; applyGuideState(g); S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
       keptMapWrap = null;
       retireIsland(); trackPanelH = null;
@@ -1621,6 +1648,8 @@
   function changeArtifactHTML() {
     const t = S.tr, id = t.form, F = FORMS[id], V = t.vals || (t.vals = {}), skip = t.skip || (t.skip = {}), errors = t.errors || (t.errors = {});
     const title = id === 'tercero' ? 'Autorizar entrega en punto Interrapidísimo' : (CAMBIOS[id] || F.t);
+    // Con punto Inter, el mapa ocupa todo el artifact (como «Sigue tu envío») y la info del cambio va en el panel glass.
+    const withMap = campos(id).some(f => f[0] === 'dd' && /punto inter/i.test(f[1]));
     const fieldsHtml = campos(id).map((f, i) => {
       const type = f[0], label = f[1];
       if (type === 'note' || type === 'h') return '';
@@ -1629,7 +1658,7 @@
         const cur = String(V[i] || '');
         const chips = opts.map(opt => `<button type="button" class="af-island-dd-chip" data-island-dd="${i}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('');
         const ddMissing = t.submitTried && !f[3] && !cur;
-        const pointsSlot = /punto inter/i.test(label) ? '<div class="af-points-slot" data-points-slot></div>' : '';
+        const pointsSlot = /punto inter/i.test(label) && !withMap ? '<div class="af-points-slot" data-points-slot></div>' : '';
         return `<div class="af-island-field${ddMissing ? ' is-missing' : ''}"><span class="af-island-field-lbl">${esc(label)}</span>${pointsSlot}<div class="af-island-field-chips" role="group" aria-label="${esc(label)}">${chips}</div>${ddMissing ? `<span class="af-island-field-val is-error">Elige ${esc(low(label))}</span>` : ''}</div>`;
       }
       const err = errors[i];
@@ -1643,7 +1672,9 @@
       const shown = err || val || (flagged ? `Falta ${low(label)}` : f[3] ? 'Opcional' : '—');
       return `<div class="af-island-field${flagged ? ' is-missing' : ''}"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(shown)}</span></div>`;
     }).join('');
-    return `<div class="af-island-change" data-island-change="${esc(id)}"><p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc${t.submitTried && !V.tyc ? ' is-missing' : ''}"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label>${changeAlertHTML()}<div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div></div>`;
+    const body = `<p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc${t.submitTried && !V.tyc ? ' is-missing' : ''}"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label>${changeAlertHTML()}<div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div>`;
+    if (withMap) return `<div class="af-trk af-trk-map af-trk-island af-chg-map" data-island-change="${esc(id)}"><div class="af-points-slot" data-points-slot></div><section class="af-trk-panel af-chg-panel" aria-label="${esc(title)}"><div class="af-island-change">${body}</div></section></div>`;
+    return `<div class="af-island-change" data-island-change="${esc(id)}">${body}</div>`;
   }
   let keptMapWrap = null;
   // Cambio de pestaña publicado: el mapa se conserva y solo cambia el panel, que anima su altura (380 ms, curva de sheet de iOS).
@@ -1710,6 +1741,26 @@
     liveArtifactLabel = `Seguimiento · Guía ${guia}`;
     floatIsland.remember(markup);
   }
+  // Reconstruye la fila de chips (al quitar o agregar guías): aparece o desaparece el «+» y la «×» del último chip.
+  function refreshTrackChips(root) {
+    if (!root || !S.tr?.guia) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = guideChipsHTML(S.tr.guia);
+    const fresh = tmp.firstElementChild, old = trackChipsOf(root);
+    const hadAdd = Boolean(old?.querySelector('[data-add-guia]'));
+    if (old && fresh) { fresh.scrollLeft = old.scrollLeft; old.replaceWith(fresh); } else if (fresh) root.before(fresh);
+    // El «+» que reaparece (al bajar de 5 guías) brota del último chip como las burbujas del Spotlight de macOS.
+    const add = fresh?.querySelector('[data-add-guia]');
+    if (add && old && !hadAdd && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      add.animate([
+        {opacity: 0, transform: 'translateX(-30px) scale(.35)', filter: 'blur(6px)'},
+        {opacity: 1, transform: 'translateX(2px) scale(1.08)', filter: 'blur(0)', offset: .62},
+        {opacity: 1, transform: 'translateX(0) scale(.98)', offset: .82},
+        {opacity: 1, transform: 'none', filter: 'blur(0)'}
+      ], {duration: 620, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'});
+    }
+    floatIsland.remember(trackIslandHTML());
+  }
   function dropTrackGuide(root, guia) {
     const set = S.guideSet || [];
     const index = set.indexOf(guia);
@@ -1719,10 +1770,9 @@
     const chip = trackChipsOf(root)?.querySelector(`[data-guide-chip="${guia}"]`);
     const finish = () => {
       chip?.remove();
-      if (next.length < 2) trackChipsOf(root)?.remove();
       // Si se quita la guía activa, se pasa a la siguiente (o a la anterior si era la última).
       if (S.tr?.guia === guia && next.length) switchTrackGuide(root, next[Math.min(index, next.length - 1)]);
-      else floatIsland.remember(trackIslandHTML());
+      refreshTrackChips(root);
     };
     if (chip?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const a = chip.animate([{opacity: 1, transform: 'scale(1)', maxWidth: `${chip.offsetWidth}px`}, {opacity: 0, transform: 'scale(.7)', maxWidth: '0px', marginRight: '-8px'}], {duration: 260, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'forwards'});
@@ -1806,6 +1856,7 @@
       riseIsland();
       mountPointsMap();
       if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) trkEl.style.height = `${trackPanelH}px`; }
+      else if (floatIsland.element.querySelector('.af-chg-map')) requestAnimationFrame(fitTrackIsland);
       updateDockTitle();
       return;
     }
@@ -1859,6 +1910,14 @@
     }
     const switchChip = event.target.closest('[data-switch-guia]');
     if (switchChip && S.tr?.guia) { if (switchChip.dataset.switchGuia !== S.tr.guia) switchTrackGuide(trackRootFromChip(switchChip), switchChip.dataset.switchGuia); return; }
+    const addChip = event.target.closest('[data-add-guia]');
+    if (addChip && S.tr?.guia) {
+      // El input se activa para escribir las guías adicionales (se agregan a esta misma consulta).
+      S.addingGuides = true;
+      updateComposerLabel();
+      input.focus({preventScroll: true});
+      return;
+    }
     const dropChip = event.target.closest('[data-drop-guia]');
     if (dropChip && S.tr?.guia) { dropTrackGuide(trackRootFromChip(dropChip), dropChip.dataset.dropGuia); return; }
     const historyToggle = event.target.closest('[data-history-toggle]');
@@ -2054,6 +2113,14 @@
     const r = S.d.route;
     return `Cotización · ${r ? `${r.o} → ${r.d}` : 'Origen → Destino'}`;
   }
+  // Quita el artifact vivo sin conservar copia en el chat (para regenerarlo más abajo).
+  function discardIsland() {
+    pointsMap = null;
+    floatIsland.remember(null);
+    floatIsland.setOpen(false);
+    islandKeys = new Set();
+    liveArtifactKey = '';
+  }
   function retireIsland() {
     pointsMap = null;
     const el = floatIsland.element;
@@ -2110,7 +2177,7 @@
     // El header ya no se modifica en ningún momento (sin modo «proceso»); los artifacts se eligen desde el botón del input.
     const showProcessHeader = false;
     siteHeader.classList.toggle('is-process', showProcessHeader);
-    floatIsland.setWidth(trackActive ? (S.tr?.form ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
+    floatIsland.setWidth(trackActive ? (S.tr?.form && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
     floatIsland.setLabel(trackActive ? (S.tr?.form ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
     floatIsland.setOpen(islandShouldOpen);
     // Cotización y cambios viven en el input: barra mínima que se despliega y se cierra.

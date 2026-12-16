@@ -258,11 +258,18 @@
       let map = null, selected = '', markers = new Map(), userMarker = null;
       const pinHTML = name => `${PIN}<span class="af-point-label">${name.replace(/^Punto Inter\s*/i, '').replace(/^·\s*/, '')}</span>`;
       function paint() { markers.forEach((pin, name) => { const on = name === selected; pin.classList.toggle('is-selected', on); pin.setAttribute('aria-pressed', String(on)); }); }
+      // Si un panel flota sobre el mapa (cambio con punto Inter), los puntos se encuadran en el espacio libre a su derecha.
+      function panelInset() {
+        const panel = el.closest('.af-chg-map')?.querySelector('.af-chg-panel');
+        if (!panel) return 0;
+        const box = el.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+        return pr.width && pr.right > box.left ? Math.min(Math.round(pr.right - box.left), Math.round(box.width * .6)) : 0;
+      }
       function fitAll(duration) {
         if (!map) return;
         const bounds = points.reduce((b, p) => b.extend(p.at), new maplibregl.LngLatBounds(points[0].at, points[0].at));
         if (userMarker) bounds.extend(userMarker.getLngLat());
-        map.fitBounds(bounds, {padding: {top: 70, right: 70, bottom: 50, left: 50}, maxZoom: 16, duration: calm.matches ? 0 : duration});
+        map.fitBounds(bounds, {padding: {top: 70, right: 70, bottom: 50, left: 50 + panelInset()}, maxZoom: 16, duration: calm.matches ? 0 : duration});
       }
       function build() {
         if (map || !window.maplibregl || !el.isConnected || !el.clientWidth) return;
@@ -305,7 +312,7 @@
           const changed = name !== selected;
           selected = name || ''; paint();
           const point = points.find(p => p.name === selected);
-          if (map && point && changed) map.easeTo({center: point.at, zoom: Math.max(map.getZoom(), 16), duration: calm.matches ? 0 : 700, easing: t => 1 - Math.pow(1 - t, 3)});
+          if (map && point && changed) map.easeTo({center: point.at, padding: {top: 0, right: 0, bottom: 0, left: panelInset()}, zoom: Math.max(map.getZoom(), 16), duration: calm.matches ? 0 : 700, easing: t => 1 - Math.pow(1 - t, 3)});
         }
       };
     }
