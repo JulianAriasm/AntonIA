@@ -1608,7 +1608,7 @@ body .af-island-tyc.is-missing input:not(:checked) { background: none; box-shado
 @keyframes welcome-blur-in { from { opacity: 0; filter: blur(22px); transform: translateY(6px); } to { opacity: 1; filter: blur(0); transform: none; } }
 /* Móvil: el título escala con el ancho (nunca se sale), con margen lateral y aire frente al input. */
 @media (max-width: 600px) {
-  #home .intro-welcome { box-sizing: border-box; width: 100%; padding-inline: 24px; font-size: clamp(28px, 9.4vw, 40px); line-height: 1.12; overflow-wrap: break-word; }
+  #home .intro-welcome { box-sizing: border-box; width: 100%; padding-inline: 24px; font-size: clamp(20px, calc(9.4vw - 8px), 32px); line-height: 1.12; overflow-wrap: break-word; }
 }
 @media (prefers-reduced-motion: reduce) { #home .intro-welcome > span { animation: none; } }
 
