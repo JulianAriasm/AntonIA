@@ -1727,3 +1727,11 @@ body header.site-header::before {
 @media (max-width: 760px) {
   body header.site-header, body header.site-header.is-scrolled, body header.site-header.is-process { background: rgb(0 0 0 / .4); }
 }
+
+/* Dropdown de ciudades: mismo hover que los seleccionables (brillo accent abajo a la derecha, sin gris). */
+.af-city-option, .af-island-city-option { position: relative; isolation: isolate; overflow: hidden; }
+.af-city-option::after, .af-island-city-option::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: radial-gradient(120% 160% at 88% 125%, rgb(126 79 255 / .2), rgb(126 79 255 / .06) 55%, transparent 80%), linear-gradient(to bottom, rgb(126 79 255 / .015), rgb(126 79 255 / .09)); opacity: 0; transition: opacity .4s var(--ease-out); }
+body .af-city-option:is(:hover, :focus-visible, [aria-selected="true"]),
+body .af-island-city-option:is(:hover, :focus-visible) { background: transparent; outline: none; }
+.af-city-option:is(:hover, :focus-visible, [aria-selected="true"])::after,
+.af-island-city-option:is(:hover, :focus-visible)::after { opacity: 1; }
