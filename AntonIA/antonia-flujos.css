@@ -1747,13 +1747,10 @@ body .af-island-city-option:is(:hover, :focus-visible) { background: transparent
 .af-route-fields.is-morphing .af-route-field { border-color: transparent; }
 .af-otp-ok { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; border: 1px solid var(--color-ds-background-semantic-success-fourth, #21a67a); border-radius: 12px; background: rgb(33 166 122 / .12); color: #3fcf9c; font: 400 14px/20px var(--font); }
 .af-otp-ok path { stroke-dasharray: 1; }
-.af-otp-ok::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(33 166 122 / .5), transparent) no-repeat 0 0 / 34% 100%; transform: translateX(-40%); opacity: 0; }
 .af-otp-ok.is-entering { animation: af-otp-ok-in .2s linear; }
 .af-otp-ok.is-entering path { animation: af-otp-check .26s .14s cubic-bezier(.33, 1, .68, 1) backwards; }
-.af-otp-ok.is-entering::after { animation: af-otp-shine .5s .34s ease-in-out; }
 @keyframes af-otp-ok-in { from { opacity: 0; } }
 @keyframes af-otp-check { from { stroke-dashoffset: 1; } }
-@keyframes af-otp-shine { 0% { opacity: 1; transform: translateX(-40%); } 100% { opacity: 1; transform: translateX(105%); } }
 
 /* Móvil · input. En el home, dos filas y 118 px de alto (Figma 5136:22524); al comenzar la conversación se recoge
    a una sola fila de 58 px (Figma 4463:16721). Radio 24, 12 px de aire y botón de sonido en ambos.

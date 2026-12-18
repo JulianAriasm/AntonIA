@@ -1,14 +1,14 @@
 // AntonIA · campos que se dividen en móvil: código OTP (seis casillas) y ciudades de origen y destino (dos campos).
-// Entrada: un solo campo vacío; un haz lo recorre y lo corta en piezas con efecto líquido.
+// Entrada: un solo campo vacío se corta en piezas, de izquierda a derecha, con efecto líquido.
 // Verificado: las casillas se vuelven a unir en un solo campo, los dígitos se funden en el centro y aparece el visto.
 // Solo anima: al terminar quedan los campos reales, con su aspecto de siempre.
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const K = .5523;
   // Medidas de cada componente: piezas, separación, radio, cuello del corte, trazo y color del borde en reposo.
-  // Tiempos (ms): inicio del haz, recorrido, duración de cada corte y cierre. light: si el haz se ve al recorrer el campo (ciudades se divide sin él).
-  const OTP = {row: '.af-otp-digits', n: 6, gap: 8, r: 12, neck: 14, stroke: 1, line: [46, 48, 51], beam: 480, sweep: 540, cut: 380, rest: 40, light: true};
-  const ROUTE = {n: 2, gap: 12, r: 20, neck: 20, stroke: .5, line: [69, 72, 77], beam: 240, sweep: 60, cut: 340, rest: 60, light: false};
+  // Tiempos (ms): inicio, recorrido entre el primer y el último corte, duración de cada corte y cierre. glow: destello en el punto de corte.
+  const OTP = {row: '.af-otp-digits', n: 6, gap: 8, r: 12, neck: 14, stroke: 1, line: [46, 48, 51], beam: 480, sweep: 540, cut: 380, rest: 40, glow: false};
+  const ROUTE = {n: 2, gap: 12, r: 20, neck: 20, stroke: .5, line: [69, 72, 77], beam: 240, sweep: 60, cut: 340, rest: 60, glow: true};
   const ACCENT = [126, 79, 255], SUCCESS = [33, 166, 122];
   const clamp = v => Math.min(1, Math.max(0, v));
   const seg = (t, from, dur) => clamp((t - from) / dur);
@@ -76,18 +76,13 @@
 
   let uid = 0;
   function stage(form, shape) {
-    const {n: N, gap: GAP, r: R} = shape;
+    const {n: N, gap: GAP} = shape;
     const row = shape.row ? form.querySelector(shape.row) : form;
     const W = row.offsetWidth, H = row.firstElementChild.offsetHeight, w = (W - GAP * (N - 1)) / N, id = `af-otp-${++uid}`;
     const svg = el('svg', {class: 'af-otp-fx', width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true'});
     const defs = el('defs', {}, svg);
     const blur = el('filter', {id: `${id}-b`, x: '-200%', y: '-50%', width: '500%', height: '200%'}, defs);
     el('feGaussianBlur', {stdDeviation: '4 5'}, blur);
-    const trail = el('linearGradient', {id: `${id}-t`}, defs);
-    el('stop', {offset: 0, 'stop-color': mix(ACCENT, ACCENT, 0), 'stop-opacity': 0}, trail);
-    el('stop', {offset: 1, 'stop-color': mix(ACCENT, ACCENT, 0), 'stop-opacity': .5}, trail);
-    const clip = el('clipPath', {id: `${id}-c`}, defs);
-    el('rect', {width: W, height: H, rx: R}, clip);
     const path = el('path', {fill: 'none', 'stroke-width': shape.stroke}, svg);
     const glows = Array.from({length: N - 1}, (_, i) => el('ellipse', {cx: (i + 1) * (w + GAP) - GAP / 2, cy: H / 2, rx: 5, ry: H * .3, fill: mix(ACCENT, [255, 255, 255], .25), filter: `url(#${id}-b)`, opacity: 0}, svg));
     row.append(svg);
@@ -126,21 +121,15 @@
     const s = stage(form, shape), {W, H} = s;
     if (!W) { s.svg.remove(); form.classList.remove('is-morphing'); return; }
     const BEAM = shape.beam, SWEEP = shape.sweep, CUT = shape.cut, END = BEAM + SWEEP + CUT + shape.rest;
-    const beamBox = el('g', {'clip-path': `url(#${s.id}-c)`}, s.svg);
-    const tail = el('rect', {y: 0, width: 22, height: H, fill: `url(#${s.id}-t)`, opacity: 0}, beamBox);
-    const beam = el('rect', {y: 0, width: 2, height: H, fill: mix(ACCENT, [255, 255, 255], .3), opacity: 0}, beamBox);
     const passes = s.glows.map((_, i) => BEAM + SWEEP * ((i + 1) / shape.n) + 30);
     onCut?.(passes);
     await play(form, END, t => {
-      const b = seg(t, BEAM, SWEEP), x = b * W, on = shape.light && b > 0 && b < 1 ? Math.min(1, b * 12, (1 - b) * 12) : 0;
-      beam.setAttribute('x', x - 1); beam.setAttribute('opacity', on);
-      tail.setAttribute('x', x - 22); tail.setAttribute('opacity', on);
       const cuts = passes.map(at => seg(t, at, CUT));
       const tone = seg(t, BEAM, 160) * (1 - seg(t, END - 220, 220));
       s.path.setAttribute('d', outline(W, H, cuts, shape));
       s.path.setAttribute('stroke', mix(shape.line, ACCENT, tone));
       s.path.setAttribute('stroke-width', lerp(shape.stroke, 1, tone));
-      s.glows.forEach((g, i) => g.setAttribute('opacity', (Math.sin(Math.PI * Math.sqrt(cuts[i])) * .85).toFixed(3)));
+      s.glows.forEach((g, i) => g.setAttribute('opacity', (shape.glow ? Math.sin(Math.PI * Math.sqrt(cuts[i])) * .85 : 0).toFixed(3)));
     }, stopOn);
     s.svg.remove();
     form.classList.remove('is-morphing');
@@ -160,7 +149,7 @@
     });
     const starts = [320, 365, 420, 365, 320];
     let ok = null;
-    await play(form, 1500, t => {
+    await play(form, 1150, t => {
       const cuts = starts.map(at => 1 - inOut(seg(t, at, 220)));
       const tone = seg(t, 240, 200);
       s.path.setAttribute('d', outline(W, H, cuts, OTP));
