@@ -6,9 +6,9 @@
   const NS = 'http://www.w3.org/2000/svg';
   const K = .5523;
   // Medidas de cada componente: piezas, separación, radio, cuello del corte, trazo y color del borde en reposo.
-  // Tiempos (ms): inicio del haz, recorrido, duración de cada corte y cierre. Ciudades tarda 0,5 s menos que el OTP.
-  const OTP = {row: '.af-otp-digits', n: 6, gap: 8, r: 12, neck: 14, stroke: 1, line: [46, 48, 51], beam: 480, sweep: 540, cut: 380, rest: 40};
-  const ROUTE = {n: 2, gap: 12, r: 20, neck: 20, stroke: .5, line: [69, 72, 77], beam: 260, sweep: 380, cut: 270, rest: 30};
+  // Tiempos (ms): inicio del haz, recorrido, duración de cada corte y cierre. light: si el haz se ve al recorrer el campo (ciudades se divide sin él).
+  const OTP = {row: '.af-otp-digits', n: 6, gap: 8, r: 12, neck: 14, stroke: 1, line: [46, 48, 51], beam: 480, sweep: 540, cut: 380, rest: 40, light: true};
+  const ROUTE = {n: 2, gap: 12, r: 20, neck: 20, stroke: .5, line: [69, 72, 77], beam: 240, sweep: 60, cut: 340, rest: 60, light: false};
   const ACCENT = [126, 79, 255], SUCCESS = [33, 166, 122];
   const clamp = v => Math.min(1, Math.max(0, v));
   const seg = (t, from, dur) => clamp((t - from) / dur);
@@ -132,7 +132,7 @@
     const passes = s.glows.map((_, i) => BEAM + SWEEP * ((i + 1) / shape.n) + 30);
     onCut?.(passes);
     await play(form, END, t => {
-      const b = seg(t, BEAM, SWEEP), x = b * W, on = b > 0 && b < 1 ? Math.min(1, b * 12, (1 - b) * 12) : 0;
+      const b = seg(t, BEAM, SWEEP), x = b * W, on = shape.light && b > 0 && b < 1 ? Math.min(1, b * 12, (1 - b) * 12) : 0;
       beam.setAttribute('x', x - 1); beam.setAttribute('opacity', on);
       tail.setAttribute('x', x - 22); tail.setAttribute('opacity', on);
       const cuts = passes.map(at => seg(t, at, CUT));
@@ -187,7 +187,7 @@
     if (!ok) form.classList.remove('is-morphing');
   }
 
-  // Ciudades: el campo único se divide en origen y destino, y cada texto aparece cuando el haz ya pasó.
+  // Ciudades: el campo único se divide en origen y destino, y cada texto aparece al separarse.
   function route(row) {
     // Toma separación, radio y borde del campo real, para que el trazo encaje al terminar.
     const look = getComputedStyle(row.querySelector('.af-route-field'));
