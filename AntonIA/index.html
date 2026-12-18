@@ -1647,7 +1647,7 @@ header.site-header::before { content: ''; position: absolute; inset: 0; z-index:
 <label id="message-label" for="message" aria-live="polite">Cuéntame qué necesitas</label>
 <textarea id="message" name="message" rows="1" enterkeyhint="send" required maxlength="2000" aria-describedby="message-error"></textarea>
 <button class="round-button send" type="submit" aria-label="Enviar mensaje"><img src="assets/send.svg" alt="" width="16" height="16"></button>
-<button class="round-button expand" id="expand" type="button" aria-label="Dictar mensaje" aria-pressed="false" aria-controls="voice-capture"><picture><source media="(max-width: 760px)" srcset="assets/flujos/input-microphone.svg"><img src="assets/input-sound-dark.svg" alt="" width="16" height="16"></picture></button>
+<button class="round-button expand" id="expand" type="button" aria-label="Dictar mensaje" aria-pressed="false" aria-controls="voice-capture"><img src="assets/input-sound-dark.svg" alt="" width="16" height="16"></button>
 <!-- Controles CAOS del modo voz: micrófono, adjuntar, sonido de IA y terminar. -->
 <div class="voice-capture" id="voice-capture" role="group" aria-label="Controles de conversación por voz" hidden>
   <button class="round-button voice-action" id="voice-delete" type="button" aria-label="Eliminar grabación" title="Eliminar grabación"><img src="assets/caos-voice-speaker.svg" alt="" width="16" height="16"></button>
@@ -3229,7 +3229,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
     <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261218-in4">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261218-in5">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
 
 <style data-source="input-compacto">
@@ -3265,7 +3265,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <script src="js/antonia-flujos.js?v=20261218-in1"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
 <script src="js/home-typing.js?v=20261218-in1"></script>
-<script src="js/input-autosize.js?v=20261218-in1"></script>
+<script src="js/input-autosize.js?v=20261218-in2"></script>
 <script src="js/bubble-buttons.js?v=20261216-bub3"></script>
 </body>
 </html>

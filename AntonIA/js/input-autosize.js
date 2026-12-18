@@ -1,16 +1,18 @@
-// Móvil · input de una sola fila (Figma 4463:16721): crece con el texto hasta cinco líneas y vuelve a su alto al vaciarse.
+// Móvil · el input crece con el texto (hasta 80 px sobre su alto) y vuelve al de reposo al vaciarse: 118 px en el home, 58 px en el chat.
 (() => {
   'use strict';
   const field = document.querySelector('#message-field'), input = document.querySelector('#message');
   if (!field || !input) return;
   const mobile = matchMedia('(max-width: 760px)');
+  const home = document.querySelector('#home');
   let last = '';
   function fit() {
     let next = '';
     if (mobile.matches && input.value) {
+      const rest = parseFloat(getComputedStyle(field).getPropertyValue('--field-rest')) || 58;
       const height = input.style.height;
       input.style.height = '0px';
-      next = `${Math.max(58, Math.min(138, input.scrollHeight + 2))}px`;
+      next = `${Math.max(rest, Math.min(rest + 80, input.scrollHeight + 2))}px`;
       input.style.height = height;
     }
     if (next === last) return;
@@ -21,5 +23,6 @@
   mobile.addEventListener?.('change', fit);
   addEventListener('resize', fit);
   // El envío vacía el campo por código: el cambio de estado «filled» avisa.
-  new MutationObserver(fit).observe(field, {attributes: true, attributeFilter: ['class']});
+  const watch = new MutationObserver(fit);
+  for (const el of [field, home]) if (el) watch.observe(el, {attributes: true, attributeFilter: ['class']});
 })();
