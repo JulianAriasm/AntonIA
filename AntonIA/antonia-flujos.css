@@ -314,8 +314,9 @@
 .af-otp-digit { box-sizing: border-box; flex: 1 1 0; min-width: 0; height: 56px; padding: 0; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 12px; background: transparent; color: var(--af-white); text-align: center; font: 400 16px/20px var(--font); }
 .af-otp-digit:focus { border-color: var(--color-ds-border-field-active, #7e4fff); outline: 2px solid var(--color-ds-border-field-active, #7e4fff); outline-offset: 2px; }
 .af-otp-digit:disabled { opacity: .55; }
-.af-otp.is-error .af-otp-digit { border-color: var(--color-ds-border-semantic-error, #d62b2b); opacity: 1; }
-.af-otp-error { margin: 0; color: var(--color-ds-text-semantic-error, #f56262); font-size: 12px; line-height: 16px; }
+.af-otp.is-error .af-otp-digit { border-color: var(--error, #f56262); outline-color: var(--error, #f56262); opacity: 1; }
+.af-otp-error { margin: 0; }
+.af-otp-error img { flex: none; }
 .af-otp-error[hidden] { display: none; }
 .af-pick { min-height: 36px; padding: 8px 12px; border: .5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: transparent; color: var(--af-white); font: 300 14px/18px var(--font, "Roboto", Arial, sans-serif); text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
 .conversation .af-chip { font-size: 14px; }
@@ -1735,3 +1736,17 @@ body .af-city-option:is(:hover, :focus-visible, [aria-selected="true"]),
 body .af-island-city-option:is(:hover, :focus-visible) { background: transparent; outline: none; }
 .af-city-option:is(:hover, :focus-visible, [aria-selected="true"])::after,
 .af-island-city-option:is(:hover, :focus-visible)::after { opacity: 1; }
+
+/* OTP en móvil: el campo se divide en casillas y, al verificar, se vuelven a unir (js/otp-morph.js). */
+.af-otp-digits { position: relative; }
+.af-otp-fx { position: absolute; inset: 0; overflow: visible; pointer-events: none; font: 400 16px/20px var(--font); }
+.af-otp.is-morphing .af-otp-digit { border-color: transparent; outline-color: transparent; color: transparent; caret-color: transparent; }
+.af-otp-ok { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; border: 1px solid var(--color-ds-background-semantic-success-fourth, #21a67a); border-radius: 12px; background: rgb(33 166 122 / .12); color: #3fcf9c; font: 400 14px/20px var(--font); }
+.af-otp-ok path { stroke-dasharray: 1; }
+.af-otp-ok::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(33 166 122 / .5), transparent) no-repeat 0 0 / 34% 100%; transform: translateX(-40%); opacity: 0; }
+.af-otp-ok.is-entering { animation: af-otp-ok-in .2s linear; }
+.af-otp-ok.is-entering path { animation: af-otp-check .26s .14s cubic-bezier(.33, 1, .68, 1) backwards; }
+.af-otp-ok.is-entering::after { animation: af-otp-shine .5s .34s ease-in-out; }
+@keyframes af-otp-ok-in { from { opacity: 0; } }
+@keyframes af-otp-check { from { stroke-dashoffset: 1; } }
+@keyframes af-otp-shine { 0% { opacity: 1; transform: translateX(-40%); } 100% { opacity: 1; transform: translateX(105%); } }

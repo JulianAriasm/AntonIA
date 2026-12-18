@@ -365,7 +365,7 @@
   }
   function otpCardHTML() {
     const digits = Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('');
-    return `<div class="af-card af-quote-card" data-track-card="otp"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Código de seguridad OTP</p><form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${digits}</div><p class="af-otp-error" role="alert" hidden></p></form></div></div>`;
+    return `<div class="af-card af-quote-card" data-track-card="otp"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Código de seguridad OTP</p><form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${digits}</div><p class="error af-otp-error" role="alert" hidden></p></form></div></div>`;
   }
   function optsHTML(rest) {
     const ids = cambiosRol().filter(id => !rest || !agotado(id));
@@ -1072,6 +1072,8 @@
     // Código OTP: el primer dígito queda activo para digitar de una vez.
     const otpFirst = block.querySelector('[data-otp-digit]:not(:disabled)');
     if (otpFirst) requestAnimationFrame(() => setTimeout(() => { if (otpFirst.isConnected && !otpFirst.disabled) otpFirst.focus({preventScroll: true}); }, 0));
+    // En móvil, el campo se divide en las casillas (js/otp-morph.js).
+    if (otpFirst) window.AntoniaOtp?.split(otpFirst.form);
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     watchAccFrames(block);
@@ -1378,6 +1380,16 @@
     }
     agent(formPrompt(id));
   }
+  // Mismo aviso del input del chat: ícono, texto y borde de error. Sin texto, se limpia.
+  function otpAlert(form, text = '') {
+    const error = form.querySelector('.af-otp-error');
+    form.classList.toggle('is-error', !!text);
+    form.querySelectorAll('[data-otp-digit]').forEach(input => { if (text) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); });
+    error.hidden = !text;
+    const icon = document.querySelector('#message-error img')?.cloneNode();
+    const copy = document.createElement('span'); copy.textContent = text;
+    error.replaceChildren(...(text ? [icon, copy].filter(Boolean) : []));
+  }
   async function otpStep(text) {
     const t = S.tr;
     if (t.auth === 'role') {
@@ -1394,6 +1406,13 @@
     const code = (text.match(/\d[\d\s]{4,}\d/) || [''])[0].replace(/\s/g, '');
     if (code === '123456') {
       conv.querySelectorAll('[data-otp-form]').forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
+      const form = [...conv.querySelectorAll('[data-otp-form]')].at(-1);
+      if (form && window.AntoniaOtp) {
+        S.busy = true;
+        await window.AntoniaOtp.merge(form);
+        S.busy = false;
+        if (S.tr !== t || t.auth !== 'otp') return;
+      }
       conv.querySelectorAll('[data-track-card="otp"]').forEach(card => collapseTrackingCard(card, 'Verificado'));
       t.auth = 'ok';
       if (t.want === 'vermas') {
@@ -1419,17 +1438,15 @@
     t.tries--;
     const otp = [...conv.querySelectorAll('[data-otp-form]')].at(-1);
     if (!otp) { S.busy = false; return; }
-    const digits = [...otp.querySelectorAll('[data-otp-digit]')], error = otp.querySelector('.af-otp-error');
+    const digits = [...otp.querySelectorAll('[data-otp-digit]')];
     S.busy = true;
-    otp.classList.add('is-error');
-    digits.forEach(input => { input.disabled = true; input.setAttribute('aria-invalid', 'true'); });
-    error.hidden = false;
-    error.textContent = t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`;
+    digits.forEach(input => { input.disabled = true; });
+    otpAlert(otp, t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`);
     if (t.tries <= 0) { t.auth = 'none'; S.busy = false; syncOtpComposer(); return; }
     await wait(1500);
     if (S.tr !== t || t.auth !== 'otp') { S.busy = false; return; }
-    digits.forEach(input => { input.value = ''; input.disabled = false; input.removeAttribute('aria-invalid'); });
-    otp.classList.remove('is-error'); error.hidden = true;
+    digits.forEach(input => { input.value = ''; input.disabled = false; });
+    // El aviso se queda hasta que la persona vuelva a digitar, como en el input del chat.
     S.busy = false; digits[0].focus({preventScroll: true});
   }
 
@@ -2713,14 +2730,17 @@
       return;
     }
     if (e.target.matches('[data-otp-digit]')) {
+      if (e.type !== 'input') return;
       const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
       const index = digits.indexOf(e.target), value = e.target.value.replace(/\D/g, '');
+      if (value && form.classList.contains('is-error')) otpAlert(form);
       if (value.length > 1) {
         const start = value.length >= digits.length ? 0 : index;
         [...value].slice(0, digits.length - start).forEach((digit, i) => { digits[start + i].value = digit; });
         digits[Math.min(start + value.length, digits.length - 1)].focus();
       } else {
         e.target.value = value;
+        window.AntoniaOtp?.digit(e.target);
         if (value && index < digits.length - 1) digits[index + 1].focus();
       }
       verifyCompletedOtp(form);
@@ -2768,8 +2788,22 @@
     const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
     const start = pasted.length >= digits.length ? 0 : digits.indexOf(e.target);
     [...pasted].slice(0, digits.length - start).forEach((value, i) => { digits[start + i].value = value; });
+    otpAlert(form);
     digits[Math.min(start + pasted.length, digits.length - 1)].focus();
     verifyCompletedOtp(form);
+  });
+  // Código a medias: si la persona sale de las casillas (no de la pestaña), se avisa sin gastar un intento.
+  function warnIncompleteOtp(form) {
+    const inputs = [...form.querySelectorAll('[data-otp-digit]')], filled = inputs.filter(input => input.value).length;
+    if (filled < inputs.length && !inputs[0].disabled && S.tr?.auth === 'otp' && !S.busy) otpAlert(form, 'Completa los 6 dígitos del código para continuar.');
+  }
+  conv.addEventListener('focusout', e => {
+    if (!e.target.matches('[data-otp-digit]')) return;
+    const form = e.target.closest('[data-otp-form]');
+    setTimeout(() => {
+      if (!form.isConnected || !document.hasFocus() || form.contains(document.activeElement)) return;
+      if ([...form.querySelectorAll('[data-otp-digit]')].some(input => input.value)) warnIncompleteOtp(form);
+    }, 0);
   });
   function verifyCompletedOtp(form) {
     const inputs = [...form.querySelectorAll('[data-otp-digit]')];
@@ -2779,6 +2813,7 @@
   conv.addEventListener('submit', e => {
     if (e.target.matches('[data-otp-form]')) {
       e.preventDefault();
+      warnIncompleteOtp(e.target);
       verifyCompletedOtp(e.target);
       return;
     }
