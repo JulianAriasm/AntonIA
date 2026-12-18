@@ -1741,6 +1741,10 @@ body .af-island-city-option:is(:hover, :focus-visible) { background: transparent
 .af-otp-digits { position: relative; }
 .af-otp-fx { position: absolute; inset: 0; overflow: visible; pointer-events: none; font: 400 16px/20px var(--font); }
 .af-otp.is-morphing .af-otp-digit { border-color: transparent; outline-color: transparent; color: transparent; caret-color: transparent; }
+/* Ciudades: el trazo lo dibuja la transición; el SVG ocupa solo la fila de campos, bajo el espacio superior. */
+.af-route-fields { position: relative; }
+.af-route-fields > .af-otp-fx { inset: auto 0 0; }
+.af-route-fields.is-morphing .af-route-field { border-color: transparent; }
 .af-otp-ok { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; border: 1px solid var(--color-ds-background-semantic-success-fourth, #21a67a); border-radius: 12px; background: rgb(33 166 122 / .12); color: #3fcf9c; font: 400 14px/20px var(--font); }
 .af-otp-ok path { stroke-dasharray: 1; }
 .af-otp-ok::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(33 166 122 / .5), transparent) no-repeat 0 0 / 34% 100%; transform: translateX(-40%); opacity: 0; }

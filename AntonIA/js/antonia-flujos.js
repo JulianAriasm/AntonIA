@@ -1075,6 +1075,9 @@
     if (otpFirst) requestAnimationFrame(() => setTimeout(() => { if (otpFirst.isConnected && !otpFirst.disabled) otpFirst.focus({preventScroll: true}); }, 0));
     // En móvil, el campo se divide en las casillas (js/otp-morph.js).
     if (otpFirst) window.AntoniaOtp?.split(otpFirst.form);
+    // Lo mismo con las ciudades: un solo campo se divide en origen y destino.
+    const routeFields = block.querySelector('.af-route-card .af-route-fields');
+    if (routeFields) window.AntoniaOtp?.route(routeFields);
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     watchAccFrames(block);

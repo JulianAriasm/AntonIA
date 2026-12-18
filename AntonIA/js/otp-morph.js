@@ -1,11 +1,14 @@
-// AntonIA · transición del código OTP en móvil.
-// Entrada: un solo campo vacío; un haz lo recorre y lo corta en casillas con efecto líquido.
+// AntonIA · campos que se dividen en móvil: código OTP (seis casillas) y ciudades de origen y destino (dos campos).
+// Entrada: un solo campo vacío; un haz lo recorre y lo corta en piezas con efecto líquido.
 // Verificado: las casillas se vuelven a unir en un solo campo, los dígitos se funden en el centro y aparece el visto.
-// Solo anima: al terminar quedan las casillas reales, con su aspecto de siempre.
+// Solo anima: al terminar quedan los campos reales, con su aspecto de siempre.
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
-  const N = 6, GAP = 8, R = 12, K = .5523, NECK = 14;
-  const NEUTRAL = [46, 48, 51], ACCENT = [126, 79, 255], SUCCESS = [33, 166, 122];
+  const K = .5523;
+  // Medidas de cada componente: piezas, separación, radio, cuello del corte, trazo y color del borde en reposo.
+  const OTP = {row: '.af-otp-digits', n: 6, gap: 8, r: 12, neck: 14, stroke: 1, line: [46, 48, 51]};
+  const ROUTE = {n: 2, gap: 12, r: 20, neck: 20, stroke: .5, line: [69, 72, 77]};
+  const ACCENT = [126, 79, 255], SUCCESS = [33, 166, 122];
   const clamp = v => Math.min(1, Math.max(0, v));
   const seg = (t, from, dur) => clamp((t - from) / dur);
   const lerp = (a, b, p) => a + (b - a) * p;
@@ -23,7 +26,7 @@
 
   // Medio lado de un corte. u: 0 = campo unido · .35 = se toca en el centro · 1 = esquina redondeada y separación completa.
   // Devuelve los puntos desde el borde superior hasta el costado; dir −1 = lado izquierdo del corte, 1 = derecho.
-  function side(c, u, H, dir) {
+  function side(c, u, H, dir, {gap: GAP, r: R, neck: NECK}) {
     if (u < .35) {
       const d = (H / 2 - .5) * (u / .35) ** 1.6;
       return {d, p0: c + dir * NECK, c1: c + dir * NECK * .45, c2: c + dir * NECK * .4};
@@ -38,7 +41,8 @@
   }
 
   // Contorno completo: un trazo por cada pieza ya separada, con los cuellos líquidos de los cortes en curso.
-  function outline(W, H, cuts) {
+  function outline(W, H, cuts, shape) {
+    const {n: N, gap: GAP, r: R} = shape;
     const x0 = .5, x1 = W - .5, y0 = .5, h = H - 1, w = (W - GAP * (N - 1)) / N, Y = y => (y0 + y).toFixed(2), B = y => (y0 + h - y).toFixed(2), X = x => x.toFixed(2);
     const centers = cuts.map((_, i) => (i + 1) * (w + GAP) - GAP / 2);
     let top = [], bottom = [], d = '';
@@ -57,7 +61,7 @@
     cuts.forEach((u, i) => {
       const c = centers[i];
       if (u <= 0) return;
-      const l = side(c, u, h, -1), r = side(c, u, h, 1);
+      const l = side(c, u, h, -1, shape), r = side(c, u, h, 1, shape);
       if (!l.open) {
         top.push(`L${X(l.p0)} ${Y(0)}C${X(l.c1)} ${Y(0)} ${X(l.c2)} ${Y(l.d)} ${X(c)} ${Y(l.d)}C${X(r.c2)} ${Y(l.d)} ${X(r.c1)} ${Y(0)} ${X(r.p0)} ${Y(0)}`);
         bottom.push(`L${X(r.p0)} ${B(0)}C${X(r.c1)} ${B(0)} ${X(r.c2)} ${B(l.d)} ${X(c)} ${B(l.d)}C${X(l.c2)} ${B(l.d)} ${X(l.c1)} ${B(0)} ${X(l.p0)} ${B(0)}`);
@@ -70,9 +74,10 @@
   }
 
   let uid = 0;
-  function stage(form) {
-    const row = form.querySelector('.af-otp-digits');
-    const W = row.offsetWidth, H = row.offsetHeight, w = (W - GAP * (N - 1)) / N, id = `af-otp-${++uid}`;
+  function stage(form, shape) {
+    const {n: N, gap: GAP, r: R} = shape;
+    const row = shape.row ? form.querySelector(shape.row) : form;
+    const W = row.offsetWidth, H = row.firstElementChild.offsetHeight, w = (W - GAP * (N - 1)) / N, id = `af-otp-${++uid}`;
     const svg = el('svg', {class: 'af-otp-fx', width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true'});
     const defs = el('defs', {}, svg);
     const blur = el('filter', {id: `${id}-b`, x: '-200%', y: '-50%', width: '500%', height: '200%'}, defs);
@@ -82,7 +87,7 @@
     el('stop', {offset: 1, 'stop-color': mix(ACCENT, ACCENT, 0), 'stop-opacity': .5}, trail);
     const clip = el('clipPath', {id: `${id}-c`}, defs);
     el('rect', {width: W, height: H, rx: R}, clip);
-    const path = el('path', {fill: 'none', 'stroke-width': 1}, svg);
+    const path = el('path', {fill: 'none', 'stroke-width': shape.stroke}, svg);
     const glows = Array.from({length: N - 1}, (_, i) => el('ellipse', {cx: (i + 1) * (w + GAP) - GAP / 2, cy: H / 2, rx: 5, ry: H * .3, fill: mix(ACCENT, [255, 255, 255], .25), filter: `url(#${id}-b)`, opacity: 0}, svg));
     row.append(svg);
     return {row, svg, path, glows, W, H, w, id, box: i => i * (w + GAP) + w / 2};
@@ -114,25 +119,28 @@
     });
   }
 
-  async function split(form) {
+  async function split(form, shape = OTP, stopOn = 'input', onCut) {
     if (!active()) return;
     form.classList.add('is-morphing');
-    const s = stage(form), {W, H} = s;
+    const s = stage(form, shape), {W, H} = s;
     if (!W) { s.svg.remove(); form.classList.remove('is-morphing'); return; }
     const BEAM = 480, SWEEP = 540, CUT = 380, END = BEAM + SWEEP + CUT + 40;
     const beamBox = el('g', {'clip-path': `url(#${s.id}-c)`}, s.svg);
     const tail = el('rect', {y: 0, width: 22, height: H, fill: `url(#${s.id}-t)`, opacity: 0}, beamBox);
     const beam = el('rect', {y: 0, width: 2, height: H, fill: mix(ACCENT, [255, 255, 255], .3), opacity: 0}, beamBox);
-    const passes = s.glows.map((_, i) => BEAM + SWEEP * ((i + 1) / N) + 30);
+    const passes = s.glows.map((_, i) => BEAM + SWEEP * ((i + 1) / shape.n) + 30);
+    onCut?.(passes);
     await play(form, END, t => {
       const b = seg(t, BEAM, SWEEP), x = b * W, on = b > 0 && b < 1 ? Math.min(1, b * 12, (1 - b) * 12) : 0;
       beam.setAttribute('x', x - 1); beam.setAttribute('opacity', on);
       tail.setAttribute('x', x - 22); tail.setAttribute('opacity', on);
       const cuts = passes.map(at => seg(t, at, CUT));
-      s.path.setAttribute('d', outline(W, H, cuts));
-      s.path.setAttribute('stroke', mix(NEUTRAL, ACCENT, seg(t, BEAM, 160) * (1 - seg(t, END - 220, 220))));
+      const tone = seg(t, BEAM, 160) * (1 - seg(t, END - 220, 220));
+      s.path.setAttribute('d', outline(W, H, cuts, shape));
+      s.path.setAttribute('stroke', mix(shape.line, ACCENT, tone));
+      s.path.setAttribute('stroke-width', lerp(shape.stroke, 1, tone));
       s.glows.forEach((g, i) => g.setAttribute('opacity', (Math.sin(Math.PI * Math.sqrt(cuts[i])) * .85).toFixed(3)));
-    }, 'input');
+    }, stopOn);
     s.svg.remove();
     form.classList.remove('is-morphing');
   }
@@ -140,7 +148,7 @@
   async function merge(form) {
     if (!active()) return;
     const inputs = [...form.querySelectorAll('[data-otp-digit]')];
-    const s = stage(form), {W, H} = s;
+    const s = stage(form, OTP), {W, H} = s;
     if (!W) { s.svg.remove(); return; }
     form.classList.add('is-morphing');
     s.glows.forEach(g => g.remove());
@@ -154,8 +162,8 @@
     await play(form, 1500, t => {
       const cuts = starts.map(at => 1 - inOut(seg(t, at, 220)));
       const tone = seg(t, 240, 200);
-      s.path.setAttribute('d', outline(W, H, cuts));
-      s.path.setAttribute('stroke', mix(NEUTRAL, SUCCESS, tone));
+      s.path.setAttribute('d', outline(W, H, cuts, OTP));
+      s.path.setAttribute('stroke', mix(OTP.line, SUCCESS, tone));
       s.path.setAttribute('fill', `rgb(${SUCCESS.join(' ')} / ${(tone * .12).toFixed(3)})`);
       const join = inOut(seg(t, 400, 300));
       digits.forEach((text, i) => {
@@ -178,11 +186,25 @@
     if (!ok) form.classList.remove('is-morphing');
   }
 
+  // Ciudades: el campo único se divide en origen y destino, y cada texto aparece cuando el haz ya pasó.
+  function route(row) {
+    const gap = parseFloat(getComputedStyle(row).columnGap) || ROUTE.gap;
+    // Al tocar un campo la transición termina de una vez.
+    let reveals = [];
+    const done = split(row, {...ROUTE, gap}, 'pointerdown', ([cut]) => {
+      reveals = [...row.querySelectorAll('.af-route-field')].flatMap((field, i) => [...field.children].map(node => node.animate(
+        [{opacity: 0, filter: 'blur(6px)', transform: 'translateY(8px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}],
+        {duration: 420, delay: cut + i * 130, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'})));
+      row.addEventListener('pointerdown', () => reveals.forEach(animation => animation.finish()), {once: true, capture: true});
+    });
+    return done;
+  }
+
   // El dígito entra subiendo con un desenfoque leve.
   function digit(input) {
     if (!active() || !input.value || !input.animate) return;
     input.animate([{paddingTop: '16px', color: 'transparent', textShadow: '0 0 6px rgb(254 254 254 / .6)'}, {paddingTop: '0px', color: '#fefefe', textShadow: '0 0 0 rgb(254 254 254 / 0)'}], {duration: 220, easing: 'cubic-bezier(.33, 1, .68, 1)'});
   }
 
-  window.AntoniaOtp = {split, merge, digit};
+  window.AntoniaOtp = {split, merge, digit, route};
 })();
