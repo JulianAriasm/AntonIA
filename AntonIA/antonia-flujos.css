@@ -1817,3 +1817,16 @@ body .af-island-city-option:is(:hover, :focus-visible) { background: transparent
   .af-route-dock .af-route-field { gap: 4px; padding-inline: 8px; }
   .af-route-dock input.af-route-value::placeholder { font-size: 12px; }
 }
+
+/* Cotizador · tipo y tamaño de envío: sin contenedor, una tarjeta con stroke por opción (ícono en círculo, nombre y
+   medidas, y el peso en una píldora). Conserva el hover accent de los seleccionables. */
+body .af-turn .af-card.af-quote-card.af-parcel-card { padding: 0; border: 0; border-radius: 0; background: none; }
+body .af-parcel-card .af-parcel-list { gap: 8px; width: 100%; margin: 0; }
+body .af-parcel-card .af-parcel-row { gap: 12px; min-height: 72px; padding: 12px 16px; border: 1px solid var(--artifact-stroke, #2e3033); border-radius: 24px; }
+.af-parcel-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; box-sizing: border-box; border: 1px solid var(--artifact-stroke, #2e3033); border-radius: 50%; }
+.af-parcel-row .af-parcel-icon img { width: 18px; height: 18px; padding: 0; }
+.af-parcel-info { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.af-parcel-info b { color: var(--color-ds-text-neutral-white, #fefefe); font: 600 16px/20px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
+.af-parcel-info span { color: #adb0b4; font: 400 14px/18px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
+.af-parcel-weight { flex: none; padding: 5px 10px; border: 1px solid rgb(214 204 255 / .12); border-radius: 48px; background: rgb(126 79 255 / .1); color: #d6ccff; font: 500 13px/16px "Roboto", Arial, sans-serif; white-space: nowrap; }
+.af-parcel-card .af-parcel-row[aria-pressed="true"]::after { opacity: 1; }

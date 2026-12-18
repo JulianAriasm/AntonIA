@@ -318,18 +318,17 @@
   }
   const PARCEL_SIZES = [
     {id: 'documento', label: 'Documentos', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/flujos/parcel-document.svg'},
-    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/flujos/parcel-box.svg'},
+    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/flujos/parcel-bag.svg'},
     {id: 'mediano', label: 'Mediano', weight: '3–10 kg', min: 3, max: 10, dims: [50, 38, 42], icon: 'assets/flujos/parcel-box.svg'},
-    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/flujos/parcel-archive.svg'}
+    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/flujos/parcel-boxes.svg'}
   ];
+  // Tipo y tamaño: sin tarjeta contenedora ni encabezado; cada opción es su propia tarjeta con stroke.
   function parcelHTML() {
-    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
     const rows = PARCEL_SIZES.map(size => {
-      const weight = size.weight.replace(' kg', 'Kg');
       const detail = size.dims ? `${size.dims.join(' × ')} cm` : 'Documentos en general';
-      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><img src="${size.icon}" width="24" height="24" alt=""><span class="af-parcel-row-copy"><span class="af-parcel-row-title"><span>${esc(weight)}</span><b>${esc(size.label)}</b></span><span class="af-parcel-row-detail">${esc(detail)}</span></span></button>`;
+      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><span class="af-parcel-icon"><img src="${size.icon}" width="18" height="18" alt=""></span><span class="af-parcel-info"><b>${esc(size.label)}</b><span>${esc(detail)}</span></span><span class="af-parcel-weight">${esc(size.weight)}</span></button>`;
     }).join('');
-    return `<div class="af-card af-quote-card" data-quote-step="2">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options aria-label="Tamaño del envío">${rows}</div></div></div>`;
+    return `<div class="af-card af-quote-card af-parcel-card" data-quote-step="2"><div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options role="group" aria-label="Tipo y tamaño del envío">${rows}</div></div></div>`;
   }
   function finishParcel(item) {
     S.d.item = item; S.step = 3;
@@ -2098,7 +2097,7 @@
     const cards = [...block.children].filter(el => !el.matches('.af-agent, .af-trk, .af-guide-cards, .af-guide-list') && !el.querySelector('.af-trk'));
     rise(cards, 120);
     // Dentro de cada tarjeta, sus piezas también entran en cascada.
-    cards.forEach(card => rise([...card.querySelectorAll(':scope > .af-qcard-body > *:not([hidden]):not(.af-vs), :scope > .af-qcard-body > .af-vs > *')], 260));
+    cards.forEach(card => rise([...card.querySelectorAll(':scope > .af-qcard-body > *:not([hidden]):not(.af-vs):not([data-parcel-options]), :scope > .af-qcard-body > .af-vs > *, [data-parcel-options] > *')], 260));
   }
   // En el artifact solo entra lo nuevo: las piezas que ya estaban (mismo tipo) se actualizan sin animar.
   let islandKeys = new Set();
