@@ -188,10 +188,13 @@
 
   // Ciudades: el campo único se divide en origen y destino, y cada texto aparece cuando el haz ya pasó.
   function route(row) {
-    const gap = parseFloat(getComputedStyle(row).columnGap) || ROUTE.gap;
+    // Toma separación, radio y borde del campo real, para que el trazo encaje al terminar.
+    const look = getComputedStyle(row.querySelector('.af-route-field'));
+    const gap = parseFloat(getComputedStyle(row).columnGap) || ROUTE.gap, r = parseFloat(look.borderTopLeftRadius) || ROUTE.r;
+    const line = (look.borderTopColor.match(/[\d.]+/g) || ROUTE.line).slice(0, 3).map(Number), stroke = parseFloat(look.borderTopWidth) || ROUTE.stroke;
     // Al tocar un campo la transición termina de una vez.
     let reveals = [];
-    const done = split(row, {...ROUTE, gap}, 'pointerdown', ([cut]) => {
+    const done = split(row, {...ROUTE, gap, r, line, stroke}, 'pointerdown', ([cut]) => {
       reveals = [...row.querySelectorAll('.af-route-field')].flatMap((field, i) => [...field.children].map(node => node.animate(
         [{opacity: 0, filter: 'blur(6px)', transform: 'translateY(8px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}],
         {duration: 420, delay: cut + i * 130, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'})));

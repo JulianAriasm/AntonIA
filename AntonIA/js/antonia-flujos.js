@@ -822,6 +822,163 @@
   cityThumb.addEventListener('pointerup', () => { cityDrag = null; });
   cityThumb.addEventListener('lostpointercapture', () => { cityDrag = null; });
   cityTrack.addEventListener('pointerdown', e => { if (e.target === cityTrack) cityList.scrollTop = (e.clientY - cityTrack.getBoundingClientRect().top - cityThumb.offsetHeight / 2) / Math.max(1, cityTrack.clientHeight - cityThumb.offsetHeight) * (cityList.scrollHeight - cityList.clientHeight); });
+  const routeHeadLabel = route => route.o && route.d ? `${route.o} → ${route.d}` : route.o ? `${route.o} → Destino` : route.d ? `Origen → ${route.d}` : 'Origen → Destino';
+  const findCities = text => { const search = norm(text.trim()); return cityOptions.filter(city => norm(`${city.name}, ${city.department}`).includes(search)); };
+  const cityLabel = city => `${city.name}, ${city.department}`;
+  const cityValue = city => cityCounts[norm(city.name)] > 1 ? cityLabel(city) : city.name;
+
+  /* ======== Origen y destino en móvil · Figma 4093:89858 ========
+     La tarjeta ocupa el lugar del input del chat (así no hay dos inputs), sube con el teclado y la lista de ciudades
+     se despliega hacia arriba. Al completar la ruta vuelve a la conversación y regresa el input. */
+  const routeMobile = matchMedia('(max-width: 760px)');
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let routeDock = null;
+  function mountRouteDock(block) {
+    const source = block.querySelector('.af-route-card'), host = document.querySelector('.interaction');
+    // Con la voz activa el input se queda: ahí están sus controles.
+    if (!source || !host || !routeMobile.matches || document.querySelector('#message-field.is-dictating')) return false;
+    const marker = document.createComment('origen y destino');
+    source.replaceWith(marker);
+    const field = (key, label) => `<label class="af-route-field af-route-choice" data-dock-field="${key}"><input class="af-route-value" type="text" role="combobox" placeholder="Ciudad ${label}" aria-label="Ciudad de ${label}" aria-expanded="false" aria-controls="af-route-dock-list" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${key === 'o' ? 'next' : 'done'}" data-dock-city="${key}"><img src="assets/chevron-down.svg" width="16" height="16" alt=""></label>`;
+    const el = document.createElement('div');
+    el.className = 'af-route-dock';
+    el.innerHTML = `<div class="af-route-menu" hidden><div class="af-city-list" id="af-route-dock-list" role="listbox" aria-label="Ciudades"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-card af-quote-card af-route-card">${quoteCardHead(routeHeadLabel(routeDraft))}<div class="af-route-fields">${field('o', 'origen')}${field('d', 'destino')}</div></div>`;
+    const $ = selector => el.querySelector(selector);
+    const menu = $('.af-route-menu'), list = $('.af-city-list'), track = $('.af-city-scroll'), thumb = $('.af-city-thumb'), card = $('.af-route-card');
+    const inputs = {o: $('[data-dock-city="o"]'), d: $('[data-dock-city="d"]')};
+    const me = {el, marker, block, key: null};
+    let closing = null;
+
+    const syncThumb = () => {
+      const range = list.scrollHeight - list.clientHeight;
+      track.hidden = range <= 0;
+      thumb.style.transform = `translateY(${range > 0 ? list.scrollTop / range * Math.max(0, track.clientHeight - thumb.offsetHeight) : 0}px)`;
+    };
+    const render = (text = '') => {
+      const options = findCities(text).map(city => {
+        const option = document.createElement('button');
+        option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(routeDraft[me.key] === cityValue(city)));
+        option.textContent = cityLabel(city); option.dataset.city = cityValue(city);
+        return option;
+      });
+      if (!options.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; options.push(empty); }
+      list.replaceChildren(...options);
+      list.scrollTop = 0;
+      syncThumb();
+    };
+    // La lista usa hasta cinco filas, o el alto libre bajo el mensaje si el teclado deja menos.
+    const fitMenu = () => {
+      if (menu.hidden) return;
+      const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+      // El mensaje del agente queda a la vista entre el header y la lista.
+      const said = block.querySelector('.af-agent') || block, box = said.getBoundingClientRect();
+      menu.style.maxHeight = `${Math.max(126, Math.min(202, Math.round(card.getBoundingClientRect().top - top - box.height - 48)))}px`;
+      syncThumb();
+      if (box.bottom > menu.getBoundingClientRect().top - 12) scrollConvTo(conv.scrollTop + box.top - top - 24);
+    };
+    const openMenu = () => {
+      const entering = menu.hidden || closing;
+      closing?.cancel(); closing = null;
+      menu.hidden = false;
+      render(); fitMenu();
+      requestAnimationFrame(() => { if (routeDock === me) { syncChatSpacing(); fitMenu(); } });
+      if (!entering || calm()) return;
+      // Se despliega hacia arriba desde la tarjeta y sus filas entran en cascada, de la más cercana a la más lejana.
+      menu.animate([{opacity: 0, transform: 'translateY(24px)', clipPath: 'inset(100% 0 0 0 round 12px)'}, {opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}], {duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      const rows = [...list.children].slice(0, 6);
+      rows.forEach((row, i) => row.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 460, delay: 80 + (rows.length - 1 - i) * 34, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
+    };
+    const closeMenu = () => {
+      me.key = null;
+      el.querySelectorAll('.is-open').forEach(node => node.classList.remove('is-open'));
+      Object.values(inputs).forEach(node => node.setAttribute('aria-expanded', 'false'));
+      if (menu.hidden || closing) return;
+      if (calm()) { menu.hidden = true; return; }
+      closing = menu.animate([{opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}, {opacity: 0, transform: 'translateY(16px)', clipPath: 'inset(100% 0 0 0 round 12px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'});
+      const own = closing;
+      own.onfinish = () => { if (closing !== own) return; menu.hidden = true; closing = null; own.cancel(); };
+    };
+    const pick = value => {
+      if (S.busy || !me.key) return;
+      const key = me.key;
+      routeDraft[key] = value;
+      inputs[key].value = value;
+      card.querySelector('.af-qcard-head strong').textContent = routeHeadLabel(routeDraft);
+      updateComposerLabel();
+      // Con el origen listo sigue el destino, sin cerrar el teclado.
+      const next = !routeDraft.o ? 'o' : !routeDraft.d ? 'd' : null;
+      if (next) { paintVivo(); inputs[next].focus({preventScroll: true}); return; }
+      const route = {...routeDraft};
+      unmountRouteDock();
+      userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route);
+    };
+
+    list.addEventListener('scroll', syncThumb, {passive: true});
+    // Tocar una opción no le quita el foco al campo: el teclado no parpadea.
+    menu.addEventListener('mousedown', event => event.preventDefault());
+    list.addEventListener('click', event => { const option = event.target.closest('[data-city]'); if (option) pick(option.dataset.city); });
+    el.addEventListener('focusin', event => {
+      const key = event.target.dataset.dockCity;
+      if (!key || me.key === key) return;
+      me.key = key;
+      for (const [name, node] of Object.entries(inputs)) {
+        node.closest('.af-route-field').classList.toggle('is-open', name === key);
+        node.setAttribute('aria-expanded', String(name === key));
+        node.value = routeDraft[name];
+      }
+      inputs[key].select();
+      openMenu();
+    });
+    el.addEventListener('input', event => { if (event.target.dataset.dockCity) render(event.target.value); });
+    el.addEventListener('keydown', event => {
+      if (!event.target.dataset.dockCity) return;
+      if (event.key === 'Escape') { event.target.blur(); return; }
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      const first = list.querySelector('[data-city]');
+      if (first && event.target.value.trim()) pick(first.dataset.city);
+    });
+    el.addEventListener('focusout', () => setTimeout(() => {
+      if (routeDock !== me || el.contains(document.activeElement) || !document.hasFocus()) return;
+      for (const [name, node] of Object.entries(inputs)) node.value = routeDraft[name];
+      closeMenu();
+    }, 0));
+    me.fit = fitMenu;
+
+    inputs.o.value = routeDraft.o; inputs.d.value = routeDraft.d;
+    routeDock = me;
+    host.append(el);
+    home.classList.add('is-route-entry');
+    rise([card], 120);
+    // Al terminar de dividirse el campo, origen queda seleccionado con su lista.
+    Promise.resolve(window.AntoniaOtp?.route($('.af-route-fields'))).then(() => {
+      if (routeDock !== me || me.key || !home.classList.contains('is-chat')) return;
+      inputs[routeDraft.o ? 'd' : 'o'].focus({preventScroll: true});
+    });
+    return true;
+  }
+  // Devuelve la tarjeta a la conversación y el input del chat a su lugar.
+  function unmountRouteDock(animate = true) {
+    if (!routeDock) return;
+    const {el, marker} = routeDock;
+    routeDock = null;
+    home.classList.remove('is-route-entry');
+    if (marker.isConnected) {
+      const holder = document.createElement('div'); holder.innerHTML = routeCard(null);
+      const card = holder.firstElementChild;
+      marker.replaceWith(card);
+      if (animate) rise([card]);
+    }
+    if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
+    el.inert = true; el.classList.add('is-leaving');
+    el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+    rise([form], 120);
+  }
+  routeMobile.addEventListener?.('change', () => { if (!routeMobile.matches) unmountRouteDock(false); });
+  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); }));
+  window.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); }));
   function positionCityPopup() {
     if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('top'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); return; }
     const card = cityTrigger?.closest('.af-route-card');
@@ -1038,24 +1195,26 @@
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
+  const composerTopY = () => (routeDock?.el.isConnected ? routeDock.el : form).getBoundingClientRect().top;
   let trackPanelH = null;
   // Sigue tu envío ocupa el ancho del input y todo el alto libre entre el header y el input, en cualquier pantalla.
   function fitTrackIsland() {
     const trk = floatIsland.element.hidden || !floatIsland.element.isConnected ? null : floatIsland.element.querySelector('.af-trk-map');
     if (!trk) return null;
     const composerEl = document.querySelector('#composer');
-    const composerTop = composerEl?.getBoundingClientRect().top ?? innerHeight;
+    const composerTop = composerTopY();
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
     // Los chips flotan sobre el mapa: la tarjeta ocupa todo el alto disponible.
     trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 32));
     trk.style.height = `${trackPanelH}px`;
     const width = composerEl?.querySelector('.composer-row')?.getBoundingClientRect().width;
-    if (width) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
+    if (width > 0) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
     return trk;
   }
 
 
   function agent(html, pre = [], extra = []) {
+    unmountRouteDock();
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     freeze();
@@ -1067,6 +1226,7 @@
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     markProgramScroll(1200);
     conv.append(block); reveal();
+    const docked = mountRouteDock(block);
     riseTurn(block);
     // Paso del valor declarado: el input del chat queda activo para digitar la cifra.
     if (block.querySelector('.af-value-card [data-value-range]')) requestAnimationFrame(() => input.focus({preventScroll: true}));
@@ -1076,7 +1236,7 @@
     // En móvil, el campo se divide en las casillas (js/otp-morph.js).
     if (otpFirst) window.AntoniaOtp?.split(otpFirst.form);
     // Lo mismo con las ciudades: un solo campo se divide en origen y destino.
-    const routeFields = block.querySelector('.af-route-card .af-route-fields');
+    const routeFields = !docked && block.querySelector('.af-route-card .af-route-fields');
     if (routeFields) window.AntoniaOtp?.route(routeFields);
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
@@ -1513,7 +1673,7 @@
     if (el.hidden || !el.isConnected || !home.classList.contains('is-chat')) { artifactInView = null; return; }
     const r = el.getBoundingClientRect();
     const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
-    const bottom = document.querySelector('#composer')?.getBoundingClientRect().top ?? innerHeight;
+    const bottom = composerTopY();
     const inView = r.bottom > top + 24 && r.top < bottom - 24;
     if (artifactInView === true && !inView && performance.now() > programScrollUntil) pulseArtifactButton();
     artifactInView = inView;
@@ -1569,8 +1729,7 @@
     if (wait > 0) { dockEvalTimer = setTimeout(evalIslandDock, wait + 40); return; }
     const r = islandSlot.getBoundingClientRect();
     const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
-    const composerEl = document.querySelector('#composer');
-    const bottom = (islandDocked ? composerDock : composerEl)?.getBoundingClientRect().top ?? innerHeight;
+    const bottom = islandDocked ? composerDock.getBoundingClientRect().top : composerTopY();
     const visible = r.bottom > top + 24 && r.top < bottom - 24;
     if (!visible && !islandDocked) dockIsland();
     else if (visible && islandDocked) undockIsland();
@@ -2326,6 +2485,7 @@
     placePin();
   }
   function sinVivo() {
+    unmountRouteDock(false);
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
     quoteIslandOpen = false; quoteAutoOpened = false;
     PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
@@ -2377,7 +2537,7 @@
     const next = `${bottomSpace}px`;
     if (conv.style.getPropertyValue('--chat-bottom-space') === next) return;
     conv.style.setProperty('--chat-bottom-space', next);
-    if (atBottom) {
+    if (atBottom && !routeDock) {
       markProgramScroll(700);
       conv.scrollTop = conv.scrollHeight;
     }

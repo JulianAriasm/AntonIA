@@ -1789,3 +1789,32 @@ body .af-island-city-option:is(:hover, :focus-visible) { background: transparent
   /* En una sola fila, con el menú de adjuntos abierto, el texto cede el espacio a las opciones. */
   #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
 }
+
+/* Móvil · origen y destino en el lugar del input (Figma 4093:89858): tarjeta de 24 px de radio y 16 px de aire, campos de
+   48 px y radio 12, y lista de ciudades a 12 px por encima. Mientras está, el input del chat se oculta. */
+.af-route-dock { display: none; }
+@media (max-width: 760px) {
+  #home.is-chat.is-route-entry > .interaction > :not(.af-route-dock) { display: none; }
+  #home.is-chat > .interaction > .af-route-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
+  #home.is-chat > .interaction > .af-route-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+  /* Recorrido extra: el mensaje del agente puede subir hasta el header aunque el teclado esté abierto. */
+  #home.is-chat.is-route-entry > .conversation::after { content: ''; flex: none; height: 96px; }
+  .af-route-dock .af-card.af-quote-card.af-route-card { box-sizing: border-box; width: 100%; padding: 16px; gap: 8px; border: 1px solid var(--border-general-disabled-on-canvas, #2e3033); border-radius: 24px; background: var(--background-container-surface, #000); }
+  .af-route-dock .af-qcard-head { gap: 12px; font-size: 16px; line-height: 20px; }
+  .af-route-dock .af-route-fields { gap: 12px; padding: 0; }
+  .af-route-dock .af-route-field { height: 48px; gap: 8px; padding: 4px 12px; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 12px; cursor: text; }
+  .af-route-dock .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+  .af-route-dock .af-route-field.is-open img { transform: rotate(180deg); }
+  /* 16 px al escribir: con menos, iOS hace zoom al enfocar. El placeholder conserva los 14 px del diseño. */
+  .af-route-dock input.af-route-value { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/20px var(--font, "Roboto", sans-serif); }
+  .af-route-dock input.af-route-value::placeholder { color: var(--color-ds-text-field-label, #e4e7ea); font-size: 14px; opacity: 1; transition: color .24s var(--ease-out); }
+  .af-route-dock input.af-route-value:focus::placeholder { color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); }
+  .af-route-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); box-sizing: border-box; display: flex; gap: 8px; max-height: 202px; padding: 8px; border: .5px solid var(--border-general-disabled-on-canvas, #2e3033); border-radius: 12px; background: var(--background-container-surface, #000); transform-origin: 50% 100%; overflow: hidden; }
+  .af-route-menu[hidden] { display: none; }
+  .af-route-menu .af-city-list { gap: 4px; }
+}
+@media (max-width: 350px) {
+  .af-route-dock .af-route-fields { gap: 8px; }
+  .af-route-dock .af-route-field { gap: 4px; padding-inline: 8px; }
+  .af-route-dock input.af-route-value::placeholder { font-size: 12px; }
+}
