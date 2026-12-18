@@ -1801,7 +1801,9 @@ body .af-island-city-option:is(:hover, :focus-visible) { background: transparent
   #home.is-chat.is-route-entry > .conversation::after { content: ''; flex: none; height: 96px; }
   .af-route-dock .af-card.af-quote-card.af-route-card { box-sizing: border-box; width: 100%; padding: 16px; gap: 8px; border: 1px solid var(--border-general-disabled-on-canvas, #2e3033); border-radius: 24px; background: var(--background-container-surface, #000); }
   .af-route-dock .af-qcard-head { gap: 12px; font-size: 16px; line-height: 20px; }
+  .af-route-dock .af-route-card > * { flex: none; }
   .af-route-dock .af-route-fields { gap: 12px; padding: 0; }
+  .af-route-dock .af-route-fields.is-morphing input { caret-color: transparent; }
   .af-route-dock .af-route-field { height: 48px; gap: 8px; padding: 4px 12px; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 12px; cursor: text; }
   .af-route-dock .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
   .af-route-dock .af-route-field.is-open img { transform: rotate(180deg); }

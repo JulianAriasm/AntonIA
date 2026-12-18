@@ -833,6 +833,39 @@
   const routeMobile = matchMedia('(max-width: 760px)');
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let routeDock = null;
+  // Teclado del celular: se reconoce porque el alto visible baja frente al mayor alto visto en esa orientación.
+  const viewportNow = () => window.visualViewport?.height ?? innerHeight;
+  let fullViewport = viewportNow(), fullWidth = innerWidth;
+  window.visualViewport?.addEventListener('resize', () => {
+    if (innerWidth !== fullWidth) { fullWidth = innerWidth; fullViewport = viewportNow(); }
+    fullViewport = Math.max(fullViewport, viewportNow());
+  });
+  const keyboardOpen = () => fullViewport - viewportNow() > 120;
+  // Solo iOS real: Safari no abre el teclado sin un toque de la persona.
+  const isIOS = CSS.supports('-webkit-touch-callout', 'none');
+  // Espera a que el teclado esté abierto y quieto (el input ya llegó a su lugar). Sin teclado sigue tras un margen,
+  // salvo en iOS: ahí el input espera el toque de la persona.
+  async function keyboardSettled(alive) {
+    const started = performance.now();
+    let height = viewportNow(), still = performance.now();
+    while (alive()) {
+      await wait(40);
+      const now = viewportNow();
+      if (Math.abs(now - height) > 1) { height = now; still = performance.now(); }
+      if (keyboardOpen() && performance.now() - still > 220) return true;
+      if (!isIOS && performance.now() - started > 1100 && performance.now() - still > 220) return true;
+    }
+    return false;
+  }
+  // ¿La respuesta a este mensaje será pedir origen y destino? Entonces el teclado no se cierra al enviar.
+  function willAskRoute(text) {
+    const t = S.tr;
+    if (!routeMobile.matches || (t && (t.form || t.auth === 'role' || t.auth === 'otp' || (t.picking && findCambio(text))))) return false;
+    if (/\d{6,}|\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text) || (t?.guia && /modific|cambi/i.test(text)) || trackingIntent(text)) return false;
+    if (S.step !== 1 && !/cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text)) return false;
+    return !(S.step < 5 && S.d.route) && !parseRoute(text);
+  }
+  window.AntoniaKeepKeyboard = willAskRoute;
   function mountRouteDock(block) {
     const source = block.querySelector('.af-route-card'), host = document.querySelector('.interaction');
     // Con la voz activa el input se queda: ahí están sus controles.
@@ -846,7 +879,7 @@
     const $ = selector => el.querySelector(selector);
     const menu = $('.af-route-menu'), list = $('.af-city-list'), track = $('.af-city-scroll'), thumb = $('.af-city-thumb'), card = $('.af-route-card');
     const inputs = {o: $('[data-dock-city="o"]'), d: $('[data-dock-city="d"]')};
-    const me = {el, marker, block, key: null};
+    const me = {el, marker, block, key: null, ready: false};
     let closing = null;
 
     const syncThumb = () => {
@@ -878,11 +911,11 @@
       syncThumb();
       if (box.bottom > menu.getBoundingClientRect().top - 12) scrollConvTo(conv.scrollTop + box.top - top - 24);
     };
-    const openMenu = () => {
+    const openMenu = (text = '') => {
       const entering = menu.hidden || closing;
       closing?.cancel(); closing = null;
       menu.hidden = false;
-      render(); fitMenu();
+      render(text); fitMenu();
       requestAnimationFrame(() => { if (routeDock === me) { syncChatSpacing(); fitMenu(); } });
       if (!entering || calm()) return;
       // Se despliega hacia arriba desde la tarjeta y sus filas entran en cascada, de la más cercana a la más lejana.
@@ -919,19 +952,22 @@
     // Tocar una opción no le quita el foco al campo: el teclado no parpadea.
     menu.addEventListener('mousedown', event => event.preventDefault());
     list.addEventListener('click', event => { const option = event.target.closest('[data-city]'); if (option) pick(option.dataset.city); });
-    el.addEventListener('focusin', event => {
-      const key = event.target.dataset.dockCity;
-      if (!key || me.key === key) return;
+    // typed: lo que la persona alcanzó a escribir mientras el input se transformaba.
+    const activate = (key, typed = '') => {
       me.key = key;
       for (const [name, node] of Object.entries(inputs)) {
         node.closest('.af-route-field').classList.toggle('is-open', name === key);
         node.setAttribute('aria-expanded', String(name === key));
-        node.value = routeDraft[name];
+        if (name !== key || !typed) node.value = routeDraft[name];
       }
-      inputs[key].select();
-      openMenu();
+      if (!typed) inputs[key].select();
+      openMenu(typed);
+    };
+    el.addEventListener('focusin', event => {
+      const key = event.target.dataset.dockCity;
+      if (me.ready && key && me.key !== key) activate(key);
     });
-    el.addEventListener('input', event => { if (event.target.dataset.dockCity) render(event.target.value); });
+    el.addEventListener('input', event => { if (me.ready && event.target.dataset.dockCity) render(event.target.value); });
     el.addEventListener('keydown', event => {
       if (!event.target.dataset.dockCity) return;
       if (event.key === 'Escape') { event.target.blur(); return; }
@@ -949,20 +985,40 @@
 
     inputs.o.value = routeDraft.o; inputs.d.value = routeDraft.d;
     routeDock = me;
-    host.append(el);
-    home.classList.add('is-route-entry');
-    rise([card], 120);
-    // Al terminar de dividirse el campo, origen queda seleccionado con su lista.
-    Promise.resolve(window.AntoniaOtp?.route($('.af-route-fields'))).then(() => {
-      if (routeDock !== me || me.key || !home.classList.contains('is-chat')) return;
-      inputs[routeDraft.o ? 'd' : 'o'].focus({preventScroll: true});
-    });
+    const alive = () => routeDock === me;
+    // El input pasa a ser la tarjeta: crece desde su alto con el mismo borde activo y su campo se divide en dos.
+    const transform = async () => {
+      const from = document.querySelector('#message-field').offsetHeight, first = inputs[routeDraft.o ? 'd' : 'o'], typed = input.value;
+      host.append(el);
+      if (typed) { first.value = typed; input.value = ''; input.dispatchEvent(new Event('input', {bubbles: true})); }
+      // El foco pasa antes de ocultar el input: así el teclado no se cierra.
+      first.focus({preventScroll: true});
+      home.classList.add('is-route-entry');
+      if (!calm()) {
+        const to = card.offsetHeight, ease = 'cubic-bezier(.32, .72, 0, 1)';
+        card.style.overflow = 'hidden';
+        card.animate([{height: `${from}px`, borderColor: '#7e4fff'}, {height: `${to}px`, borderColor: '#2e3033'}], {duration: 460, easing: ease}).onfinish = () => { card.style.overflow = ''; };
+        card.querySelector('.af-qcard-head').animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(12px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 460, delay: 120, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+        $('.af-route-fields').animate([{opacity: 0}, {opacity: 1}], {duration: 260, delay: 80, easing: 'ease-out', fill: 'backwards'});
+      }
+      await window.AntoniaOtp?.route($('.af-route-fields'));
+      if (!alive()) return;
+      me.ready = true;
+      if (!home.classList.contains('is-chat')) return;
+      const active = document.activeElement?.dataset?.dockCity;
+      if (active) activate(active, inputs[active].value === routeDraft[active] ? '' : inputs[active].value);
+      else first.focus({preventScroll: true});
+    };
+    // Primero el teclado, con el input en su lugar; después la transformación.
+    if (!isIOS && !keyboardOpen()) input.focus({preventScroll: true});
+    keyboardSettled(alive).then(open => { if (open && alive()) transform(); });
     return true;
   }
   // Devuelve la tarjeta a la conversación y el input del chat a su lugar.
   function unmountRouteDock(animate = true) {
     if (!routeDock) return;
     const {el, marker} = routeDock;
+    const shown = el.isConnected;
     routeDock = null;
     home.classList.remove('is-route-entry');
     if (marker.isConnected) {
@@ -971,6 +1027,7 @@
       marker.replaceWith(card);
       if (animate) rise([card]);
     }
+    if (!shown) return; // Todavía no reemplazaba al input.
     if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
     el.inert = true; el.classList.add('is-leaving');
     el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
@@ -1420,7 +1477,7 @@
     const cod = parseCodDirective(text);
     if (route && S.step === 1) {
       const emptyRoute = [...conv.querySelectorAll('.af-progress.af-quote-card')].reverse().find(el => el.querySelector('[data-route-city]'));
-      if (emptyRoute) return completeRoute(route, emptyRoute);
+      if (emptyRoute || routeDock) return completeRoute(route);
     }
     if (route) S.d.route = route;
     if (item) S.d.item = item;
