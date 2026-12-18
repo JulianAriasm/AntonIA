@@ -1,5 +1,5 @@
 // AntonIA · transición del código OTP en móvil.
-// Entrada: un solo campo con puntos; los puntos se reparten, un haz lo recorre y lo corta en casillas con efecto líquido.
+// Entrada: un solo campo vacío; un haz lo recorre y lo corta en casillas con efecto líquido.
 // Verificado: las casillas se vuelven a unir en un solo campo, los dígitos se funden en el centro y aparece el visto.
 // Solo anima: al terminar quedan las casillas reales, con su aspecto de siempre.
 (() => {
@@ -119,21 +119,12 @@
     form.classList.add('is-morphing');
     const s = stage(form), {W, H} = s;
     if (!W) { s.svg.remove(); form.classList.remove('is-morphing'); return; }
-    const WAIT = 450, BEAM = WAIT + 400, SWEEP = 540, CUT = 380, END = BEAM + SWEEP + CUT + 40;
-    const dots = Array.from({length: N}, () => el('circle', {cy: H / 2, r: 2.5, fill: '#fefefe'}, s.svg));
+    const BEAM = 480, SWEEP = 540, CUT = 380, END = BEAM + SWEEP + CUT + 40;
     const beamBox = el('g', {'clip-path': `url(#${s.id}-c)`}, s.svg);
     const tail = el('rect', {y: 0, width: 22, height: H, fill: `url(#${s.id}-t)`, opacity: 0}, beamBox);
     const beam = el('rect', {y: 0, width: 2, height: H, fill: mix(ACCENT, [255, 255, 255], .3), opacity: 0}, beamBox);
     const passes = s.glows.map((_, i) => BEAM + SWEEP * ((i + 1) / N) + 30);
     await play(form, END, t => {
-      // Los puntos salen juntos y se empujan hasta quedar repartidos.
-      let prev = -Infinity;
-      dots.forEach((dot, i) => {
-        const x = Math.max(lerp(18 + i * 9, s.box(i), inOut(seg(t, WAIT + i * 34, 300))), prev + 6);
-        prev = x;
-        dot.setAttribute('cx', x.toFixed(2));
-        dot.setAttribute('opacity', 1 - seg(t, END - 180, 180));
-      });
       const b = seg(t, BEAM, SWEEP), x = b * W, on = b > 0 && b < 1 ? Math.min(1, b * 12, (1 - b) * 12) : 0;
       beam.setAttribute('x', x - 1); beam.setAttribute('opacity', on);
       tail.setAttribute('x', x - 22); tail.setAttribute('opacity', on);

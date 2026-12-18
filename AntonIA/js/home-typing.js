@@ -6,7 +6,8 @@
   const input = document.querySelector('#message');
   const label = document.querySelector('#message-label');
   if (!home || !input || !label) return;
-  const BASE = '¿Qué quieres hacer hoy?';
+  // En móvil, el input compacto usa la pregunta de Figma 4463:16721.
+  const BASE = matchMedia('(max-width: 760px)').matches ? '¿En qué te ayudamos?' : '¿Qué quieres hacer hoy?';
   const PHRASES = [BASE, 'Quiero hacer un envío', 'Quiero cotizar un envío', 'Quiero que recojan un paquete'];
   const TYPE = 55, ERASE = 28, HOLD = 2000, GAP = 320;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

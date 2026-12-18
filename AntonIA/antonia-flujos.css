@@ -1750,3 +1750,37 @@ body .af-island-city-option:is(:hover, :focus-visible) { background: transparent
 @keyframes af-otp-ok-in { from { opacity: 0; } }
 @keyframes af-otp-check { from { stroke-dashoffset: 1; } }
 @keyframes af-otp-shine { 0% { opacity: 1; transform: translateX(-40%); } 100% { opacity: 1; transform: translateX(105%); } }
+
+/* Móvil · input de una sola fila (Figma 4463:16721): 58 px de alto, radio 24, 12 px de aire y solo el micrófono.
+   Adjuntar aparece al enfocar o escribir; el botón de artifacts, cuando hay artifacts. La voz conserva su vista. */
+@media (max-width: 760px) {
+  body .field { transition: border-color var(--transition), background var(--transition), height .3s var(--ease-out); }
+  body .field:not(.is-dictating) { border-radius: 24px; }
+  body .field:not(.is-dictating)::before, body .field:not(.is-dictating)::after { border-radius: 23px; }
+  body .field:not(.is-dictating)::after { background: var(--background-container-surface, #000); }
+  body .field:not(.is-dictating) { --field-actions: 52px; height: var(--field-h, 58px); border-color: var(--border-general-disabled-on-canvas, #2e3033); background: var(--background-container-surface, #000); }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching) { --field-actions: 92px; }
+  body .field:not(.is-dictating):has(> .input-artifact:not([hidden])) { --field-actions: 92px; }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching):has(> .input-artifact:not([hidden])) { --field-actions: 132px; }
+
+  #home .field:not(.is-dictating) label,
+  #home .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) label { top: 18px; left: 12px; right: var(--field-actions); overflow: hidden; color: var(--text-neutral-disabled-on-card, #898e98); font-size: 14px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+  #home .field.invalid:not(.is-dictating):not(:has(textarea:disabled)) label { color: var(--error-text); }
+  /* 16 px al escribir: con menos, iOS hace zoom al enfocar. */
+  body .field:not(.is-dictating) textarea,
+  body .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) textarea { padding: 18px var(--field-actions) 18px 12px; scrollbar-width: none; }
+
+  body .field:not(.is-dictating) > :is(.send, .expand) { right: 12px; bottom: 12px; width: 32px; height: 32px; padding: 8px; }
+  body .field:not(.is-dictating) > .send { display: grid; place-items: center; }
+  body .field:not(.is-dictating) > .send img { width: 16px; height: 16px; }
+  body .field > .expand picture { display: grid; }
+
+  body .field:not(.is-dictating) > .input-add { right: 52px; bottom: 12px; width: 32px; height: 32px; opacity: 0; visibility: hidden; transition: opacity .2s var(--ease-out), visibility 0s .3s; }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching) > .input-add { opacity: 1; visibility: visible; transition: opacity .2s var(--ease-out); }
+  body .field:not(.is-dictating) > .input-add img { top: 8px; left: 8px; }
+  body .field:not(.is-dictating) > .attachment-menu { right: 92px; bottom: 11px; }
+  body .field:not(.is-dictating) > .input-artifact:not([hidden]) { right: 52px; bottom: 12px; transition: right .3s var(--ease-out), opacity .2s var(--ease-out); }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching) > .input-artifact:not([hidden]) { right: 92px; }
+  /* Con el menú de adjuntos abierto, el texto cede la fila a las opciones. */
+  body .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
+}

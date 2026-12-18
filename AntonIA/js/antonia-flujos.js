@@ -966,7 +966,8 @@
     syncOtpComposer();
     if (!composerLabel) return;
     const t = S.tr;
-    let prompt = 'Cuéntame qué necesitas';
+    const base = matchMedia('(max-width: 760px)').matches ? '¿En qué te ayudamos?' : 'Cuéntame qué necesitas';
+    let prompt = base;
     if (t?.form) {
       const fields = textFields(t.form);
       const invalid = fields.find(({i}) => t.errors?.[i]);
@@ -974,7 +975,7 @@
       prompt = invalid ? `Corrige ${low(invalid.f[1])}` : missing ? `Escribe ${low(missing.f[1])}` : (t.vals?.tyc ? 'Revisa y confirma el cambio' : 'Acepta los términos en el artifact');
     } else if (t?.auth === 'role') prompt = '¿Eres remitente o destinatario?';
     // El OTP se ingresa exclusivamente en las casillas del componente dentro del chat.
-    else if (t?.auth === 'otp') prompt = 'Cuéntame qué necesitas';
+    else if (t?.auth === 'otp') prompt = base;
     else if (t?.picking) prompt = '¿Qué cambio quieres realizar?';
     else if (S.addingGuides) prompt = 'Ingresa tu número de guía(s) adicionales a consultar';
     else if (t?.await) prompt = 'Escribe el número de guía';
