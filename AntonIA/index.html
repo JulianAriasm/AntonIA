@@ -2417,6 +2417,10 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
     input.blur();
     window.scrollTo(0, 0);
   });
+  // En móvil, tocar enviar no le quita el foco al campo: el teclado solo se cierra si el envío lo decide.
+  field.querySelector('.send')?.addEventListener('mousedown', event => {
+    if (document.activeElement === input && window.matchMedia('(max-width: 760px)').matches) event.preventDefault();
+  });
   // El botón de envío y Enter publican el mensaje del usuario en la conversación.
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -3261,8 +3265,8 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <script src="js/antonia-map.js?v=20261216-pts1"></script>
 <script src="assets/municipios-colombia.js?v=20261129-1"></script>
 <script src="js/float-island.js?v=20261214-mod1"></script>
-<script src="js/otp-morph.js?v=20261218-dock1"></script>
-<script src="js/antonia-flujos.js?v=20261218-kb2"></script>
+<script src="js/otp-morph.js?v=20261218-kb4"></script>
+<script src="js/antonia-flujos.js?v=20261218-kb5"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
 <script src="js/home-typing.js?v=20261218-in1"></script>
 <script src="js/input-autosize.js?v=20261218-in2"></script>

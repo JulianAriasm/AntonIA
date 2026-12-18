@@ -6,8 +6,9 @@
   const NS = 'http://www.w3.org/2000/svg';
   const K = .5523;
   // Medidas de cada componente: piezas, separación, radio, cuello del corte, trazo y color del borde en reposo.
-  const OTP = {row: '.af-otp-digits', n: 6, gap: 8, r: 12, neck: 14, stroke: 1, line: [46, 48, 51]};
-  const ROUTE = {n: 2, gap: 12, r: 20, neck: 20, stroke: .5, line: [69, 72, 77]};
+  // Tiempos (ms): inicio del haz, recorrido, duración de cada corte y cierre. Ciudades tarda 0,5 s menos que el OTP.
+  const OTP = {row: '.af-otp-digits', n: 6, gap: 8, r: 12, neck: 14, stroke: 1, line: [46, 48, 51], beam: 480, sweep: 540, cut: 380, rest: 40};
+  const ROUTE = {n: 2, gap: 12, r: 20, neck: 20, stroke: .5, line: [69, 72, 77], beam: 260, sweep: 380, cut: 270, rest: 30};
   const ACCENT = [126, 79, 255], SUCCESS = [33, 166, 122];
   const clamp = v => Math.min(1, Math.max(0, v));
   const seg = (t, from, dur) => clamp((t - from) / dur);
@@ -124,7 +125,7 @@
     form.classList.add('is-morphing');
     const s = stage(form, shape), {W, H} = s;
     if (!W) { s.svg.remove(); form.classList.remove('is-morphing'); return; }
-    const BEAM = 480, SWEEP = 540, CUT = 380, END = BEAM + SWEEP + CUT + 40;
+    const BEAM = shape.beam, SWEEP = shape.sweep, CUT = shape.cut, END = BEAM + SWEEP + CUT + shape.rest;
     const beamBox = el('g', {'clip-path': `url(#${s.id}-c)`}, s.svg);
     const tail = el('rect', {y: 0, width: 22, height: H, fill: `url(#${s.id}-t)`, opacity: 0}, beamBox);
     const beam = el('rect', {y: 0, width: 2, height: H, fill: mix(ACCENT, [255, 255, 255], .3), opacity: 0}, beamBox);
@@ -197,7 +198,7 @@
     const done = split(row, {...ROUTE, gap, r, line, stroke}, 'pointerdown', ([cut]) => {
       reveals = [...row.querySelectorAll('.af-route-field')].flatMap((field, i) => [...field.children].map(node => node.animate(
         [{opacity: 0, filter: 'blur(6px)', transform: 'translateY(8px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}],
-        {duration: 420, delay: cut + i * 130, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'})));
+        {duration: 320, delay: cut + i * 85, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'})));
       row.addEventListener('pointerdown', () => reveals.forEach(animation => animation.finish()), {once: true, capture: true});
     });
     return done;

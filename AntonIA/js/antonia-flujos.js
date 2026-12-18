@@ -835,11 +835,15 @@
   let routeDock = null;
   // Teclado del celular: se reconoce porque el alto visible baja frente al mayor alto visto en esa orientación.
   const viewportNow = () => window.visualViewport?.height ?? innerHeight;
-  let fullViewport = viewportNow(), fullWidth = innerWidth;
+  let fullViewport = viewportNow(), fullWidth = innerWidth, viewportMoved = 0;
   window.visualViewport?.addEventListener('resize', () => {
-    if (innerWidth !== fullWidth) { fullWidth = innerWidth; fullViewport = viewportNow(); }
+    viewportMoved = performance.now();
+    // Solo un giro de pantalla reinicia la referencia; los cambios pequeños de ancho no.
+    if (Math.abs(innerWidth - fullWidth) > 80) { fullWidth = innerWidth; fullViewport = viewportNow(); }
     fullViewport = Math.max(fullViewport, viewportNow());
   });
+  // También se mide al cargar y justo antes de que suba el teclado, por si la primera medida llegó incompleta.
+  for (const type of ['load', 'pointerdown', 'focusin']) window.addEventListener(type, () => { fullViewport = Math.max(fullViewport, viewportNow()); }, {capture: true, passive: true});
   const keyboardOpen = () => fullViewport - viewportNow() > 120;
   // Solo iOS real: Safari no abre el teclado sin un toque de la persona.
   const isIOS = CSS.supports('-webkit-touch-callout', 'none');
@@ -847,6 +851,8 @@
   // salvo en iOS: ahí el input espera el toque de la persona.
   async function keyboardSettled(alive) {
     const started = performance.now();
+    // Ya abierto y quieto: la transformación empieza de una vez.
+    if (keyboardOpen() && started - viewportMoved > 220) return alive();
     let height = viewportNow(), still = performance.now();
     while (alive()) {
       await wait(40);
@@ -997,9 +1003,9 @@
       if (!calm()) {
         const to = card.offsetHeight, ease = 'cubic-bezier(.32, .72, 0, 1)';
         card.style.overflow = 'hidden';
-        card.animate([{height: `${from}px`, borderColor: '#7e4fff'}, {height: `${to}px`, borderColor: '#2e3033'}], {duration: 460, easing: ease}).onfinish = () => { card.style.overflow = ''; };
-        card.querySelector('.af-qcard-head').animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(12px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 460, delay: 120, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
-        $('.af-route-fields').animate([{opacity: 0}, {opacity: 1}], {duration: 260, delay: 80, easing: 'ease-out', fill: 'backwards'});
+        card.animate([{height: `${from}px`, borderColor: '#7e4fff'}, {height: `${to}px`, borderColor: '#2e3033'}], {duration: 340, easing: ease}).onfinish = () => { card.style.overflow = ''; };
+        card.querySelector('.af-qcard-head').animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(12px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 340, delay: 70, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+        $('.af-route-fields').animate([{opacity: 0}, {opacity: 1}], {duration: 180, delay: 40, easing: 'ease-out', fill: 'backwards'});
       }
       await window.AntoniaOtp?.route($('.af-route-fields'));
       if (!alive()) return;
