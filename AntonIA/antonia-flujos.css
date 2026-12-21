@@ -1858,7 +1858,7 @@ body .af-parcel-card :is(.af-parcel-row, .af-service-row) { flex: none; height: 
 .af-parcel-card .af-parcel-icon img { filter: none; box-sizing: content-box; width: 18px; height: 18px; padding: 0; }
 .af-parcel-info { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .af-parcel-info b { color: var(--color-ds-text-neutral-white, #fefefe); font: 600 16px/20px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
-.af-parcel-info span { color: #adb0b4; font: 400 14px/18px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
+.af-parcel-info span { color: #adb0b4; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
 body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 1px solid rgb(214 204 255 / .12); border-radius: 48px; background: rgb(126 79 255 / .1); color: #d6ccff; font: 500 13px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .af-parcel-card :is(.af-parcel-row, .af-service-row)[aria-pressed="true"]::after { opacity: 1; }
 

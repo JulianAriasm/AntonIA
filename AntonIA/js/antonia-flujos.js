@@ -340,7 +340,7 @@
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
   // Servicios: la misma distribución de tipo y tamaño, una tarjeta con stroke por opción y el precio en la píldora.
   function servicesHTML() {
-    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-parcel-icon"><img src="${s.icon}" width="18" height="18" alt=""></span><span class="af-parcel-info"><b>${esc(s.name)}</b><span>${esc(s.days.toLowerCase().replace(/\bdia\b/g, 'día'))}</span></span><span class="af-parcel-weight af-service-row-price">${fmt(price(s, S.d).total)}</span></button>`).join('');
+    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-parcel-icon"><img src="${s.icon}" width="18" height="18" alt=""></span><span class="af-parcel-info"><b>${esc(s.days.toLowerCase().replace(/\bdia\b/g, 'día'))}</b><span>${esc(s.name)}</span></span><span class="af-parcel-weight af-service-row-price">${fmt(price(s, S.d).total)}</span></button>`).join('');
     return `<div class="af-card af-quote-card af-parcel-card af-service-card" data-quote-step="4"><div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el servicio de tu envío.</p><div class="af-service-list" data-service-options role="group" aria-label="Servicios disponibles">${rows}</div></div></div>`;
   }
   function finalServiceCardsHTML() {
