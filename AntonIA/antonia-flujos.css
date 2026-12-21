@@ -1663,7 +1663,7 @@ body .af-qr-total-end b { font: 700 20px/26px "Roboto", Arial, sans-serif; font-
 /* Resplandor accent en los artifacts finales (resumen del cotizador y panel de info sobre el mapa): un brillo radial
    tenue que nace abajo a la izquierda, como la referencia, sobre el fondo y el stroke que ya tenían. */
 body .float-island:has(.af-qr) .float-island__surface::before {
-  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .35) 0%, rgb(126 79 255 / .135) 45%, transparent 75%), #0c0c0d;
+  background: radial-gradient(95% 88% at 32% 112%, rgb(126 79 255 / .35) 0%, rgb(126 79 255 / .135) 45%, transparent 75%), #0c0c0d;
 }
 body .af-trk-map .af-trk-panel {
   background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .069) 48%, transparent 78%), rgb(0 0 0 / .4);
