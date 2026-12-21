@@ -1917,6 +1917,8 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
   /* Cerrado solo va el bloque nuevo; abierto, el servicio (la ruta ya está arriba), el historial y el botón. */
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-title-row { display: none; }
   .af-trk-map:not(.af-chg-map)[data-sheet="closed"] .af-trk-panel > .af-trk-head { display: none; }
+  /* Desplegado manda el historial vertical: la barra horizontal se retira. */
+  .af-trk-map:not(.af-chg-map):not([data-sheet="closed"]) .af-trk-live-bar { display: none; }
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-head { align-items: flex-start; text-align: left; touch-action: auto; cursor: auto; }
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-track-meta { justify-content: flex-start; gap: 2px 6px; font-size: clamp(12px, calc((100cqw - 80px) * .046), 14px); }
 }
