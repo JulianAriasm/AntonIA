@@ -971,7 +971,6 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-qr-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
 .af-qr-row > span { color: #7e8187; font: 400 12px/18px var(--font, sans-serif); white-space: nowrap; }
 .af-qr-row > b { display: inline-flex; gap: 4px; color: #fefefe; font: 500 14px/18px var(--font, sans-serif); white-space: nowrap; }
-.af-qr-weight { color: inherit; font: inherit; }
 .af-qr-cod.af-toggle-row { display: inline-flex; align-items: center; gap: 8px; height: 36px; cursor: pointer; }
 .af-qr-cod b { color: #fefefe; font: 500 14px/18px var(--font, sans-serif); }
 .af-qr-cod input { width: 33px; height: 20px; }
@@ -1505,15 +1504,6 @@ body .af-pick { letter-spacing: -.016em; }
 /* Resumen final del cotizador */
 body .af-island-quote .af-island-head { font-size: 17px; line-height: 1.235; letter-spacing: -.022em; }
 body .af-island-quote .af-svc-card { letter-spacing: -.01em; }
-body .af-island-quote:has(.af-qr) { gap: 20px; }
-body .af-qr { gap: 8px; }
-body .af-qr-rows { gap: 12px; padding-top: 4px; }
-body .af-qr-row > span { font-size: 12px; line-height: 16px; letter-spacing: -.01em; }
-body .af-qr-row > b, body .af-qr-cod b { font-size: 15px; line-height: 20px; letter-spacing: -.022em; }
-body .af-qr-fees-inner { letter-spacing: -.01em; }
-body .af-qr-total { padding-top: 16px; }
-body .af-qr-total > span:first-child { font-size: 14px; line-height: 18px; letter-spacing: -.016em; color: #adb0b4; }
-body .af-qr-total-end b { font-size: 32px; line-height: 1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
 /* Artifact de cambios */
 body .af-island-change { gap: 16px; }
@@ -1638,10 +1628,42 @@ body .af-island-tyc.is-missing input:not(:checked) { background: none; box-shado
 body .artifact-menu > button:hover, body .artifact-menu > button:focus-visible { background: transparent; }
 .artifact-menu > button:is(:hover, :focus-visible)::after { opacity: 1; }
 
+/* Resultado de cotización · Figma 5171:47292 (cerrado) y 5175:184 (desglose abierto). Solo aspecto: la entrada con
+   desenfoque, el despliegue del desglose y los chips conservan su comportamiento. */
+body .float-island:has(.af-qr) .float-island__surface { padding: 20px; }
+body .float-island:has(.af-qr) .float-island__surface::before { border-color: #28292c; border-radius: 24px; }
+body .af-island-quote:has(.af-qr) { font-family: "Roboto", Arial, sans-serif; }
+body .af-island-quote:has(.af-qr) .af-island-head { position: relative; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; letter-spacing: 0; }
+body .af-island-quote:has(.af-qr) .af-island-head > span { gap: 4px; color: #5d5f67; font: 500 11px/14px "Roboto", Arial, sans-serif; }
+body .af-island-quote:has(.af-qr) .af-island-head > strong { max-width: 100%; color: #fefefe; font: 700 18px/24px "Roboto", Arial, sans-serif; word-spacing: .22em; }
+body .af-island-quote:has(.af-qr) .af-island-info img { width: 14px; height: 14px; }
+body .af-island-quote:has(.af-qr) .af-island-processes { position: absolute; top: 0; right: 0; }
+body .af-island-quote:has(.af-qr) .af-svc-cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; overflow: visible; }
+body .af-island-quote:has(.af-qr) .af-svc-card { flex: none; padding: 7px 14px; border-color: #5d5f67; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; }
+body .af-island-quote:has(.af-qr) .af-svc-card[aria-pressed="true"] { border-color: transparent; background: #303134; }
+body .af-qr { gap: 0; padding: 0; }
+body .af-qr-rows { gap: 12px; padding: 16px 0; border-block: .5px solid rgb(93 95 103 / .5); }
+body .af-qr-row > span { color: #5d5f67; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+body .af-qr-row > b { min-width: 0; font: 500 14px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-cod.af-toggle-row { display: flex; justify-content: space-between; width: 100%; height: 20px; margin-top: 16px; }
+body .af-qr-cod b { font: 500 14px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-cod input { width: 36px; }
+body .af-qr-cod input:checked::before { transform: translateX(16px); }
+body .af-island-final > .af-qr-fees.is-open { margin-block: 16px 0; }
+/* El aire vertical va en separadores (8 px + 4 del gap) para que el bloque pueda recogerse hasta 0. */
+body .af-qr-fees > .af-qr-fees-inner { gap: 4px; padding: 0 14px; border-radius: 8px; background: rgb(255 255 255 / .04); }
+.af-qr-fees-inner::before, .af-qr-fees-inner::after { content: ''; flex: none; height: 8px; }
+body .af-qr-fees-inner > div { line-height: 16px; }
+body .af-qr-fees > .af-qr-fees-inner > div > span { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+body .af-qr-fees > .af-qr-fees-inner > div > span:first-child { color: #5d5f67; }
+body .af-qr-total { margin-top: 16px; padding: 0; }
+body .af-qr-total > span:first-child { color: #dbdde0; font: 400 13px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-total-end b { font: 700 20px/26px "Roboto", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+
 /* Resplandor accent en los artifacts finales (resumen del cotizador y panel de info sobre el mapa): un brillo radial
    tenue que nace abajo a la izquierda, como la referencia, sobre el fondo y el stroke que ya tenían. */
 body .float-island:has(.af-qr) .float-island__surface::before {
-  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .077) 45%, transparent 75%), var(--artifact-bg, #0a0a0a);
+  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .35) 0%, rgb(126 79 255 / .135) 45%, transparent 75%), #0c0c0d;
 }
 body .af-trk-map .af-trk-panel {
   background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .069) 48%, transparent 78%), rgb(0 0 0 / .4);
