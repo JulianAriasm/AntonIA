@@ -1048,14 +1048,25 @@
   let valueDock = null, valueWriting = null, valueTypingTimer = 0;
   const dictating = () => composerField.classList.contains('is-dictating');
   const emitInput = () => input.dispatchEvent(new Event('input', {bubbles: true}));
-  function syncValueEntry() {
-    const on = !!valueDock && home.classList.contains('is-chat');
-    home.classList.toggle('is-value-entry', on);
-    if (on) input.inputMode = 'numeric'; else input.removeAttribute('inputmode');
+  // El input espera uno o varios números de guía: al rastrear un envío o al agregar guías con el «+».
+  function guideEntry() {
+    const t = S.tr;
+    if (t?.form || t?.auth === 'role' || t?.auth === 'otp' || t?.picking) return false;
+    return !!(S.addingGuides || (t?.await && !t.guia));
   }
+  // Teclado numérico en los pasos que solo piden cifras (valor declarado y guías); en los demás, el normal.
+  // numericSoon lo sostiene desde el toque hasta que llega la respuesta que abre ese paso.
+  let numericSoon = false;
+  function syncKeyboard() {
+    const chat = home.classList.contains('is-chat'), mode = chat && (valueDock || numericSoon || guideEntry()) ? 'numeric' : '';
+    home.classList.toggle('is-value-entry', chat && !!valueDock);
+    if (input.inputMode === mode) return;
+    if (mode) input.inputMode = mode; else input.removeAttribute('inputmode');
+  }
+  function settleKeyboard() { numericSoon = false; syncKeyboard(); }
   function focusValueInput() {
     if (dictating()) return;
-    input.inputMode = 'numeric';
+    numericSoon = true; syncKeyboard();
     input.focus({preventScroll: true});
   }
   function putInput(text) {
@@ -1135,7 +1146,7 @@
     // Con las flechas del teclado también avanza de $1.000 en $1.000.
     range.addEventListener('input', () => { const v = Number(range.value); range.step = '1000'; set(snap(v)); });
     range.addEventListener('change', () => { if (!S.busy) writeValue(Number(box.dataset.value)); });
-    syncValueEntry();
+    syncKeyboard();
     rise([el], 120);
     if (!dictating()) input.focus({preventScroll: true});
   }
@@ -1146,7 +1157,7 @@
     clearTimeout(valueTypingTimer);
     if (valueWriting) { clearTimeout(valueWriting.timer); valueWriting = null; putInput(''); }
     valueDock = null;
-    syncValueEntry();
+    syncKeyboard();
     if (marker.isConnected) {
       if (S.d.value != null) { const holder = document.createElement('div'); holder.innerHTML = valueCardHTML(Number(box.dataset.value), true); marker.replaceWith(holder.firstElementChild); }
       else marker.remove();
@@ -1162,10 +1173,21 @@
     const value = parseValue(text);
     if (valueDock) return !value || value.v < VMIN || value.v > VMAX;
     if (!routeMobile.matches || S.step !== 2 || value || S.d.value != null || !parseItem(text)) return false;
-    input.inputMode = 'numeric';
+    numericSoon = true; syncKeyboard();
     return true;
   }
-  window.AntoniaKeepKeyboard = text => willAskRoute(text) || keepsValueKeyboard(text);
+  // ¿La respuesta pedirá un número de guía (no venía o está incompleto)? El teclado sigue abierto y pasa a numérico.
+  function keepsGuideKeyboard(text) {
+    const t = S.tr, {guias, g} = guideNumbers(text);
+    if (!routeMobile.matches || valueDock || S.step === 3 || t?.form || t?.auth === 'role' || t?.auth === 'otp') return false;
+    if (g.length === 13 || guias.length > 1 || (t?.picking && findCambio(text)) || (t?.guia && /modific|cambi/i.test(text))) return false;
+    if (!g && /\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text)) return false;
+    if (!trackingIntent(text) && !g) return false;
+    if (!trackingIntent(text) && !t?.await && !/^[\s#\d.-]+$/.test(text)) return false;
+    numericSoon = true; syncKeyboard();
+    return true;
+  }
+  window.AntoniaKeepKeyboard = text => willAskRoute(text) || keepsValueKeyboard(text) || keepsGuideKeyboard(text);
   // Editar mientras se digita solo: primero se completa la cifra.
   input.addEventListener('beforeinput', finishValueWriting);
   // La cifra que escribe la persona toma el mismo formato ($420.158) y conserva el cursor.
@@ -1175,6 +1197,17 @@
     if (!/^[\s$.\d]*$/.test(raw)) return;
     const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, ''), text = digits ? fmt(Number(digits.slice(0, 12))) : '';
     if (text === raw) return;
+    let after = raw.slice(input.selectionStart).replace(/\D/g, '').length, at = text.length;
+    while (after && at > 0) { at--; if (/\d/.test(text[at])) after--; }
+    input.value = text;
+    input.setSelectionRange(at, at);
+  }, true);
+  // Varias guías: el teclado numérico no trae coma, así que cada 13 dígitos se separa sola la siguiente.
+  form.addEventListener('input', event => {
+    if (event.target !== input || !guideEntry() || valueDock || event.isComposing) return;
+    const raw = input.value;
+    if (!/^[\d\s,]*\d{14}[\d\s,]*$/.test(raw)) return;
+    const text = raw.split(/[\s,]+/).filter(Boolean).flatMap(group => group.match(/\d{1,13}/g)).join(', ');
     let after = raw.slice(input.selectionStart).replace(/\D/g, '').length, at = text.length;
     while (after && at > 0) { at--; if (/\d/.test(text[at])) after--; }
     input.value = text;
@@ -1349,6 +1382,7 @@
     else if (S.step === 4) prompt = 'Elige un servicio de envío';
     composerLabel.textContent = prompt;
     input?.setAttribute('aria-label', prompt);
+    syncKeyboard();
   }
   let programScrollUntil = 0;
   function markProgramScroll(ms = 1200) {
@@ -1385,7 +1419,7 @@
     conv.querySelectorAll('.af-turn .af-frm').forEach(f => f.querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = true; }));
   }
   function agentMessage(html) {
-    updateComposerLabel();
+    settleKeyboard(); updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     const block = document.createElement('div');
     block.className = 'af-turn';
@@ -1435,6 +1469,9 @@
     conv.append(block); reveal();
     const docked = mountRouteDock(block);
     mountValueDock(block);
+    settleKeyboard();
+    // Al pedir la guía, el input queda activo para digitarla; si hay una lista de envíos para elegir, no se tapa con el teclado.
+    if (guideEntry() && !dictating() && !extra.some(item => item.t === 'guide-cards' || item.t === 'guide-list')) input.focus({preventScroll: true});
     riseTurn(block);
     // Código OTP: el primer dígito queda activo para digitar de una vez.
     const otpFirst = block.querySelector('[data-otp-digit]:not(:disabled)');
@@ -1516,6 +1553,15 @@
     const shipment = /\b(envio|paquete|pedido|guia)\b/.test(words);
     return /\bguia\b/.test(words) || /\b(envio|paquete|pedido)\s+(no|numero|num|nro)\b/.test(words) || (shipment && /\b(consult\w*|revis\w*|buscar|ver|saber|estado|estatus|status|donde|paradero|novedad\w*|llego|llegara|entregado|entrega|va|esta|paso|ocurrio|demora|retraso|perdido)\b/.test(words)) || /\bmi\s+(envio|paquete|pedido)\b/.test(words);
   }
+  function guideNumbers(text) {
+    // Varias guías separadas por coma (o punto y coma, salto de línea, «y»): se detectan todas, sin repetidas y en orden.
+    const guideTokens = text.split(/[,;\n|]+|\s+(?:y|e)\s+/i)
+      .map(part => (part.match(/\d(?:[ .-]?\d){8,14}/) || [''])[0].replace(/\D/g, ''))
+      .filter(digits => digits.length >= 9 && digits.length <= 15);
+    const guias = [...new Set(guideTokens.length ? guideTokens : (text.match(/\b\d{13}\b/g) || []))];
+    const g = guias[0] || (text.match(/\b\d(?:[ .-]*\d){5,}\b/) || [''])[0].replace(/\D/g, '');
+    return {guias, g};
+  }
   async function handle(text) {
     if (S.busy) { await wait(300); return handle(text); }
     const t = S.tr;
@@ -1526,12 +1572,7 @@
     if (t && (t.auth === 'role' || t.auth === 'otp')) return otpStep(text);
     if (t && t.picking) { const id = findCambio(text); if (id) return chooseOpt(id, false); }
     if (t && t.guia && /modific|cambi/i.test(text)) return modify(false);
-    // Varias guías separadas por coma (o punto y coma, salto de línea, «y»): se detectan todas, sin repetidas y en orden.
-    const guideTokens = text.split(/[,;\n|]+|\s+(?:y|e)\s+/i)
-      .map(part => (part.match(/\d(?:[ .-]?\d){8,14}/) || [''])[0].replace(/\D/g, ''))
-      .filter(digits => digits.length >= 9 && digits.length <= 15);
-    const guias = [...new Set(guideTokens.length ? guideTokens : (text.match(/\b\d{13}\b/g) || []))];
-    const g = guias[0] || (text.match(/\b\d(?:[ .-]*\d){5,}\b/) || [''])[0].replace(/\D/g, '');
+    const {guias, g} = guideNumbers(text);
     // Guías adicionales desde el chip «+»: se suman a la consulta y el artifact se actualiza en su lugar.
     if (S.addingGuides) {
       S.addingGuides = false;
@@ -2876,7 +2917,7 @@
   new MutationObserver(() => {
     if (conv.hidden || !conv.children.length) return sinVivo();
     if (!home.classList.contains('is-chat')) closeProcessMenu();
-    if (home.classList.contains('is-value-entry') !== (!!valueDock && home.classList.contains('is-chat'))) syncValueEntry();
+    syncKeyboard();
     paintIsland();
     syncChatSpacing();
   })
