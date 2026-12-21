@@ -912,9 +912,9 @@
       const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
       // El mensaje del agente queda a la vista entre el header y la lista.
       const said = block.querySelector('.af-agent') || block, box = said.getBoundingClientRect();
-      menu.style.maxHeight = `${Math.max(126, Math.min(202, Math.round(card.getBoundingClientRect().top - top - box.height - 48)))}px`;
+      menu.style.maxHeight = `${Math.max(126, Math.min(202, Math.round(card.getBoundingClientRect().top - top - box.height - 60)))}px`;
       syncThumb();
-      if (box.bottom > menu.getBoundingClientRect().top - 12) scrollConvTo(conv.scrollTop + box.top - top - 24);
+      if (box.bottom > menu.getBoundingClientRect().top - 24) scrollConvTo(conv.scrollTop + box.top - top - 24);
     };
     const openMenu = (text = '') => {
       const entering = menu.hidden || closing;
@@ -1085,6 +1085,18 @@
     };
     tick();
   }
+  // Con poco alto (teclado abierto), el último mensaje sube lo necesario para quedar a 24 px de la tarjeta.
+  function clearValueDock(top) {
+    const said = [...conv.querySelectorAll('.af-agent')].at(-1);
+    if (!valueDock || !said) return top;
+    // Se mide desde el input: la tarjeta puede estar todavía entrando.
+    const dockTop = form.getBoundingClientRect().top - 10 - valueDock.el.offsetHeight;
+    return Math.max(top, conv.scrollTop + said.getBoundingClientRect().bottom - dockTop + 24);
+  }
+  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => {
+    const top = clearValueDock(conv.scrollTop);
+    if (top > conv.scrollTop + 1) scrollConvTo(top);
+  }));
   function mountValueDock(block) {
     const source = block.querySelector('.af-value-card'), host = document.querySelector('.interaction');
     if (!source || !host) return;
@@ -1385,7 +1397,7 @@
       syncChatSpacing();
       const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
       const top = conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      scrollConvTo(top);
+      scrollConvTo(clearValueDock(top));
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -1447,7 +1459,7 @@
       const top = trkCard
         ? conv.scrollTop + trkCard.getBoundingClientRect().top - conv.getBoundingClientRect().top - ((siteHeader?.getBoundingClientRect().bottom || 0) + 16)
         : conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      scrollConvTo(top);
+      scrollConvTo(clearValueDock(top));
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }

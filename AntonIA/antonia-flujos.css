@@ -1857,3 +1857,15 @@ body .af-parcel-card :is(.af-parcel-row, .af-service-row) { flex: none; height: 
 .af-parcel-info span { color: #adb0b4; font: 400 14px/18px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
 body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 1px solid rgb(214 204 255 / .12); border-radius: 48px; background: rgb(126 79 255 / .1); color: #d6ccff; font: 500 13px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .af-parcel-card :is(.af-parcel-row, .af-service-row)[aria-pressed="true"]::after { opacity: 1; }
+
+/* Aire del chat: 24 px entre los mensajes y los componentes, igual en todos los pasos (mínimo pedido: 16 px).
+   Los artifacts no suman margen propio: la separación la da la conversación. */
+#home.is-chat { --chat-gap: 24px; }
+#home.is-chat > .conversation,
+#home.is-chat > .conversation > .af-turn { gap: var(--chat-gap); }
+#home.is-chat > .conversation > .float-island { margin-block: 0; }
+
+/* Burbujas del chat (persona y agente) y su estado de espera: 14 px. */
+#home .conversation > .message-user,
+#home .conversation .af-agent > .af-txt,
+#home .conversation > .af-spin { font-size: 14px; line-height: 18px; }
