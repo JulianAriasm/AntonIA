@@ -1888,3 +1888,7 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
 #home .conversation > .message-user,
 #home .conversation .af-agent > .af-txt,
 #home .conversation > .af-spin { font-size: 14px; line-height: 18px; }
+
+/* Home con el teclado abierto (js/home-keyboard.js): el difuminado inferior se retira para no tapar el input. */
+#home:not(.is-chat)::after { transition: opacity .3s var(--ease-out); }
+#home.is-home-keyboard:not(.is-chat)::after { opacity: 0; }
