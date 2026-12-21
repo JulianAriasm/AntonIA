@@ -1894,7 +1894,8 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
    El punto de la posición usa el mismo pulso del estado actual del historial. En escritorio el panel no cambia. */
 .af-trk-live { display: none; }
 @container seguimiento (max-width: 619px) {
-  body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel { right: 8px; bottom: 8px; left: 8px; width: auto; max-height: calc(100% - 80px); gap: 16px; padding: 20px; border: 1px solid #303134; border-radius: 24px; background: rgb(12 12 13 / .94); }
+  /* A todo el ancho de la tarjeta, sin stroke, y en vidrio: el mapa se ve detrás en todo momento. */
+  body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel { right: 0; bottom: 0; left: 0; width: 100%; max-height: calc(100% - 72px); gap: 16px; padding: 20px; border: 0; border-radius: 24px 24px 0 0; background: rgb(0 0 0 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-handle { display: none; }
   .af-trk-map:not(.af-chg-map) .af-trk-live { display: flex; flex-direction: column; gap: 16px; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
   .af-trk-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
