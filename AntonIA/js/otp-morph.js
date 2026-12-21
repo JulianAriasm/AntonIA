@@ -193,11 +193,70 @@
     return done;
   }
 
+  // Cambio de campo entre origen y destino: los dos se unen por el cuello líquido, el accent fluye hacia el otro lado
+  // y se vuelven a separar con el mismo corte de la entrada. Se llama con el nuevo campo ya marcado como activo.
+  const passing = new WeakMap();
+  function pass(row, from, to) {
+    passing.get(row)?.();
+    const fields = [...row.querySelectorAll('.af-route-field')];
+    if (from === to || !fields[from] || !fields[to] || document.hidden || row.classList.contains('is-morphing') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Sin transición se lee el borde en reposo, no un color a medio camino.
+    fields[from].style.transition = 'none';
+    const look = getComputedStyle(fields[from]), line = look.borderTopColor, stroke = parseFloat(look.borderTopWidth) || ROUTE.stroke;
+    const shape = {...ROUTE, gap: parseFloat(getComputedStyle(row).columnGap) || ROUTE.gap, r: parseFloat(look.borderTopLeftRadius) || ROUTE.r, stroke};
+    fields[from].style.transition = '';
+    const s = stage(row, shape), {W, H} = s;
+    if (!W) { s.svg.remove(); return; }
+    s.glows.forEach(glow => glow.remove());
+    s.path.setAttribute('stroke', line);
+    const grad = el('linearGradient', {id: `${s.id}-g`, gradientUnits: 'userSpaceOnUse', x1: 0, x2: W, y1: 0, y2: 0}, s.svg.querySelector('defs'));
+    const stops = [0, 1, 1, 0].map(alpha => el('stop', {'stop-color': `rgb(${ACCENT.join(' ')})`, 'stop-opacity': alpha}, grad));
+    const accent = el('path', {fill: 'none', 'stroke-width': 1, stroke: `url(#${s.id}-g)`}, s.svg);
+    const back = to < from, mid = W / 2, near = shape.gap / 2;
+    const draw = t => {
+      const u = t < 230 ? 1 - inOut(seg(t, 0, 220)) : seg(t, 280, ROUTE.cut);
+      const d = outline(W, H, [u], shape);
+      s.path.setAttribute('d', d); accent.setAttribute('d', d);
+      // El frente del accent sale primero y la cola lo sigue: por un momento abarca los dos campos.
+      const head = inOut(seg(t, 70, 300)), tail = inOut(seg(t, 190, 300)), soft = lerp(near, 30, Math.sin(Math.PI * seg(t, 70, 420)));
+      const a = lerp(-soft, mid, tail), b = lerp(mid, W + soft, head);
+      const at = [a - soft, a + soft, b - soft, b + soft].map(x => clamp((back ? W - x : x) / W));
+      if (back) at.reverse();
+      if (at[1] > at[2]) at[1] = at[2] = (at[1] + at[2]) / 2;
+      stops.forEach((stop, i) => stop.setAttribute('offset', at[i].toFixed(4)));
+    };
+    let frame = 0;
+    const finish = () => {
+      if (passing.get(row) !== finish) return;
+      passing.delete(row);
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', finish);
+      // El borde real aparece de una vez, justo donde terminó el trazo; solo el halo entra suave.
+      row.classList.replace('is-passing', 'is-passed');
+      s.svg.remove();
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!passing.has(row)) row.classList.remove('is-passed'); }));
+    };
+    passing.set(row, finish);
+    document.addEventListener('visibilitychange', finish);
+    row.classList.remove('is-passed'); row.classList.add('is-passing');
+    // Abrir la lista de ciudades puede ocupar varios cuadros: el tiempo avanza como máximo 32 ms por cuadro para no saltarse nada.
+    let t = 0, last = 0;
+    const tick = now => {
+      if (last) t += Math.min(32, now - last);
+      last = now;
+      if (t >= 640 || !row.isConnected) return finish();
+      draw(t);
+      frame = requestAnimationFrame(tick);
+    };
+    draw(0);
+    frame = requestAnimationFrame(tick);
+  }
+
   // El dígito entra subiendo con un desenfoque leve.
   function digit(input) {
     if (!active() || !input.value || !input.animate) return;
     input.animate([{paddingTop: '16px', color: 'transparent', textShadow: '0 0 6px rgb(254 254 254 / .6)'}, {paddingTop: '0px', color: '#fefefe', textShadow: '0 0 0 rgb(254 254 254 / 0)'}], {duration: 220, easing: 'cubic-bezier(.33, 1, .68, 1)'});
   }
 
-  window.AntoniaOtp = {split, merge, digit, route};
+  window.AntoniaOtp = {split, merge, digit, route, pass};
 })();

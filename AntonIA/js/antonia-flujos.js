@@ -871,6 +871,8 @@
     if (S.step !== 1 && !/cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text)) return false;
     return !(S.step < 5 && S.d.route) && !parseRoute(text);
   }
+  // El borde accent viaja del campo que se deja al que se activa (js/otp-morph.js).
+  const passAccent = (row, from, to) => window.AntoniaOtp?.pass(row, from === 'o' ? 0 : 1, to === 'o' ? 0 : 1);
   function mountRouteDock(block) {
     const source = block.querySelector('.af-route-card'), host = document.querySelector('.interaction');
     // Con la voz activa el input se queda: ahí están sus controles.
@@ -912,7 +914,7 @@
       const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
       // El mensaje del agente queda a la vista entre el header y la lista.
       const said = block.querySelector('.af-agent') || block, box = said.getBoundingClientRect();
-      menu.style.maxHeight = `${Math.max(126, Math.min(233, Math.round(card.getBoundingClientRect().top - top - box.height - 60)))}px`;
+      menu.style.maxHeight = `${Math.max(126, Math.min(273, Math.round(card.getBoundingClientRect().top - top - box.height - 60)))}px`;
       syncThumb();
       if (box.bottom > menu.getBoundingClientRect().top - 24) scrollConvTo(conv.scrollTop + box.top - top - 24);
     };
@@ -959,12 +961,14 @@
     list.addEventListener('click', event => { const option = event.target.closest('[data-city]'); if (option) pick(option.dataset.city); });
     // typed: lo que la persona alcanzó a escribir mientras el input se transformaba.
     const activate = (key, typed = '') => {
+      const before = me.key;
       me.key = key;
       for (const [name, node] of Object.entries(inputs)) {
         node.closest('.af-route-field').classList.toggle('is-open', name === key);
         node.setAttribute('aria-expanded', String(name === key));
         if (name !== key || !typed) node.value = routeDraft[name];
       }
+      if (before && before !== key) passAccent($('.af-route-fields'), before, key);
       if (!typed) inputs[key].select();
       openMenu(typed);
     };
@@ -1220,7 +1224,8 @@
     if (!input.value.trim() && !S.busy) putInput(fmt(Number(valueDock.box.dataset.value)));
   }, true);
   function positionCityPopup() {
-    if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('top'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); return; }
+    if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('top'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); cityPopup.style.removeProperty('max-height'); return; }
+    cityPopup.style.removeProperty('max-height');
     const card = cityTrigger?.closest('.af-route-card');
     if (card) {
       const rect = card.getBoundingClientRect();
@@ -1231,6 +1236,8 @@
       if (spaceBelow >= 160) {
         cityPopup.style.top = `${rect.bottom + 8}px`;
         cityPopup.style.bottom = 'auto';
+        // Cinco ciudades de 48 px, sin tapar el input.
+        cityPopup.style.maxHeight = `${Math.max(160, Math.min(289, Math.round(form.getBoundingClientRect().top - rect.bottom - 16)))}px`;
       } else {
         cityPopup.style.top = 'auto';
         cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 8)}px`;
@@ -1282,6 +1289,9 @@
           userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route, card);
         } else {
           paintVivo();
+          // Falta una ciudad: su lista se abre sola y el accent viaja hasta ese campo.
+          const next = !document.querySelector('#message-field.is-dictating') && card?.querySelector(`[data-route-city="${key === 'o' ? 'd' : 'o'}"]`);
+          if (next) { openCityPicker(next); passAccent(next.closest('.af-route-fields'), key, next.dataset.routeCity); }
         }
       });
       cityList.append(option);
@@ -1294,7 +1304,10 @@
     if (S.step !== 1 && trigger.closest('.af-quote-card')?.classList.contains('is-collapsed')) return;
     if (composerLabel) composerLabel.textContent = `Busca la ciudad de ${trigger.dataset.routeCity === 'o' ? 'origen' : 'destino'}`;
     if (cityTrigger === trigger && !cityLayer.hidden) return closeCityPicker(true);
+    const before = cityTrigger;
     closeCityPicker(); cityTrigger = trigger; cityTrigger.setAttribute('aria-expanded', 'true');
+    const row = trigger.closest('.af-route-fields');
+    if (row && before && row.contains(before)) passAccent(row, before.dataset.routeCity, trigger.dataset.routeCity);
     citySearch.value = ''; cityLayer.hidden = false; renderCities(); positionCityPopup();
     if (matchMedia('(max-width: 600px)').matches) citySearch.focus({preventScroll: true});
     else input.focus({preventScroll: true});
