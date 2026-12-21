@@ -738,6 +738,8 @@
     const tabIndex = tabs.findIndex(([k]) => k === t.tab);
     // Estructura publicada: el mapa es el contenedor y la información flota encima en un panel (hoja inferior en móvil).
     // Los chips de guías van por fuera del artifact, encima de la tarjeta del mapa.
+    // En móvil el detalle entra recogido (solo ruta y servicio) y la persona lo despliega.
+    if (t.sheetClosed == null) t.sheetClosed = true;
     let h = `${guideChipsHTML(t.guia)}<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
     h += `<div class="af-tab-panel" data-panel="${t.tab}">`;
     if (t.tab === 'mapa') {
@@ -1864,7 +1866,7 @@
       t.auth = 'ok';
       if (t.want === 'vermas') {
         t.want = null; t.wantText = null;
-        t.verMasVerified = true; t.tab = 'vermas';
+        t.verMasVerified = true; t.tab = 'vermas'; t.sheetClosed = false;
         quoteIslandOpen = true; quoteAutoOpened = true;
         paintIsland(); renderQuoteIsland(true);
         const chatCard = [...conv.querySelectorAll('.af-trk:not(.af-trk-island)')].at(-1);
@@ -2183,8 +2185,9 @@
     tabsEl.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === tab)));
     panel.querySelectorAll(':scope > .af-tab-panel, :scope > .af-cta').forEach(el => el.remove());
     panel.append(...[...freshPanel.children].filter(el => el.matches('.af-tab-panel, .af-cta')));
-    animateTrackPanel(panel, from);
+    // El mapa se reencuadra con el alto final del panel: se avisa antes de animarlo.
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    animateTrackPanel(panel, from);
     if (isIsland) floatIsland.remember(markup);
   }
   const trackChipsOf = root => root?.parentElement?.querySelector(':scope > .af-guide-chips') || null;
@@ -2193,7 +2196,7 @@
   function switchTrackGuide(root, guia) {
     if (!root || !S.tr || !guia) return;
     const panel = root.querySelector(':scope > .af-trk-panel'), from = panel?.offsetHeight;
-    S.tr = {guia, tab: S.tr.tab || 'mapa'};
+    S.tr = {guia, tab: S.tr.tab || 'mapa', sheetClosed: S.tr.sheetClosed};
     applyGuideState(guia);
     const markup = trackIslandHTML();
     const tmp = document.createElement('div');
@@ -2279,6 +2282,28 @@
     }
     floatIsland.remember(trackIslandHTML());
   }
+  // Zona de agarre de la hoja: solo cuando la barrita está visible (en escritorio el panel siempre va completo).
+  let sheetSwiped = false, sheetDrag = null;
+  function sheetGrip(target) {
+    const grip = target.closest('[data-trk-handle], .af-trk-head'), handle = grip?.closest('.af-trk-panel')?.querySelector('[data-trk-handle]');
+    return handle?.offsetHeight ? handle : null;
+  }
+  quoteIsland.addEventListener('pointerdown', event => {
+    const handle = sheetGrip(event.target);
+    sheetSwiped = false;
+    sheetDrag = handle && S.tr?.guia ? {handle, y: event.clientY} : null;
+  });
+  // Deslizar hacia arriba despliega y hacia abajo recoge.
+  window.addEventListener('pointerup', event => {
+    const drag = sheetDrag; sheetDrag = null;
+    if (!drag || !drag.handle.isConnected) return;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dy) < 24) return;
+    sheetSwiped = true;
+    setTimeout(() => { sheetSwiped = false; }, 60);
+    if (dy < 0 === !!S.tr?.sheetClosed) toggleTrackSheet(drag.handle.closest('.af-trk'));
+  });
+  window.addEventListener('pointercancel', () => { sheetDrag = null; });
   function toggleTrackSheet(root) {
     const t = S.tr, panel = root?.querySelector(':scope > .af-trk-panel');
     if (!t || !panel) return;
@@ -2286,8 +2311,9 @@
     t.sheetClosed = !t.sheetClosed;
     if (t.sheetClosed) root.dataset.sheet = 'closed'; else delete root.dataset.sheet;
     panel.querySelector('[data-trk-handle]')?.setAttribute('aria-expanded', String(!t.sheetClosed));
-    animateTrackPanel(panel, from);
+    // El mapa se reencuadra con el alto final del panel: se avisa antes de animarlo.
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    animateTrackPanel(panel, from);
     if (root.classList.contains('af-trk-island')) floatIsland.remember(trackIslandHTML());
   }
 
@@ -2415,8 +2441,10 @@
     if (dropChip && S.tr?.guia) { dropTrackGuide(trackRootFromChip(dropChip), dropChip.dataset.dropGuia); return; }
     const historyToggle = event.target.closest('[data-history-toggle]');
     if (historyToggle && S.tr?.guia) { toggleTrackHistory(historyToggle.closest('.af-trk-history-wrap')); return; }
-    const sheetHandle = event.target.closest('[data-trk-handle]');
-    if (sheetHandle && S.tr?.guia) { toggleTrackSheet(sheetHandle.closest('.af-trk')); return; }
+    // En la hoja inferior se despliega y se recoge desde la barrita o desde el encabezado.
+    const sheetHandle = sheetGrip(event.target);
+    if (sheetHandle && S.tr?.guia) {
+      if (sheetSwiped) { sheetSwiped = false; return; } toggleTrackSheet(sheetHandle.closest('.af-trk')); return; }
     const tab = event.target.closest('[data-tab]');
     if (tab && S.tr?.guia) {
       const root = tab.closest('.af-trk');

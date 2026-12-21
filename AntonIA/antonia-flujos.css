@@ -1701,8 +1701,13 @@ body .af-trk-map .af-trk-panel {
   body .float-island .af-trk-map .af-trk-handle { position: absolute; z-index: 1; top: 0; left: calc(50% - 48px); display: block; width: 96px; height: 36px; padding: 0; border: 0; background: none; transform: none; cursor: pointer; }
   body .float-island .af-trk-map .af-trk-handle::before { top: 16px; width: 48px; height: 2px; border-radius: 32px; background: var(--color-ds-background-general-gray-fifth, #898e98); }
   body .float-island .af-trk-map .af-trk-panel .af-trk-head { align-items: center; text-align: center; }
+  /* La barrita y el encabezado despliegan o recogen la hoja; el foco de teclado se marca en la barrita, no en un recuadro. */
+  .af-trk-map .af-trk-panel :is(.af-trk-handle, .af-trk-head) { touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  body .float-island .af-trk-map .af-trk-handle:focus-visible { outline: none; }
+  body .float-island .af-trk-map .af-trk-handle:focus-visible::before { background: var(--af-accent, #7e4fff); }
   body .float-island .af-trk-map .af-trk-panel .af-trk-title-row { align-items: center; }
-  body .float-island .af-trk-map .af-trk-panel .af-track-meta { justify-content: center; }
+  /* Servicio, entrega y cobro en una sola línea: la letra cede hasta 12 px antes de saltar. */
+  body .float-island .af-trk-map .af-trk-panel .af-track-meta { justify-content: center; font-size: clamp(12px, calc((100cqw - 78px) * .046), 14px); }
   body .float-island .af-trk-map .af-trk-panel > .af-cta { width: 100%; }
 }
 
