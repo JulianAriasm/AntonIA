@@ -1639,7 +1639,7 @@ body .af-island-quote:has(.af-qr) .af-island-head > strong { max-width: 100%; co
 body .af-island-quote:has(.af-qr) .af-island-info img { width: 14px; height: 14px; }
 body .af-island-quote:has(.af-qr) .af-island-processes { position: absolute; top: 0; right: 0; }
 /* Chips en una sola línea con deslizamiento lateral: llegan hasta el borde de la tarjeta para que se note que hay más. */
-body .af-island-quote:has(.af-qr) .af-svc-cards { display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: auto; margin: 16px -19px 8px; padding: 0 19px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-padding-inline: 19px; scrollbar-width: none; }
+body .af-island-quote:has(.af-qr) .af-svc-cards { display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: auto; margin: 16px -19px 32px; padding: 0 19px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-padding-inline: 19px; scrollbar-width: none; }
 body .af-island-quote:has(.af-qr) .af-svc-cards::-webkit-scrollbar { display: none; }
 body .af-island-quote:has(.af-qr) .af-svc-card { flex: none; padding: 7px 14px; border-color: #5d5f67; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; }
 body .af-island-quote:has(.af-qr) .af-svc-card[aria-pressed="true"] { border-color: transparent; background: #303134; }
