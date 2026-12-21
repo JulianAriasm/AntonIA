@@ -740,7 +740,10 @@
     // Los chips de guías van por fuera del artifact, encima de la tarjeta del mapa.
     // En móvil el detalle entra recogido (solo ruta y servicio) y la persona lo despliega.
     if (t.sheetClosed == null) t.sheetClosed = true;
-    let h = `${guideChipsHTML(t.guia)}<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
+    // Móvil · Tracker live (Figma 5188:98629): estado y ruta con el botón para desplegar, y la barra con la posición del envío.
+    const step = trackStepIndex(), now = TRACK_STEPS[step], at = Math.round(step / (TRACK_STEPS.length - 1) * 1000) / 1000;
+    const live = `<div class="af-trk-live"><div class="af-trk-live-head"><div class="af-trk-live-copy"><span>${esc(now.title)}</span><strong>${esc(guideInfo(t.guia).route.replace(/\s*→\s*/, '  ➞  '))}</strong></div><button type="button" class="af-trk-live-toggle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"><img src="${A}live-chevron-up.svg" width="16" height="16" alt=""></button></div><div class="af-trk-live-bar" style="--p: ${at}" role="img" aria-label="Avance del envío: ${esc(now.title)}"><span class="af-trk-live-fill"></span><i></i><i></i><span class="af-trk-live-knob"></span></div></div>`;
+    let h = `${guideChipsHTML(t.guia)}<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${live}${head}`;
     h += `<div class="af-tab-panel" data-panel="${t.tab}">`;
     if (t.tab === 'mapa') {
       const now = TRACK_STEPS[trackStepIndex()];
@@ -2285,8 +2288,8 @@
   // Zona de agarre de la hoja: solo cuando la barrita está visible (en escritorio el panel siempre va completo).
   let sheetSwiped = false, sheetDrag = null;
   function sheetGrip(target) {
-    const grip = target.closest('[data-trk-handle], .af-trk-head'), handle = grip?.closest('.af-trk-panel')?.querySelector('[data-trk-handle]');
-    return handle?.offsetHeight ? handle : null;
+    const grip = target.closest('[data-trk-handle], .af-trk-head, .af-trk-live');
+    return grip ? [...grip.closest('.af-trk-panel')?.querySelectorAll('[data-trk-handle]') || []].find(handle => handle.offsetHeight) || null : null;
   }
   quoteIsland.addEventListener('pointerdown', event => {
     const handle = sheetGrip(event.target);
@@ -2310,7 +2313,7 @@
     const from = panel.offsetHeight;
     t.sheetClosed = !t.sheetClosed;
     if (t.sheetClosed) root.dataset.sheet = 'closed'; else delete root.dataset.sheet;
-    panel.querySelector('[data-trk-handle]')?.setAttribute('aria-expanded', String(!t.sheetClosed));
+    panel.querySelectorAll('[data-trk-handle]').forEach(handle => handle.setAttribute('aria-expanded', String(!t.sheetClosed)));
     // El mapa se reencuadra con el alto final del panel: se avisa antes de animarlo.
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
     animateTrackPanel(panel, from);

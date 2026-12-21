@@ -1888,3 +1888,35 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
 #home .conversation > .message-user,
 #home .conversation .af-agent > .af-txt,
 #home .conversation > .af-spin { font-size: 14px; line-height: 18px; }
+
+/* Móvil · Tracker live (Figma 5188:98629): el panel del seguimiento flota sobre el mapa con estado, ruta y botón para
+   desplegar, y una barra con la posición del envío. Desplegado, debajo van el servicio, el historial y «Modificar envío».
+   El punto de la posición usa el mismo pulso del estado actual del historial. En escritorio el panel no cambia. */
+.af-trk-live { display: none; }
+@container seguimiento (max-width: 619px) {
+  body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel { right: 8px; bottom: 8px; left: 8px; width: auto; max-height: calc(100% - 80px); gap: 16px; padding: 20px; border: 1px solid #303134; border-radius: 24px; background: rgb(12 12 13 / .94); }
+  body .float-island .af-trk-map:not(.af-chg-map) .af-trk-handle { display: none; }
+  .af-trk-map:not(.af-chg-map) .af-trk-live { display: flex; flex-direction: column; gap: 16px; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .af-trk-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .af-trk-live-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+  .af-trk-live-copy span { color: #5d5f67; font: 500 11px/14px "Roboto", Arial, sans-serif; }
+  .af-trk-live-copy strong { overflow: hidden; color: #fefefe; font: 700 18px/24px "Roboto", Arial, sans-serif; white-space: pre; text-overflow: ellipsis; }
+  .af-trk-live-toggle { display: grid; flex: none; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid #adb0b4; border-radius: 48px; background: transparent; cursor: pointer; }
+  .af-trk-live-toggle img { display: block; transition: transform .38s cubic-bezier(.32, .72, 0, 1); }
+  .af-trk-live-toggle[aria-expanded="true"] img { transform: rotate(180deg); }
+  .af-trk-live-toggle:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
+  /* Barra: pista de 10 px, tramo recorrido en accent, estaciones de origen y destino, y la posición actual con su pulso. */
+  .af-trk-live-bar { --x: calc(5px + (100% - 10px) * var(--p, 0)); position: relative; height: 24px; }
+  .af-trk-live-bar::before { content: ''; position: absolute; top: 7px; right: 0; left: 0; height: 10px; border-radius: 5px; background: rgb(93 95 103 / .15); }
+  .af-trk-live-fill { position: absolute; top: 7px; left: 0; width: var(--x); height: 10px; border-radius: 5px 0 0 5px; background: #7e4fff; }
+  .af-trk-live-bar i { position: absolute; z-index: 1; top: 9px; left: 2px; width: 6px; height: 6px; border-radius: 50%; background: #fdfeff; }
+  .af-trk-live-bar i + i { right: 2px; left: auto; }
+  .af-trk-live-knob { position: absolute; z-index: 2; top: 5px; left: calc(var(--x) - 7px); box-sizing: border-box; width: 14px; height: 14px; border: 3px solid #7e4fff; border-radius: 50%; background: #fdfeff; box-shadow: 0 0 12px rgb(126 79 255 / .6); }
+  .af-trk-live-knob::before { content: ''; position: absolute; z-index: -1; inset: -3px; border-radius: 50%; background: rgb(126 79 255 / .9); box-shadow: 0 0 10px 2px rgb(126 79 255 / .7); animation: af-now-pulse 1.8s var(--ease-out, ease-out) infinite; }
+  /* Cerrado solo va el bloque nuevo; abierto, el servicio (la ruta ya está arriba), el historial y el botón. */
+  body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-title-row { display: none; }
+  .af-trk-map:not(.af-chg-map)[data-sheet="closed"] .af-trk-panel > .af-trk-head { display: none; }
+  body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-head { align-items: flex-start; text-align: left; touch-action: auto; cursor: auto; }
+  body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-track-meta { justify-content: flex-start; gap: 2px 6px; font-size: clamp(12px, calc((100cqw - 80px) * .046), 14px); }
+}
+@media (prefers-reduced-motion: reduce) { .af-trk-live-knob::before { animation: none; } }
