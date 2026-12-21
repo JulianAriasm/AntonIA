@@ -912,7 +912,7 @@
       const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
       // El mensaje del agente queda a la vista entre el header y la lista.
       const said = block.querySelector('.af-agent') || block, box = said.getBoundingClientRect();
-      menu.style.maxHeight = `${Math.max(126, Math.min(202, Math.round(card.getBoundingClientRect().top - top - box.height - 60)))}px`;
+      menu.style.maxHeight = `${Math.max(126, Math.min(233, Math.round(card.getBoundingClientRect().top - top - box.height - 60)))}px`;
       syncThumb();
       if (box.bottom > menu.getBoundingClientRect().top - 24) scrollConvTo(conv.scrollTop + box.top - top - 24);
     };
