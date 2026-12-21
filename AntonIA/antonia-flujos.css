@@ -1539,16 +1539,23 @@ body .af-trk-panel .af-trk-history li::before { top: 2px; }
 body .af-trk-panel .af-trk-history li:not(:last-child)::after { top: 22px; }
 body .af-trk-panel .af-cta { letter-spacing: -.016em; }
 
-/* Valor declarado con slider · Figma 4062:74616 */
-body .af-value-card .af-qcard-body { gap: 8px; }
-body .af-value-card .af-qcard-sub { margin-top: -10px; color: var(--color-ds-text-neutral-white, #fefefe); }
-.af-value-form.af-vs { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 0; padding: 8px 16px 0; box-sizing: border-box; }
-.af-vs-field { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; width: 100%; padding-block: 8px; }
-.af-vs-out { color: var(--color-ds-text-neutral-heading, #fefefe); font: 500 24px/28px var(--font, sans-serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* Valor declarado · Figma 4093:89934: tarjeta con el monto y la barra, a 10 px del input (el contenedor ya aporta 16). */
+.af-value-dock { display: none; }
+#home.is-chat > .interaction > .af-value-dock { display: block; width: 100%; margin-bottom: -6px; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-value-dock.is-leaving { position: absolute; left: 0; right: 0; margin: 0; pointer-events: none; }
+body .af-card.af-quote-card.af-value-card { box-sizing: border-box; width: 100%; max-width: none; padding: 16px; border: 1px solid var(--border-general-disabled-on-canvas, #2e3033); border-radius: 24px; background: var(--background-container-surface, #000); }
+.af-vs-field { display: flex; flex-direction: column; align-items: flex-end; width: 100%; }
+.af-vs-out { color: var(--color-ds-text-neutral-heading, #fefefe); font: 500 20px/26px var(--font, sans-serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* El riel recibe el arrastre (área táctil de 32 px) para que el input conserve el foco. */
+.af-vs-track { width: 100%; margin-block: -6px -8px; padding-block: 7px; cursor: pointer; touch-action: none; }
+.af-vs-track .af-vs-range { pointer-events: none; }
+.af-vs-track.is-dragging .af-vs-range::-webkit-slider-thumb { transform: scale(1.15); }
+/* La barra ya confirma con enviar: el botón está siempre a la vista en este paso. */
+#home.is-value-entry .field:not(.is-dictating) > .send { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+#home.is-value-entry .field:not(.is-dictating) > .expand { opacity: 0; visibility: hidden; pointer-events: none; }
 .af-vs-range { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 18px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
 .af-vs-range::-webkit-slider-runnable-track { height: 4px; border-radius: 48px; background: linear-gradient(to right, var(--color-ds-background-general-gray-secondary, #e4e7ea) var(--vs-progress, 0%), var(--color-ds-background-general-gray-sixth, #45484d) var(--vs-progress, 0%)); }
 .af-vs-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: -6px; border: 1.5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: #fefefe; transition: transform .2s var(--ease-out); }
-.af-vs-range:active::-webkit-slider-thumb { transform: scale(1.15); }
 .af-vs-range::-moz-range-track { height: 4px; border-radius: 48px; background: var(--color-ds-background-general-gray-sixth, #45484d); }
 .af-vs-range::-moz-range-progress { height: 4px; border-radius: 48px; background: var(--color-ds-background-general-gray-secondary, #e4e7ea); }
 .af-vs-range::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: #fefefe; }
@@ -1556,8 +1563,6 @@ body .af-value-card .af-qcard-sub { margin-top: -10px; color: var(--color-ds-tex
 .af-vs-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgb(126 79 255 / .35); }
 .af-vs-range:disabled { cursor: default; opacity: .55; }
 .af-vs-limits { display: flex; justify-content: space-between; width: 100%; margin-top: 2px; color: var(--color-ds-text-neutral-gray-second, #adb0b4); font: 400 12px/16px var(--font, sans-serif); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.af-vs .af-value-submit { position: static; transform: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 48px; background: var(--color-ds-background-button-primary-default, #fefefe); }
-.af-vs .af-value-submit img { width: 20px; height: 20px; }
 
 /* Hover de los seleccionables (paquete, servicio y opciones de cambio): como el seleccionado de referencia, sin stroke.
    Solo color accent (#7e4fff): un brillo que nace abajo a la derecha y un velo vertical muy leve. Los íconos no cambian. */
