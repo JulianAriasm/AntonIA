@@ -48,7 +48,18 @@
   // El mapa sigue el tema: base oscura con ruta blanca, o base clara con ruta oscura.
   const light = () => document.documentElement.dataset.theme === 'light';
   const styleUrl = () => `https://tiles.openfreemap.org/styles/${light() ? 'positron' : 'dark'}`;
-  const PIN = '<svg width="36" height="46" viewBox="0 0 36 46" aria-hidden="true"><path class="pin-body" d="M18 1.5c9.1 0 16.5 7.2 16.5 16.2 0 9.5-8.4 14.2-13.6 22.9-.9 1.6-1.6 3.9-2.9 3.9s-2-2.3-2.9-3.9C9.9 31.900 1.5 27.2 1.5 17.700 1.5 8.700 8.900 1.500 18 1.500Z"/></svg><img src="assets/logo.svg" width="11" height="16" alt="">';
+  // Marker CAOS «inicial/final · corto» (Figma CAOS 30433:16543), con borde blanco de 1 px y sombra accent, montado como
+  // «Map / Pin» (Figma CAOS 30433:16427): la cabeza flota sobre un punto accent y un halo en el suelo; la punta marca el lugar.
+  // label: etiqueta opcional sobre la cabeza (puntos Inter).
+  const PIN_BODY = 'M24 12C24 15.3 22.67 18.28 20.51 20.46L20.29 20.68L13.45 27.54C12.63 28.16 11.5 28.16 10.67 27.54L3.93 20.89L3.82 20.78L3.49 20.46C1.33 18.28 0 15.3 0 12C0 5.38 5.37 0 12 0C18.63 0 24 5.38 24 12Z';
+  const PIN_HEAD = `<svg class="af-cpin-head" width="24" height="28" viewBox="0 0 24 28.005" fill="none" aria-hidden="true"><defs><clipPath id="af-cpin-clip"><path d="${PIN_BODY}"/></clipPath></defs><path d="${PIN_BODY}" fill="#0C0C0D"/><path d="${PIN_BODY}" stroke="#FDFEFF" stroke-width="2" clip-path="url(#af-cpin-clip)"/><g fill="#FDFEFF"><path transform="translate(12.86 6.18)" d="M1.29036 2.67566C2.00288 2.67566 2.58071 2.07657 2.58071 1.33783C2.58071 0.599084 2.00288 0 1.29036 0C0.577826 0 0 0.599084 0 1.33783C0 2.07657 0.577826 2.67566 1.29036 2.67566Z"/><path transform="translate(8 9.03)" d="M7.04228 3.5067C6.85606 3.5067 6.66909 3.43725 6.5204 3.29683C5.47148 2.307 4.23118 1.74684 2.83262 1.6316C1.76383 1.54384 0.996825 1.76134 0.988728 1.76363C0.577257 1.8865 0.148856 1.64 0.0303469 1.21339C-0.0881626 0.78678 0.151065 0.340328 0.562536 0.217459C0.71785 0.170906 4.3968 -0.883024 7.5649 2.10782C7.88142 2.40698 7.90424 2.91525 7.61643 3.24341C7.46333 3.41741 7.25354 3.50594 7.04302 3.50594L7.04228 3.5067Z"/><path transform="translate(9.99 11.71)" d="M5.23651 6.29229C4.84786 6.29229 4.51294 5.99008 4.4673 5.58026C4.28328 3.93259 3.62081 2.768 2.49681 2.12007C1.6297 1.61944 0.785412 1.60799 0.777315 1.60799C0.351123 1.60875 0.00221872 1.25235 1.04686e-05 0.808191C-0.00219778 0.364029 0.345234 0.00228949 0.773635 0C0.823688 0 1.9683 0.00152629 3.17695 0.673111C4.29727 1.29585 5.69804 2.61994 6.00793 5.39557C6.05725 5.83668 5.75177 6.23582 5.32631 6.28695C5.29614 6.29077 5.26596 6.29229 5.23651 6.29229Z"/><path transform="translate(8.46 14.28)" d="M3.65856 0.652506C3.08294 0.238108 2.36526 0 1.68954 0C1.18385 0 0.724531 0.125922 0.324101 0.373951C0.058375 0.538031 -0.055718 0.831086 0.0259873 1.13788C0.112109 1.4607 0.374891 1.68583 0.665644 1.68583C0.78121 1.68583 0.895303 1.65073 1.00645 1.58204C1.03369 1.56525 1.08816 1.54236 1.11098 1.5332C1.11466 1.53167 1.11907 1.53015 1.12422 1.52709C1.29941 1.46909 1.43264 1.43093 1.49963 1.4172C1.51509 1.41643 1.54821 1.41262 1.57618 1.41033C1.59458 1.4088 1.61078 1.40651 1.61593 1.40651C1.6623 1.40346 1.70941 1.40193 1.75652 1.40193C1.77345 1.40193 1.79112 1.40193 1.80805 1.40193C1.92803 1.40499 2.0009 1.41338 2.1069 1.4378C2.3925 1.50343 2.65822 1.63241 2.96664 1.85449C3.05939 1.92165 3.17201 1.95675 3.29273 1.95675C3.5349 1.95675 3.77781 1.81633 3.89558 1.60646C4.07739 1.28364 3.97802 0.882218 3.65783 0.651743L3.65856 0.652506Z"/></g></svg>`;
+  const PIN = (label = '') => `<span class="af-cpin"><span class="af-cpin-ground" aria-hidden="true"><i class="af-cpin-halo"></i><i class="af-cpin-dot"></i></span><span class="af-cpin-float">${label}${PIN_HEAD}</span></span>`;
+  // Presionar (o mover el mapa) levanta la cabeza y abre el halo, como el estado «Dragging»; al soltar se asienta.
+  function liftOnPress(pin) {
+    const up = () => pin.classList.add('is-lifted'), down = () => pin.classList.remove('is-lifted');
+    pin.addEventListener('pointerdown', up);
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) pin.addEventListener(type, down);
+  }
 
   // Grosores que escalan con el zoom: de cerca la ruta brilla ancha; de lejos (rutas entre ciudades) se afina y no se ve borrosa.
   const byZoom = (far, mid, near) => ['interpolate', ['linear'], ['zoom'], 6, far, 10, mid, 14, near];
@@ -214,7 +225,10 @@
       marker('end', 'Destino', '<span></span>', {anchor: 'center', pitchAlignment: 'map', rotationAlignment: 'map'});
       const ripple = marker('ripple', '', '<span></span>', {anchor: 'center', pitchAlignment: 'map', rotationAlignment: 'map'}).firstElementChild;
       ripple.parentElement.removeAttribute('aria-label'); ripple.parentElement.setAttribute('aria-hidden', 'true');
-      marker('destination', 'Ubicación actual del envío', PIN, {anchor: 'bottom', offset: [0, 2]});
+      const here = marker('destination', 'Ubicación actual del envío', PIN(), {anchor: 'bottom'});
+      // Mientras la persona mueve el mapa, el pin flota; al soltarlo, se asienta sobre la ubicación.
+      map.on('movestart', event => { if (event.originalEvent) here.classList.add('is-lifted'); });
+      map.on('moveend', () => here.classList.remove('is-lifted'));
       placeMarkers();
       map.on('style.load', () => drawRoute(map, route, progressOf(el)));
       document.addEventListener('antonia:theme', () => { if (el.isConnected) map.setStyle(styleUrl(), {diff: false}); });
@@ -256,7 +270,7 @@
   window.AntoniaPointsMap = {
     create(el, points, onSelect) {
       let map = null, selected = '', markers = new Map(), userMarker = null;
-      const pinHTML = name => `${PIN}<span class="af-point-label">${name.replace(/^Punto Inter\s*/i, '').replace(/^·\s*/, '')}</span>`;
+      const pinHTML = name => PIN(`<span class="af-point-label">${name.replace(/^Punto Inter\s*/i, '').replace(/^·\s*/, '')}</span>`);
       function paint() { markers.forEach((pin, name) => { const on = name === selected; pin.classList.toggle('is-selected', on); pin.setAttribute('aria-pressed', String(on)); }); }
       // Si un panel flota sobre el mapa (cambio con punto Inter), los puntos se encuadran en el espacio libre a su derecha.
       function panelInset() {
@@ -298,6 +312,7 @@
           pin.type = 'button'; pin.className = 'af-map-pin destination af-point-pin';
           pin.innerHTML = pinHTML(point.name); pin.setAttribute('aria-label', `Elegir ${point.name}`);
           pin.addEventListener('click', event => { event.stopPropagation(); onSelect?.(point.name); });
+          liftOnPress(pin);
           markers.set(point.name, pin);
           new maplibregl.Marker({element: pin, anchor: 'bottom'}).setLngLat(point.at).addTo(map);
         });

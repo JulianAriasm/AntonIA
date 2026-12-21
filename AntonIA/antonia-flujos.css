@@ -1920,3 +1920,24 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-track-meta { justify-content: flex-start; gap: 2px 6px; font-size: clamp(12px, calc((100cqw - 80px) * .046), 14px); }
 }
 @media (prefers-reduced-motion: reduce) { .af-trk-live-knob::before { animation: none; } }
+
+/* Pin de los mapas · marker CAOS «inicial/final · corto» (Figma CAOS 30433:16543) montado como «Map / Pin» (30433:16427).
+   La punta de la cabeza cae en el punto accent; debajo, un halo. Presionar o mover el mapa (is-lifted) sube la cabeza
+   y abre el halo; el punto elegido (is-selected) deja el halo amplio. Transición suave de 0,4 s, como en Figma. */
+body .af-map-pin.destination, body .af-map-pin.destination.af-point-pin { position: absolute; display: block; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; transform: none; transition: none; }
+body .af-map-pin.af-point-pin:hover, body .af-map-pin.af-point-pin.is-selected { transform: none; }
+/* Las piezas no heredan el punto de 7 px de los pines anteriores (.af-map-pin span). */
+body .af-map-pin span.af-cpin, body .af-map-pin span.af-cpin-float { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; opacity: 1; }
+body .af-map-pin span.af-cpin-ground { width: 0; height: 0; border-radius: 0; background: none; }
+.af-cpin { position: relative; display: block; }
+.af-cpin-float { display: flex; flex-direction: column; align-items: center; transition: transform .4s cubic-bezier(.3, 1.35, .5, 1); }
+body .af-map-pin .af-cpin-head { display: block; flex: none; width: 24px; height: 28px; margin: 0; filter: drop-shadow(0 4px 2px rgb(126 79 255 / .6)); }
+body .af-map-pin.af-point-pin .af-point-label { margin: 0 0 6px; }
+.af-cpin-ground { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; pointer-events: none; }
+.af-cpin-ground i { position: absolute; left: 0; top: 0; border-radius: 50%; translate: -50% -50%; }
+.af-cpin-dot { width: 6px; height: 6px; background: #7e4fff; }
+.af-cpin-halo { width: 16px; height: 5px; background: #000; opacity: .25; filter: blur(1px); transition: width .4s cubic-bezier(.3, 1.35, .5, 1), height .4s cubic-bezier(.3, 1.35, .5, 1), opacity .4s ease; }
+.af-map-pin.is-lifted .af-cpin-float { transform: translateY(-10px); }
+.af-map-pin.is-lifted .af-cpin-halo { width: 22px; height: 7px; opacity: .14; }
+.af-map-pin.is-selected:not(.is-lifted) .af-cpin-halo { width: 22px; height: 7px; opacity: .3; }
+@media (prefers-reduced-motion: reduce) { .af-cpin-float, .af-cpin-halo { transition: none; } }
