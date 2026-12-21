@@ -2307,6 +2307,14 @@
     if (quoteIsland.querySelector('.af-qr')) return;
     rise(fresh.flatMap(el => el.matches('.af-island-change') ? [...el.children] : [el]));
   }
+  // Chips del resultado: el elegido queda completo a la vista dentro de la fila deslizable.
+  function showActiveChip(smooth = false) {
+    const row = quoteIsland.querySelector('.af-svc-cards'), chip = row?.querySelector('[aria-pressed="true"]');
+    if (!chip || row.scrollWidth <= row.clientWidth) return;
+    const box = row.getBoundingClientRect(), at = chip.getBoundingClientRect(), pad = 48;
+    const move = at.left < box.left + pad ? at.left - box.left - pad : at.right > box.right - pad ? at.right - box.right + pad : 0;
+    if (move) row.scrollBy({left: move, behavior: smooth && !calm() ? 'smooth' : 'auto'});
+  }
   function renderQuoteIsland(animate = true) {
     if (!quoteIslandOpen) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
@@ -2323,6 +2331,7 @@
     floatIsland.setContent(quoteIslandHTML());
     riseIsland();
     updateDockTitle();
+    requestAnimationFrame(() => showActiveChip());
     const range = quoteIsland.querySelector('[data-island-value]');
     if (range) range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
   }
@@ -2363,6 +2372,7 @@
       S.quote = {svc, p: price(svc, S.d)};
       // Igual que el toggle: solo cambian el chip activo, el servicio y el precio, sin repintar la tarjeta.
       quoteIsland.querySelectorAll('[data-svc-card]').forEach(chip => chip.setAttribute('aria-pressed', String(chip === svcCard)));
+      showActiveChip(true);
       updateQuotePrices();
       return;
     }
