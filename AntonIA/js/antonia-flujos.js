@@ -264,12 +264,14 @@
   const quoteArrow = `<img class="af-arrow" src="assets/option-card/quote-arrow.svg" width="20" height="20" alt="hacia">`;
   let chatFeesOpen = false;
   let islandFeesOpen = false;
-  function quoteCardHead(routeLabel, {collapsible = false, collapsed = false, summary = ''} = {}) {
+  function quoteCardHead(routeLabel, {collapsible = false, collapsed = false, summary = '', info = true} = {}) {
     // El cotizador ya no muestra botón para colapsar o expandir la tarjeta.
     const toggle = false && collapsible
       ? `<button type="button" class="af-qcard-toggle" data-toggle-card aria-expanded="${!collapsed}" aria-label="Mostrar u ocultar paso"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`
       : '';
-    return `<div class="af-qcard-head"><span class="af-result-title">Cotización <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${esc(routeLabel)}</strong><span class="af-qcard-summary">${esc(summary)}</span>${toggle}</div>`;
+    // La selección de ciudades va sin ícono ni tooltip (info: false).
+    const tip = info ? ` <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span>` : '';
+    return `<div class="af-qcard-head"><span class="af-result-title">Cotización${tip}</span><strong>${esc(routeLabel)}</strong><span class="af-qcard-summary">${esc(summary)}</span>${toggle}</div>`;
   }
   function cardHTML(kind, interactive = false) {
     const d = S.d, q = S.quote;
@@ -295,15 +297,16 @@
     }
     return h + '</div>';
   }
+  // Selección de ciudades · Figma 4093:89858: dos campos con una flecha en medio, sin contenedor ni encabezado.
+  const routeSep = '<span class="af-route-arrow" aria-hidden="true">➞</span>';
   function routeCard(route) {
-    if (route) return `<div class="af-card af-progress af-quote-card af-route-summary">${quoteCardHead(`${route.o} → ${route.d}`, {collapsible: true, collapsed: true})}</div>`;
+    if (route) return `<div class="af-card af-progress af-quote-card af-route-summary">${quoteCardHead(`${route.o} → ${route.d}`, {collapsible: true, collapsed: true, info: false})}</div>`;
     const city = (key, label) => {
       const value = route?.[key] || routeDraft[key];
-      const content = `<span class="af-route-value${value ? '' : ' af-placeholder'}">${value ? esc(value) : `Ciudad de ${label.toLowerCase()}`}</span><img src="assets/chevron-down.svg" width="16" height="16" alt="">`;
+      const content = `<span class="af-route-value${value ? '' : ' af-placeholder'}">${value ? esc(value) : `Ciudad ${label}`}</span><img src="assets/chevron-down.svg" width="16" height="16" alt="">`;
       return `<button type="button" class="af-route-field af-route-choice" data-route-city="${key}" aria-label="Seleccionar ciudad de ${label.toLowerCase()}" aria-haspopup="listbox" aria-expanded="false">${content}</button>`;
     };
-    const label = routeDraft.o && routeDraft.d ? `${routeDraft.o} → ${routeDraft.d}` : routeDraft.o ? `${routeDraft.o} → Destino` : routeDraft.d ? `Origen → ${routeDraft.d}` : 'Origen → Destino';
-    return `<div class="af-card af-progress af-quote-card af-route-card" data-quote-step="1">${quoteCardHead(label, {collapsible: true})}<div class="af-qcard-body"><div class="af-route-fields">${city('o', 'origen')}${city('d', 'destino')}</div></div></div>`;
+    return `<div class="af-card af-progress af-quote-card af-route-card" data-quote-step="1"><div class="af-qcard-body"><div class="af-route-fields">${city('o', 'Origen')}${routeSep}${city('d', 'Destino')}</div></div></div>`;
   }
   // Valor declarado · Figma 4093:89934: monto y barra de $45.000 a $2.000.000. Se confirma con el botón de enviar del input.
   function valueCardHTML(value, disabled = false) {
@@ -822,7 +825,6 @@
   cityThumb.addEventListener('pointerup', () => { cityDrag = null; });
   cityThumb.addEventListener('lostpointercapture', () => { cityDrag = null; });
   cityTrack.addEventListener('pointerdown', e => { if (e.target === cityTrack) cityList.scrollTop = (e.clientY - cityTrack.getBoundingClientRect().top - cityThumb.offsetHeight / 2) / Math.max(1, cityTrack.clientHeight - cityThumb.offsetHeight) * (cityList.scrollHeight - cityList.clientHeight); });
-  const routeHeadLabel = route => route.o && route.d ? `${route.o} → ${route.d}` : route.o ? `${route.o} → Destino` : route.d ? `Origen → ${route.d}` : 'Origen → Destino';
   const findCities = text => { const search = norm(text.trim()); return cityOptions.filter(city => norm(`${city.name}, ${city.department}`).includes(search)); };
   const cityLabel = city => `${city.name}, ${city.department}`;
   const cityValue = city => cityCounts[norm(city.name)] > 1 ? cityLabel(city) : city.name;
@@ -833,6 +835,12 @@
   const routeMobile = matchMedia('(max-width: 760px)');
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let routeDock = null;
+  // Al tocar una ciudad queda encendida, como las tarjetas de envío y mensajería, y la lista espera este tiempo para que se vea.
+  const PICKED_MS = 280;
+  function lightCity(option) {
+    option.parentElement.querySelectorAll('.af-city-option').forEach(other => other.setAttribute('aria-selected', String(other === option)));
+    option.classList.add('is-picked');
+  }
   // Teclado del celular: se reconoce porque el alto visible baja frente al mayor alto visto en esa orientación.
   const viewportNow = () => window.visualViewport?.height ?? innerHeight;
   let fullViewport = viewportNow(), fullWidth = innerWidth, viewportMoved = 0;
@@ -879,10 +887,10 @@
     if (!source || !host || !routeMobile.matches || document.querySelector('#message-field.is-dictating')) return false;
     const marker = document.createComment('origen y destino');
     source.replaceWith(marker);
-    const field = (key, label) => `<label class="af-route-field af-route-choice" data-dock-field="${key}"><input class="af-route-value" type="text" role="combobox" placeholder="Ciudad ${label}" aria-label="Ciudad de ${label}" aria-expanded="false" aria-controls="af-route-dock-list" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${key === 'o' ? 'next' : 'done'}" data-dock-city="${key}"><img src="assets/chevron-down.svg" width="16" height="16" alt=""></label>`;
+    const field = (key, label) => `<label class="af-route-field af-route-choice" data-dock-field="${key}"><input class="af-route-value" type="text" role="combobox" placeholder="Ciudad ${label}" aria-label="Ciudad de ${label.toLowerCase()}" aria-expanded="false" aria-controls="af-route-dock-list" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${key === 'o' ? 'next' : 'done'}" data-dock-city="${key}"><img src="assets/chevron-down.svg" width="16" height="16" alt=""></label>`;
     const el = document.createElement('div');
     el.className = 'af-route-dock';
-    el.innerHTML = `<div class="af-route-menu" hidden><div class="af-city-list" id="af-route-dock-list" role="listbox" aria-label="Ciudades"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-card af-quote-card af-route-card">${quoteCardHead(routeHeadLabel(routeDraft))}<div class="af-route-fields">${field('o', 'origen')}${field('d', 'destino')}</div></div>`;
+    el.innerHTML = `<div class="af-route-menu" hidden><div class="af-city-list" id="af-route-dock-list" role="listbox" aria-label="Ciudades"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-card af-quote-card af-route-card"><div class="af-route-fields">${field('o', 'Origen')}${routeSep}${field('d', 'Destino')}</div></div>`;
     const $ = selector => el.querySelector(selector);
     const menu = $('.af-route-menu'), list = $('.af-city-list'), track = $('.af-city-scroll'), thumb = $('.af-city-thumb'), card = $('.af-route-card');
     const inputs = {o: $('[data-dock-city="o"]'), d: $('[data-dock-city="d"]')};
@@ -895,6 +903,7 @@
       thumb.style.transform = `translateY(${range > 0 ? list.scrollTop / range * Math.max(0, track.clientHeight - thumb.offsetHeight) : 0}px)`;
     };
     const render = (text = '') => {
+      if (me.holding) return;
       const options = findCities(text).map(city => {
         const option = document.createElement('button');
         option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1;
@@ -914,7 +923,7 @@
       const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
       // El mensaje del agente queda a la vista entre el header y la lista.
       const said = block.querySelector('.af-agent') || block, box = said.getBoundingClientRect();
-      menu.style.maxHeight = `${Math.max(126, Math.min(273, Math.round(card.getBoundingClientRect().top - top - box.height - 60)))}px`;
+      menu.style.maxHeight = `${Math.max(126, Math.min(274, Math.round(card.getBoundingClientRect().top - top - box.height - 58)))}px`;
       syncThumb();
       if (box.bottom > menu.getBoundingClientRect().top - 24) scrollConvTo(conv.scrollTop + box.top - top - 24);
     };
@@ -940,25 +949,31 @@
       const own = closing;
       own.onfinish = () => { if (closing !== own) return; menu.hidden = true; closing = null; own.cancel(); };
     };
-    const pick = value => {
-      if (S.busy || !me.key) return;
-      const key = me.key;
+    const pick = option => {
+      if (S.busy || !me.key || me.holding) return;
+      const key = me.key, value = option.dataset.city;
+      lightCity(option);
       routeDraft[key] = value;
       inputs[key].value = value;
-      card.querySelector('.af-qcard-head strong').textContent = routeHeadLabel(routeDraft);
       updateComposerLabel();
       // Con el origen listo sigue el destino, sin cerrar el teclado.
       const next = !routeDraft.o ? 'o' : !routeDraft.d ? 'd' : null;
-      if (next) { paintVivo(); inputs[next].focus({preventScroll: true}); return; }
-      const route = {...routeDraft};
-      unmountRouteDock();
-      userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route);
+      // El foco pasa en el mismo toque (el teclado no se cierra); solo la lista espera.
+      me.holding = setTimeout(() => {
+        me.holding = 0;
+        if (routeDock !== me) return;
+        if (next) { render(); return; }
+        const route = {...routeDraft};
+        unmountRouteDock();
+        userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route);
+      }, calm() ? 0 : PICKED_MS);
+      if (next) { paintVivo(); inputs[next].focus({preventScroll: true}); }
     };
 
     list.addEventListener('scroll', syncThumb, {passive: true});
     // Tocar una opción no le quita el foco al campo: el teclado no parpadea.
     menu.addEventListener('mousedown', event => event.preventDefault());
-    list.addEventListener('click', event => { const option = event.target.closest('[data-city]'); if (option) pick(option.dataset.city); });
+    list.addEventListener('click', event => { const option = event.target.closest('[data-city]'); if (option) pick(option); });
     // typed: lo que la persona alcanzó a escribir mientras el input se transformaba.
     const activate = (key, typed = '') => {
       const before = me.key;
@@ -976,14 +991,19 @@
       const key = event.target.dataset.dockCity;
       if (me.ready && key && me.key !== key) activate(key);
     });
-    el.addEventListener('input', event => { if (me.ready && event.target.dataset.dockCity) render(event.target.value); });
+    el.addEventListener('input', event => {
+      if (!me.ready || !event.target.dataset.dockCity) return;
+      // Si ya se está escribiendo la ciudad que falta, la lista responde de una vez.
+      if (me.holding && !(routeDraft.o && routeDraft.d)) { clearTimeout(me.holding); me.holding = 0; }
+      render(event.target.value);
+    });
     el.addEventListener('keydown', event => {
       if (!event.target.dataset.dockCity) return;
       if (event.key === 'Escape') { event.target.blur(); return; }
       if (event.key !== 'Enter' || event.isComposing) return;
       event.preventDefault();
       const first = list.querySelector('[data-city]');
-      if (first && event.target.value.trim()) pick(first.dataset.city);
+      if (first && event.target.value.trim()) pick(first);
     });
     el.addEventListener('focusout', () => setTimeout(() => {
       if (routeDock !== me || el.contains(document.activeElement) || !document.hasFocus()) return;
@@ -1006,8 +1026,7 @@
       if (!calm()) {
         const to = card.offsetHeight, ease = 'cubic-bezier(.32, .72, 0, 1)';
         card.style.overflow = 'hidden';
-        card.animate([{height: `${from}px`, borderColor: '#7e4fff'}, {height: `${to}px`, borderColor: '#2e3033'}], {duration: 340, easing: ease}).onfinish = () => { card.style.overflow = ''; };
-        card.querySelector('.af-qcard-head').animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(12px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 340, delay: 70, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+        card.animate([{height: `${from}px`, borderRadius: '24px', boxShadow: 'inset 0 0 0 1px #7e4fff'}, {height: `${to}px`, borderRadius: '12px', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0)'}], {duration: 240, easing: ease}).onfinish = () => { card.style.overflow = ''; };
         $('.af-route-fields').animate([{opacity: 0}, {opacity: 1}], {duration: 180, delay: 40, easing: 'ease-out', fill: 'backwards'});
       }
       await window.AntoniaOtp?.route($('.af-route-fields'));
@@ -1234,13 +1253,13 @@
       cityPopup.style.width = `${width}px`;
       cityPopup.style.left = `${Math.max(16, rect.left)}px`;
       if (spaceBelow >= 160) {
-        cityPopup.style.top = `${rect.bottom + 8}px`;
+        cityPopup.style.top = `${rect.bottom + 10}px`;
         cityPopup.style.bottom = 'auto';
         // Cinco ciudades de 48 px, sin tapar el input.
         cityPopup.style.maxHeight = `${Math.max(160, Math.min(289, Math.round(form.getBoundingClientRect().top - rect.bottom - 16)))}px`;
       } else {
         cityPopup.style.top = 'auto';
-        cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 8)}px`;
+        cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 10)}px`;
       }
       return;
     }
@@ -1256,6 +1275,7 @@
     if (restoreFocus && cityTrigger?.isConnected) cityTrigger.focus({preventScroll: true});
     cityTrigger = null;
   }
+  let cityPicking = 0;
   function renderCities() {
     const search = norm((matchMedia('(max-width: 600px)').matches ? citySearch.value : input.value).trim());
     const matches = cityOptions.filter(city => norm(`${city.name}, ${city.department}`).includes(search));
@@ -1266,7 +1286,7 @@
       const selectedCity = cityCounts[norm(city.name)] > 1 ? label : city.name;
       option.setAttribute('aria-selected', String(routeDraft[cityTrigger.dataset.routeCity] === selectedCity));
       option.textContent = label;
-      option.addEventListener('click', () => {
+      const choose = () => {
         if (!cityTrigger) return closeCityPicker();
         const card = cityTrigger.closest('.af-progress'), key = cityTrigger.dataset.routeCity;
         const editingEarlier = S.step > 1;
@@ -1293,6 +1313,11 @@
           const next = !document.querySelector('#message-field.is-dictating') && card?.querySelector(`[data-route-city="${key === 'o' ? 'd' : 'o'}"]`);
           if (next) { openCityPicker(next); passAccent(next.closest('.af-route-fields'), key, next.dataset.routeCity); }
         }
+      };
+      option.addEventListener('click', () => {
+        if (cityPicking) return;
+        lightCity(option);
+        cityPicking = setTimeout(() => { cityPicking = 0; choose(); }, calm() ? 0 : PICKED_MS);
       });
       cityList.append(option);
     });

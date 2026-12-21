@@ -176,11 +176,17 @@
     if (!ok) form.classList.remove('is-morphing');
   }
 
+  // Distancia real entre los dos campos (la flecha va en medio).
+  const between = row => {
+    const [a, b] = row.querySelectorAll('.af-route-field');
+    return b ? b.offsetLeft - a.offsetLeft - a.offsetWidth : 0;
+  };
+
   // Ciudades: el campo único se divide en origen y destino, y cada texto aparece al separarse.
   function route(row) {
     // Toma separación, radio y borde del campo real, para que el trazo encaje al terminar.
     const look = getComputedStyle(row.querySelector('.af-route-field'));
-    const gap = parseFloat(getComputedStyle(row).columnGap) || ROUTE.gap, r = parseFloat(look.borderTopLeftRadius) || ROUTE.r;
+    const gap = between(row) || ROUTE.gap, r = parseFloat(look.borderTopLeftRadius) || ROUTE.r;
     const line = (look.borderTopColor.match(/[\d.]+/g) || ROUTE.line).slice(0, 3).map(Number), stroke = parseFloat(look.borderTopWidth) || ROUTE.stroke;
     // Al tocar un campo la transición termina de una vez.
     let reveals = [];
@@ -188,6 +194,9 @@
       reveals = [...row.querySelectorAll('.af-route-field')].flatMap((field, i) => [...field.children].map(node => node.animate(
         [{opacity: 0, filter: 'blur(6px)', transform: 'translateY(8px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}],
         {duration: 320, delay: cut + i * 85, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'})));
+      // La flecha aparece cuando el corte ya abrió el espacio.
+      const arrow = row.querySelector('.af-route-arrow');
+      if (arrow) reveals.push(arrow.animate([{opacity: 0, transform: 'scale(.6)'}, {opacity: 1, transform: 'none'}], {duration: 260, delay: cut + 190, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
       row.addEventListener('pointerdown', () => reveals.forEach(animation => animation.finish()), {once: true, capture: true});
     });
     return done;
@@ -203,7 +212,7 @@
     // Sin transición se lee el borde en reposo, no un color a medio camino.
     fields[from].style.transition = 'none';
     const look = getComputedStyle(fields[from]), line = look.borderTopColor, stroke = parseFloat(look.borderTopWidth) || ROUTE.stroke;
-    const shape = {...ROUTE, gap: parseFloat(getComputedStyle(row).columnGap) || ROUTE.gap, r: parseFloat(look.borderTopLeftRadius) || ROUTE.r, stroke};
+    const shape = {...ROUTE, gap: between(row) || ROUTE.gap, r: parseFloat(look.borderTopLeftRadius) || ROUTE.r, stroke};
     fields[from].style.transition = '';
     const s = stage(row, shape), {W, H} = s;
     if (!W) { s.svg.remove(); return; }
@@ -239,6 +248,8 @@
     passing.set(row, finish);
     document.addEventListener('visibilitychange', finish);
     row.classList.remove('is-passed'); row.classList.add('is-passing');
+    // La flecha cede el paso mientras los campos están unidos.
+    row.querySelector('.af-route-arrow')?.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.6)', offset: .16}, {opacity: 0, transform: 'scale(.6)', offset: .68}, {opacity: 1, transform: 'none'}], {duration: 680, easing: 'linear'});
     // Abrir la lista de ciudades puede ocupar varios cuadros: el tiempo avanza como máximo 32 ms por cuadro para no saltarse nada.
     let t = 0, last = 0;
     const tick = now => {
