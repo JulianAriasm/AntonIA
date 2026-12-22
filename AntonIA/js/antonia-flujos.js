@@ -1511,6 +1511,11 @@
     if (otpFirst) requestAnimationFrame(() => setTimeout(() => { if (otpFirst.isConnected && !otpFirst.disabled) otpFirst.focus({preventScroll: true}); }, 0));
     // En móvil, el campo se divide en las casillas (js/otp-morph.js).
     if (otpFirst) window.AntoniaOtp?.split(otpFirst.form);
+    // Escritorio: sin teclado que cuide, el input queda activo para seguir escribiendo (el OTP conserva su propio foco).
+    if (!routeMobile.matches && !otpFirst && !docked && !dictating() && !input.disabled) requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !active.isConnected || active.disabled || conv.contains(active)) input.focus({preventScroll: true});
+    });
     // Lo mismo con las ciudades: un solo campo se divide en origen y destino.
     const routeFields = !docked && block.querySelector('.af-route-card .af-route-fields');
     if (routeFields) window.AntoniaOtp?.route(routeFields);

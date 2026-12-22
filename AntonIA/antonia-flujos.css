@@ -1920,6 +1920,16 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-track-meta { justify-content: flex-start; gap: 2px 6px; font-size: clamp(12px, calc((100cqw - 80px) * .046), 14px); }
 }
 @media (prefers-reduced-motion: reduce) { .af-trk-live-knob::before { animation: none; } }
+/* Escritorio: el panel del seguimiento siempre va completo; lleva el mismo encabezado de móvil (estado de la guía sobre la
+   ruta) sin botón para recoger ni barra horizontal, porque el historial vertical ya muestra el avance. */
+@container seguimiento (min-width: 620px) {
+  .af-trk-map:not(.af-chg-map) .af-trk-live { display: flex; flex: none; flex-direction: column; }
+  .af-trk-map:not(.af-chg-map) .af-trk-live :is(.af-trk-live-toggle, .af-trk-live-bar) { display: none; }
+  .af-trk-live-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .af-trk-live-copy span { color: #7e8187; font: 500 12px/16px "Roboto", Arial, sans-serif; }
+  .af-trk-live-copy strong { overflow: hidden; color: #fefefe; font: 700 22px/28px "Roboto", Arial, sans-serif; white-space: pre; text-overflow: ellipsis; }
+  .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-title-row { display: none; }
+}
 
 /* Pin de los mapas · marker CAOS «inicial/final · corto» (Figma CAOS 30433:16543) montado como «Map / Pin» (30433:16427).
    La punta de la cabeza cae en el punto accent; debajo, un halo. Presionar o mover el mapa (is-lifted) sube la cabeza

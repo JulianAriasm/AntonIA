@@ -16,7 +16,8 @@
   const out = p => 1 - (1 - p) ** 3;
   const inOut = p => p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
   const mix = (a, b, p) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], p))).join(' ')})`;
-  const active = () => matchMedia('(max-width: 760px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden;
+  // Igual en móvil y escritorio: solo se omite con movimiento reducido o con la página oculta.
+  const active = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden;
 
   function el(name, attrs, parent) {
     const node = document.createElementNS(NS, name);
