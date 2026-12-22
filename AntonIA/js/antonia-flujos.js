@@ -1139,12 +1139,13 @@
   function mountValueDock(block) {
     const source = block.querySelector('.af-value-card'), host = document.querySelector('.interaction');
     if (!source || !host) return;
-    const marker = document.createComment('valor declarado');
-    source.replaceWith(marker);
+    // Sin barra a la vista: el paso se resuelve escribiendo la cifra en el input. La tarjeta queda fuera de la página
+    // y solo conserva el valor para el formato y la validación.
+    const marker = null;
+    source.remove();
     const el = document.createElement('div');
     el.className = 'af-value-dock';
     el.append(source);
-    host.insertBefore(el, form);
     const box = el.querySelector('[data-value-form]'), track = el.querySelector('[data-value-track]'), range = el.querySelector('[data-value-range]');
     valueDock = {el, box, marker};
     const set = v => { box._anim = (box._anim || 0) + 1; setValueSlider(box, v); };
@@ -1175,22 +1176,17 @@
     range.addEventListener('input', () => { const v = Number(range.value); range.step = '1000'; set(snap(v)); });
     range.addEventListener('change', () => { if (!S.busy) writeValue(Number(box.dataset.value)); });
     syncKeyboard();
-    rise([el], 120);
     if (!dictating()) input.focus({preventScroll: true});
   }
   // Al avanzar, la tarjeta vuelve a la conversación con el valor elegido y la barra se despide.
   function unmountValueDock(animate = true) {
     if (!valueDock) return;
-    const {el, box, marker} = valueDock;
+    const {el} = valueDock;
     clearTimeout(valueTypingTimer);
     if (valueWriting) { clearTimeout(valueWriting.timer); valueWriting = null; putInput(''); }
     valueDock = null;
     syncKeyboard();
-    if (marker.isConnected) {
-      if (S.d.value != null) { const holder = document.createElement('div'); holder.innerHTML = valueCardHTML(Number(box.dataset.value), true); marker.replaceWith(holder.firstElementChild); }
-      else marker.remove();
-    }
-    if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
+    if (!el.isConnected || !animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
     el.inert = true;
     el.style.bottom = `${el.parentElement.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom}px`;
     el.classList.add('is-leaving');
@@ -1240,12 +1236,6 @@
     while (after && at > 0) { at--; if (/\d/.test(text[at])) after--; }
     input.value = text;
     input.setSelectionRange(at, at);
-  }, true);
-  // Enviar sin escribir confirma el valor que muestra la barra.
-  form.addEventListener('submit', () => {
-    if (!valueDock || dictating()) return;
-    finishValueWriting();
-    if (!input.value.trim() && !S.busy) putInput(fmt(Number(valueDock.box.dataset.value)));
   }, true);
   function positionCityPopup() {
     if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('top'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); cityPopup.style.removeProperty('max-height'); return; }
@@ -1421,7 +1411,7 @@
     else if (t?.await) prompt = 'Escribe el número de guía';
     else if (S.step === 1) prompt = routeDraft.o ? 'Elige o escribe la ciudad de destino' : 'Escribe origen y destino';
     else if (S.step === 2) prompt = '¿Qué vas a enviar? Indica peso y medidas';
-    else if (S.step === 3) prompt = 'Selecciona el valor declarado';
+    else if (S.step === 3) prompt = 'Escribe el valor declarado';
     else if (S.step === 4) prompt = 'Elige un servicio de envío';
     composerLabel.textContent = prompt;
     input?.setAttribute('aria-label', prompt);
@@ -1586,7 +1576,7 @@
   const ask = {
     route: '¡Claro! Dime la ciudad de origen y destino para empezar la cotización.',
     item: 'Cuéntame más sobre tu envío: ¿qué tipo de paquete es y cuánto pesa aproximadamente?',
-    value: '¿Cuánto vale lo que envías? Ese será el monto por el que quedará asegurado. Muévelo en la barra o escríbelo en el chat.',
+    value: '¿Cuánto vale lo que envías? Ese será el monto por el que quedará asegurado. Escríbelo en el chat.',
     svc: '¿Con qué servicio quieres enviarlo?'
   };
   function trackingIntent(text) {
@@ -1745,11 +1735,6 @@
     }
     if (S.d.serviceIndex == null) {
       S.step = 4;
-      // Con la barra a la vista, primero se ajusta al valor enviado y luego se avanza.
-      if (valueDock) {
-        S.busy = true;
-        return animateValueSlider(valueDock.box, S.d.value).then(() => wait(250)).then(() => agent(ask.svc, [], [{t: 'services'}]));
-      }
       return agent(ask.svc, [], [{t: 'services'}]);
     }
     // Todo en un mensaje (ruta, peso, valor y servicio): el «Revisando…» de handle sigue activo, así que se libera antes de cotizar.
