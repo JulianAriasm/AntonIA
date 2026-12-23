@@ -383,7 +383,7 @@
   function setupChangeCarousel(row) {
     const dots = [...row.parentElement.querySelectorAll('.af-chg-dots i')];
     const paint = () => {
-      const step = (row.firstElementChild?.offsetWidth || 128) + 12, end = row.scrollLeft >= row.scrollWidth - row.clientWidth - 2;
+      const step = (row.firstElementChild?.offsetWidth || 152) + 12, end = row.scrollLeft >= row.scrollWidth - row.clientWidth - 2;
       const at = end && row.scrollWidth > row.clientWidth ? dots.length - 1 : Math.round(row.scrollLeft / step);
       dots.forEach((dot, i) => dot.classList.toggle('on', i === at));
     };
