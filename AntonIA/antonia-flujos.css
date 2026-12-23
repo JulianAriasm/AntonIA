@@ -1954,18 +1954,18 @@ body .af-map-pin.af-point-pin .af-point-label { margin: 0 0 6px; }
 
 /* Cambios · carrusel CAOS (Figma 5265:12134): encabezado con ruta y rol, pregunta, tarjetas de 152 px que se deslizan
    de lado (llegan al borde de la tarjeta para que se note que hay más) y puntos de avance. Conserva el hover accent. */
-body .af-turn .af-card.af-quote-card.af-chg-carousel { gap: 12px; padding: 16px; }
+body .af-turn .af-card.af-quote-card.af-chg-carousel { gap: 12px; padding: 16px; border: 1px solid #28292c; border-radius: 24px; background: #0c0c0d; }
 .af-chg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .af-chg-head strong { min-width: 0; overflow: hidden; color: #fefefe; font: 700 18px/22px "Roboto", Arial, sans-serif; white-space: nowrap; text-overflow: ellipsis; }
 /* Tag CAOS tipo Info (Figma CAOS 9591:8768): celeste translúcido, texto #93e4f5 de 12 px en semibold, 8 × 12 px e ícono de etiqueta. */
-.af-chg-carousel .af-changes-tag { height: auto; min-width: 48px; gap: 4px; padding: 8px 12px; border-radius: 48px; background: rgb(196 246 255 / .2); color: #93e4f5; font: 600 12px/16px "Roboto", Arial, sans-serif; }
+.af-chg-carousel .af-changes-tag { height: auto; min-width: 48px; gap: 4px; padding: 4px 8px; border-radius: 48px; background: rgb(196 246 255 / .2); color: #93e4f5; font: 600 12px/16px "Roboto", Arial, sans-serif; }
 .af-chg-ask { margin: 0; color: #cfd1d5; font: 400 12px/16px "Roboto", Arial, sans-serif; }
 .af-chg-row { display: flex; gap: 12px; box-sizing: border-box; width: calc(100% + 40px); margin: 0 -20px; padding: 0 20px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
 .af-chg-row::-webkit-scrollbar { display: none; }
 body .af-chg-row .af-chg-card { display: flex; flex: none; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; box-sizing: border-box; width: 152px; min-height: 0; height: auto; margin: 0; padding: 14px; border: .5px solid rgb(255 255 255 / .08); border-radius: 12px; background: rgb(255 255 255 / .06); color: #fefefe; text-align: left; scroll-snap-align: start; cursor: pointer; }
 .af-chg-card strong { color: #fefefe; font: 600 16px/20px "Roboto", Arial, sans-serif; }
 .af-chg-card span { color: #cfd1d5; font: 400 12px/16px "Roboto", Arial, sans-serif; }
-.af-chg-card em { margin-top: auto; padding: 4px 8px; border-radius: 48px; background: rgb(126 79 255 / .2); color: #d6ccff; font: 600 12px/16px "Roboto", Arial, sans-serif; font-style: normal; white-space: nowrap; }
+.af-chg-card em { padding: 4px 8px; border-radius: 48px; background: rgb(126 79 255 / .2); color: #d6ccff; font: 600 12px/16px "Roboto", Arial, sans-serif; font-style: normal; white-space: nowrap; }
 body .af-chg-row .af-chg-card:disabled { opacity: .4; cursor: default; }
 .af-chg-dots { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: -2px; }
 .af-chg-dots[hidden] { display: none; }
@@ -2016,3 +2016,6 @@ body .af-full-info .af-fi-dl-row { display: flex; align-items: center; height: 3
 
 /* Código OTP: las casillas y el aviso «Verificado» llenan siempre el ancho de la tarjeta. */
 .af-card .af-qcard-body > .af-otp { align-self: stretch; width: 100%; max-width: none; }
+
+/* Carrusel de cambios · Figma 5278:103746: tarjetas internas de fondo sólido #1b1c1e, sin borde, radio 12 y 14 px de aire. */
+body .af-chg-row .af-chg-card { border: 0; background: #1b1c1e; }
