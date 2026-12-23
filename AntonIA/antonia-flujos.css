@@ -2019,3 +2019,29 @@ body .af-full-info .af-fi-dl-row { display: flex; align-items: center; height: 3
 
 /* Carrusel de cambios · Figma 5278:103746: tarjetas internas de fondo sólido #1b1c1e, sin borde, radio 12 y 14 px de aire. */
 body .af-chg-row .af-chg-card { border: 0; background: #1b1c1e; }
+
+/* Cambiar dirección · Figma 5309:29699: mismo mapa del seguimiento; abajo, panel glass (#0c0c0d al 40 % con blur de 16 px),
+   radio 24, 20 px de aire y 24 px entre bloques. Cajas con borde #404145, chips como los del resultado y CTA de 48 px. */
+body .af-chg-dir .af-trk-panel.af-dir-panel { gap: 0; padding: 20px; border: 0; border-radius: 24px; background: rgb(12 12 13 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+@container seguimiento (max-width: 619px) {
+  body .af-chg-dir .af-trk-panel.af-dir-panel { right: 0; bottom: 0; left: 0; width: 100%; max-height: calc(100% - 72px); padding: 20px; border-radius: 24px 24px 0 0; }
+}
+.af-dir { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+.af-dir-top, .af-dir-fields { display: flex; flex-direction: column; gap: 12px; }
+.af-dir-head { display: flex; flex-direction: column; }
+.af-dir-head span { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-dir-head strong { color: #fefefe; font: 600 18px/22px "Roboto", Arial, sans-serif; }
+.af-dir-box { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 58px; padding: 8px 12px; border: 1px solid #404145; border-radius: 12px; }
+.af-dir-lbl { color: #787a84; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-dir-val { overflow: hidden; color: #fefefe; font: 400 16px/20px "Roboto", Arial, sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+.af-dir-val.is-empty { color: #cfd4d8; }
+.af-dir-box.is-error { border-color: #d62b2b; }
+.af-dir-box.is-error .af-dir-val { color: #ffc2c2; }
+.af-dir-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+body .af-dir .af-dir-chip { min-height: 0; margin: 0; padding: 7px 14px; border: .5px solid #5d5f67; border-radius: 48px; background: transparent; color: #fefefe; font: 400 12px/16px "Roboto", Arial, sans-serif; cursor: pointer; }
+body .af-dir .af-dir-chip[aria-pressed="true"] { border-color: transparent; background: rgb(77 43 214 / .2); }
+body .af-dir .af-dir-tyc { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 0; }
+body .af-dir .af-dir-tyc span { color: #61a7f2; font: 600 16px/normal "Roboto", Arial, sans-serif; text-decoration: underline; text-decoration-thickness: 6%; text-underline-offset: 46%; }
+body .af-dir .af-dir-actions { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: nowrap; padding: 0; }
+body .af-dir .af-island-change-submit { height: 48px; min-width: 92px; padding: 8px 24px; border: 0; border-radius: 48px; background: #fefefe; color: #2e3033; font: 600 16px/normal "Roboto", Arial, sans-serif; }
+body .af-dir .af-island-change-cancel { padding: 8px 0; color: #fefefe; font: 600 16px/normal "Roboto", Arial, sans-serif; text-decoration: underline; text-decoration-color: #7e8187; text-decoration-thickness: 6%; text-underline-offset: 46%; }

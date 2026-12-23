@@ -61,7 +61,7 @@
   const PUNTOS_GEO = [{name: PUNTOS[0], at: [-75.42905, 5.78925]}, {name: PUNTOS[1], at: [-75.42775, 5.78995]}];
   // Campo: [tipo, etiqueta, opciones|placeholder, opcional]. Tipos: in, dd, ta, ro (solo lectura), h (sección), note.
   const FORMS = {
-    dir: {t: 'Edita o ingresa la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva dirección?', cf: 'Confirmar dirección', f: [['ro', 'Ciudad', 'Abejorral'], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: Centro'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
+    dir: {t: 'Edita o ingresa la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva dirección?', cf: 'Confirmar dirección', f: [['ro', 'Ciudad', 'Abejorral'], ['in', 'Dirección', 'Ac. 26 #69 A - 51'], ['in', 'Complemento', 'Apto 1235'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
     ciudad: {t: 'Elige la nueva ciudad y la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva ciudad?', cf: 'Confirmar ciudad', f: [['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: El Poblado'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
     reprog: {t: 'Elige la nueva fecha de entrega', ok: 'Reprogramar entrega', q: '¿Reprogramamos tu entrega?', f: [['dd', 'Fecha de entrega', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: dejar en portería', 1]]},
     nuevo: {t: 'Confirma los datos para la nueva visita', ok: 'Solicitar nuevo intento', q: '¿Solicitamos un nuevo intento de entrega?', f: [['ro', 'Dirección de entrega', 'Abejorral · dirección registrada'], ['dd', 'Fecha de la visita', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: timbrar en el apto 302', 1]]},
@@ -433,7 +433,7 @@
     const isDest = t?.role !== 'remitente';
     switch (id) {
       case 'dir':
-        return `${isDest ? 'Para cambiar la dirección donde recibirás tu paquete, necesito estos datos:' : 'Para realizar el cambio de tu dirección, necesito que me proporciones los siguientes datos:'}<ul><li>Nueva dirección</li><li>Complemento de dirección${isDest ? ' (opcional)' : ''}</li><li>Barrio</li><li>Tipo de vivienda${isDest ? ' (opcional)' : ''}</li></ul>`;
+        return `${isDest ? 'Para cambiar la dirección donde recibirás tu paquete, necesito estos datos:' : 'Para realizar el cambio de tu dirección, necesito que me proporciones los siguientes datos:'}<ul><li>Nueva dirección</li><li>Complemento de dirección${isDest ? ' (opcional)' : ''}</li><li>Tipo de vivienda${isDest ? ' (opcional)' : ''}</li></ul>`;
       case 'ciudad':
         return `${isDest ? 'Para cambiar la ciudad donde recibirás tu paquete, necesito estos datos:' : 'Para cambiar la ciudad de destino, necesito estos datos:'}<ul><li>Nueva ciudad</li><li>Dirección en la nueva ciudad</li><li>Complemento (opcional)</li><li>Barrio</li><li>Tipo de vivienda</li></ul><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>`;
       case 'reprog': {
@@ -1963,7 +1963,7 @@
     const t = S.tr, id = t.form, V = t.vals, F = FORMS[id];
     const H = t.hechos || (t.hechos = {}); H[id] = (H[id] || 0) + 1;
     const val = l => { const i = F.f.findIndex(f => f[1] === l); return i < 0 ? '' : String(V[i] || '').trim(); };
-    if (id === 'dir') t.addr = [val('Dirección'), val('Complemento de la dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', Abejorral';
+    if (id === 'dir') t.addr = [val('Dirección'), val('Complemento')].filter(Boolean).join(', ') + ', Abejorral';
     if (id === 'ciudad') t.addr = [val('Dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', ' + val('Ciudad');
     // El artifact del cambio queda fijo en el chat y el seguimiento no se vuelve a abrir debajo.
     renderQuoteIsland();
@@ -2208,8 +2208,25 @@
       return `<div class="af-island-field${flagged ? ' is-missing' : ''}"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(shown)}</span></div>`;
     }).join('');
     const body = `<p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc${t.submitTried && !V.tyc ? ' is-missing' : ''}"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label>${changeAlertHTML()}<div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div>`;
+    if (id === 'dir') return dirArtifactHTML();
     if (withMap) return `<div class="af-trk af-trk-map af-trk-island af-chg-map" data-island-change="${esc(id)}"><div class="af-points-slot" data-points-slot></div><section class="af-trk-panel af-chg-panel" aria-label="${esc(title)}"><div class="af-island-change">${body}</div></section></div>`;
     return `<div class="af-island-change" data-island-change="${esc(id)}">${body}</div>`;
+  }
+  // Cambiar dirección · Figma 5309:29699: el mismo artifact del seguimiento (mapa con la ruta) con el panel glass del cambio
+  // abajo: ciudad y título, cajas de Dirección y Complemento (se llenan desde el chat), tipo de vivienda, términos y acciones.
+  function dirArtifactHTML() {
+    const t = S.tr, id = 'dir', V = t.vals || (t.vals = {}), errors = t.errors || (t.errors = {}), F = campos(id);
+    const city = (F.find(f => f[0] === 'ro') || [])[2] || '';
+    const boxes = F.map((f, i) => {
+      if (f[0] !== 'in') return '';
+      const val = String(V[i] || '').trim(), err = errors[i], flagged = Boolean(err) || (!val && !f[3] && t.submitTried);
+      const shown = err || val || f[2] || '';
+      return `<div class="af-dir-box${flagged ? ' is-error' : ''}"><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val${val && !err ? '' : ' is-empty'}">${esc(shown)}</span></div>`;
+    }).join('');
+    const ddIndex = F.findIndex(f => f[0] === 'dd'), dd = F[ddIndex], cur = String(V[ddIndex] || '');
+    const chips = dd ? `<div class="af-dir-chips" role="group" aria-label="${esc(dd[1])}">${dd[2].map(opt => `<button type="button" class="af-island-dd-chip af-dir-chip" data-island-dd="${ddIndex}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt === 'Portería inteligente' ? 'Portería' : opt)}</button>`).join('')}</div>` : '';
+    const panel = `<div class="af-island-change af-dir"><div class="af-dir-top"><div class="af-dir-head"><span>${esc(city)}</span><strong>Cambiar dirección</strong></div><div class="af-dir-fields">${boxes}</div></div>${chips}<label class="af-island-tyc af-dir-tyc${t.submitTried && !V.tyc ? ' is-missing' : ''}"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label>${changeAlertHTML()}<div class="af-island-change-actions af-dir-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div></div>`;
+    return `<div class="af-trk af-trk-map af-trk-island af-chg-map af-chg-dir" data-island-change="dir">${mapHTML(false)}<section class="af-trk-panel af-chg-panel af-dir-panel" aria-label="Cambiar dirección">${panel}</section></div>`;
   }
   let keptMapWrap = null;
   // Cambio de pestaña publicado: el mapa se conserva y solo cambia el panel, que anima su altura (380 ms, curva de sheet de iOS).
@@ -2419,7 +2436,14 @@
   function renderQuoteIsland(animate = true) {
     if (!quoteIslandOpen) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
+      // Cambiar dirección usa el mismo mapa del seguimiento: el nodo se traslada (no se vuelve a crear) y solo se reencuadra.
+      const oldWrap = floatIsland.element.querySelector('.af-trk-map:not(.af-chg-map) .af-map-wrap, .af-chg-dir .af-map-wrap');
       floatIsland.setContent(trackIslandHTML());
+      const newWrap = floatIsland.element.querySelector('.af-chg-dir .af-map-wrap');
+      if (oldWrap && newWrap && oldWrap !== newWrap && oldWrap.querySelector('.af-map[data-ready]')) {
+        newWrap.replaceWith(oldWrap);
+        requestAnimationFrame(() => oldWrap.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel')));
+      }
       riseIsland();
       mountPointsMap();
       if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) trkEl.style.height = `${trackPanelH}px`; }
@@ -2748,7 +2772,7 @@
     // El header ya no se modifica en ningún momento (sin modo «proceso»); los artifacts se eligen desde el botón del input.
     const showProcessHeader = false;
     siteHeader.classList.toggle('is-process', showProcessHeader);
-    floatIsland.setWidth(trackActive ? (S.tr?.form && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
+    floatIsland.setWidth(trackActive ? (S.tr?.form && S.tr.form !== 'dir' && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
     floatIsland.setLabel(trackActive ? (S.tr?.form ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
     floatIsland.setOpen(islandShouldOpen);
     // Cotización y cambios viven en el input: barra mínima que se despliega y se cierra.
