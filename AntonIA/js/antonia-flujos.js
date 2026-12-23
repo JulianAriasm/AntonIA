@@ -377,7 +377,7 @@
     const card = (id, title, desc, cost, off) => `<button type="button" class="af-change-item af-chg-card" data-opt="${id}"${off ? ' disabled' : ''}><strong>${esc(title)}</strong><span>${esc(desc)}</span>${cost ? '<em>Con costo</em>' : ''}</button>`;
     const cards = [card('info', 'Información del envío', 'Remitente, destinatario y datos del envío'), ...ids.map(id => card(id, CAMBIOS[id], DESC[id], COBRA[id], agotado(id)))];
     const dots = cards.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('');
-    return `<div class="af-card af-quote-card af-chg-carousel" data-track-card="opts"><div class="af-chg-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}</div><p class="af-chg-ask">¿Qué quieres modificar?</p><div class="af-chg-row" role="list" aria-label="Cambios disponibles">${cards.join('')}</div><div class="af-chg-dots" aria-hidden="true">${dots}</div></div>`;
+    return `<div class="af-card af-quote-card af-chg-carousel" data-track-card="opts"><div class="af-chg-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel)}</div><p class="af-chg-ask">¿Qué quieres modificar?</p><div class="af-chg-row" role="list" aria-label="Cambios disponibles">${cards.join('')}</div><div class="af-chg-dots" aria-hidden="true">${dots}</div></div>`;
   }
   // Los puntos siguen a la primera tarjeta visible; al final del recorrido se enciende el último.
   function setupChangeCarousel(row) {
