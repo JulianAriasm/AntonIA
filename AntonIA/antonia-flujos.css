@@ -1951,3 +1951,22 @@ body .af-map-pin.af-point-pin .af-point-label { margin: 0 0 6px; }
 .af-map-pin.is-lifted .af-cpin-halo { width: 22px; height: 7px; opacity: .14; }
 .af-map-pin.is-selected:not(.is-lifted) .af-cpin-halo { width: 22px; height: 7px; opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .af-cpin-float, .af-cpin-halo { transition: none; } }
+
+/* Cambios · carrusel CAOS (Figma 5265:12134): encabezado con ruta y rol, pregunta, tarjetas de 128 px que se deslizan
+   de lado (llegan al borde de la tarjeta para que se note que hay más) y puntos de avance. Conserva el hover accent. */
+body .af-turn .af-card.af-quote-card.af-chg-carousel { gap: 12px; padding: 16px; }
+.af-chg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.af-chg-head strong { min-width: 0; overflow: hidden; color: #fefefe; font: 700 18px/22px "Roboto", Arial, sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+.af-chg-carousel .af-changes-tag { height: auto; padding: 4px 8px; }
+.af-chg-ask { margin: 0; color: #cfd1d5; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-chg-row { display: flex; gap: 12px; box-sizing: border-box; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+.af-chg-row::-webkit-scrollbar { display: none; }
+body .af-chg-row .af-chg-card { display: flex; flex: none; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; box-sizing: border-box; width: 128px; min-height: 0; height: auto; margin: 0; padding: 14px; border: .5px solid rgb(255 255 255 / .08); border-radius: 12px; background: rgb(255 255 255 / .06); color: #fefefe; text-align: left; scroll-snap-align: start; cursor: pointer; }
+.af-chg-card strong { color: #fefefe; font: 500 14px/16px "Roboto", Arial, sans-serif; }
+.af-chg-card span { color: #cfd1d5; font: 400 11px/13px "Roboto", Arial, sans-serif; opacity: .7; }
+.af-chg-card em { margin-top: auto; padding: 3px 8px; border-radius: 100px; background: rgb(214 204 255 / .15); color: #d6ccff; font: 500 9px/11px "Roboto", Arial, sans-serif; font-style: normal; }
+body .af-chg-row .af-chg-card:disabled { opacity: .4; cursor: default; }
+.af-chg-dots { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: -2px; }
+.af-chg-dots[hidden] { display: none; }
+.af-chg-dots i { width: 4px; height: 4px; border-radius: 50%; background: #5d5f67; transition: width .25s, height .25s, background-color .25s; }
+.af-chg-dots i.on { width: 6px; height: 6px; background: #fefefe; }

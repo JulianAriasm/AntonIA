@@ -370,12 +370,25 @@
     const digits = Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('');
     return `<div class="af-card af-quote-card" data-track-card="otp"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Código de seguridad OTP</p><form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${digits}</div><p class="error af-otp-error" role="alert" hidden></p></form></div></div>`;
   }
+  // Cambios · carrusel CAOS (Figma 5265:12134): una tarjeta por cambio que se desliza de lado, con puntos de avance.
   function optsHTML(rest) {
     const ids = cambiosRol().filter(id => !rest || !agotado(id));
-    const roleLabel = rolDe() === 'remitente' ? 'Cambios remitente' : 'Cambios destinatario';
-    const infoRow = `<button type="button" class="af-change-item af-change-info" data-opt="info"><span class="af-change-item-copy"><span class="af-change-item-desc">Remitente, destinatario y datos del envío</span><span class="af-change-item-title"><strong>Ver información completa del envío</strong></span></span></button>`;
-    const rows = ids.map(id => `<button type="button" class="af-change-item" data-opt="${id}"${agotado(id) ? ' disabled' : ''}><span class="af-change-item-copy"><span class="af-change-item-desc">${esc(DESC[id])}</span><span class="af-change-item-title"><strong>${esc(CAMBIOS[id])}</strong></span></span>${COBRA[id] ? '<span class="af-change-cost-inline">Con costo</span>' : ''}</button>`).join('');
-    return `<div class="af-card af-quote-card" data-track-card="opts"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}${cardChevronButton()}</div><div class="af-qcard-body"><div class="af-changes-list" role="list">${infoRow}${rows}</div></div></div>`;
+    const roleLabel = rolDe() === 'remitente' ? 'Remitente' : 'Destinatario';
+    const card = (id, title, desc, cost, off) => `<button type="button" class="af-change-item af-chg-card" data-opt="${id}"${off ? ' disabled' : ''}><strong>${esc(title)}</strong><span>${esc(desc)}</span>${cost ? '<em>Con costo</em>' : ''}</button>`;
+    const cards = [card('info', 'Información del envío', 'Remitente, destinatario y datos del envío'), ...ids.map(id => card(id, CAMBIOS[id], DESC[id], COBRA[id], agotado(id)))];
+    const dots = cards.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('');
+    return `<div class="af-card af-quote-card af-chg-carousel" data-track-card="opts"><div class="af-chg-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}</div><p class="af-chg-ask">¿Qué quieres modificar?</p><div class="af-chg-row" role="list" aria-label="Cambios disponibles">${cards.join('')}</div><div class="af-chg-dots" aria-hidden="true">${dots}</div></div>`;
+  }
+  // Los puntos siguen a la primera tarjeta visible; al final del recorrido se enciende el último.
+  function setupChangeCarousel(row) {
+    const dots = [...row.parentElement.querySelectorAll('.af-chg-dots i')];
+    const paint = () => {
+      const step = (row.firstElementChild?.offsetWidth || 128) + 12, end = row.scrollLeft >= row.scrollWidth - row.clientWidth - 2;
+      const at = end && row.scrollWidth > row.clientWidth ? dots.length - 1 : Math.round(row.scrollLeft / step);
+      dots.forEach((dot, i) => dot.classList.toggle('on', i === at));
+    };
+    row.addEventListener('scroll', paint, {passive: true});
+    row.parentElement.querySelector('.af-chg-dots').hidden = row.scrollWidth <= row.clientWidth + 2;
   }
   const campos = id => {
     const f = FORMS[id].f.slice();
@@ -885,7 +898,25 @@
     return !(S.step < 5 && S.d.route) && !parseRoute(text);
   }
   // El borde accent viaja del campo que se deja al que se activa (js/otp-morph.js).
-  const passAccent = (row, from, to) => window.AntoniaOtp?.pass(row, from === 'o' ? 0 : 1, to === 'o' ? 0 : 1);
+  const passAccent = (row, from, to, menu) => {
+    if (from === to) return;
+    window.AntoniaOtp?.pass(row, from === 'o' ? 0 : 1, to === 'o' ? 0 : 1);
+    if (menu) dipMenu(menu, row);
+  };
+  // Mientras el accent viaja (640 ms, lo mismo que la transición líquida), la lista se recoge hacia los campos en la
+  // primera mitad y vuelve a salir en la segunda, ya con las ciudades del campo que sigue.
+  const PASS_MS = 640;
+  function dipMenu(menu, row) {
+    if (calm() || menu.hidden || !menu.animate) return;
+    const below = menu.getBoundingClientRect().top >= row.getBoundingClientRect().bottom;
+    const shut = below ? 'inset(0 0 100% 0 round 12px)' : 'inset(100% 0 0 0 round 12px)', open = 'inset(0 0 0 0 round 12px)', shift = below ? '-16px' : '16px';
+    menu.getAnimations?.().forEach(animation => { if (animation.id === 'af-dip') animation.cancel(); });
+    menu.animate([
+      {opacity: 1, transform: 'none', clipPath: open, easing: 'cubic-bezier(.4, 0, .6, 1)'},
+      {opacity: 0, transform: `translateY(${shift})`, clipPath: shut, offset: .5, easing: 'cubic-bezier(.32, .72, 0, 1)'},
+      {opacity: 1, transform: 'none', clipPath: open}
+    ], {duration: PASS_MS, id: 'af-dip'});
+  }
   function mountRouteDock(block) {
     const source = block.querySelector('.af-route-card'), host = document.querySelector('.interaction');
     // Con la voz activa el input se queda: ahí están sus controles.
@@ -988,7 +1019,7 @@
         node.setAttribute('aria-expanded', String(name === key));
         if (name !== key || !typed) node.value = routeDraft[name];
       }
-      if (before && before !== key) passAccent($('.af-route-fields'), before, key);
+      if (before && before !== key) passAccent($('.af-route-fields'), before, key, menu);
       if (!typed) inputs[key].select();
       openMenu(typed);
     };
@@ -1306,7 +1337,7 @@
           paintVivo();
           // Falta una ciudad: su lista se abre sola y el accent viaja hasta ese campo.
           const next = !document.querySelector('#message-field.is-dictating') && card?.querySelector(`[data-route-city="${key === 'o' ? 'd' : 'o'}"]`);
-          if (next) { openCityPicker(next); passAccent(next.closest('.af-route-fields'), key, next.dataset.routeCity); }
+          if (next) { openCityPicker(next); passAccent(next.closest('.af-route-fields'), key, next.dataset.routeCity, cityPopup); }
         }
       };
       option.addEventListener('click', () => {
@@ -1327,7 +1358,7 @@
     const before = cityTrigger;
     closeCityPicker(); cityTrigger = trigger; cityTrigger.setAttribute('aria-expanded', 'true');
     const row = trigger.closest('.af-route-fields');
-    if (row && before && row.contains(before)) passAccent(row, before.dataset.routeCity, trigger.dataset.routeCity);
+    if (row && before && row.contains(before)) passAccent(row, before.dataset.routeCity, trigger.dataset.routeCity, cityPopup);
     citySearch.value = ''; cityLayer.hidden = false; renderCities(); positionCityPopup();
     if (matchMedia('(max-width: 600px)').matches) citySearch.focus({preventScroll: true});
     else input.focus({preventScroll: true});
@@ -1521,6 +1552,7 @@
     if (routeFields) window.AntoniaOtp?.route(routeFields);
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
+    block.querySelectorAll('.af-chg-row').forEach(setupChangeCarousel);
     watchAccFrames(block);
     syncVivo(block);
     // Un artifact recién abierto va debajo del mensaje del agente que lo presenta; luego se queda en su lugar.
