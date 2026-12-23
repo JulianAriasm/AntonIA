@@ -1976,3 +1976,35 @@ body .af-chg-row .af-chg-card:disabled { opacity: .4; cursor: default; }
    tienen contenedor (tipo y tamaño, servicios, ciudades) y el mapa del seguimiento quedan sin padding. */
 #conversation .af-card.af-quote-card:not(.af-parcel-card):not(.af-route-card) { padding: 20px; }
 #conversation .float-island:not(:has(.af-trk-map)) .float-island__surface { padding: 20px; }
+
+/* Información completa del envío · Figma 5278:103849. Tarjeta exterior #0c0c0d con stroke #28292c; encabezado con título
+   de 18 px, etiqueta del rol y la ruta en 12 px; tarjetas internas #1b1c1e de radio 24 con 12 px entre ellas y una barra de
+   scroll de 2 px a 12 px del contenido. Filas: viñeta verde, etiqueta #8a8c97 y valor #dbdde0, todo en 14/18. */
+body .af-turn .af-card.af-quote-card.af-full-info { gap: 0; border: 1px solid #28292c; border-radius: 24px; background: #0c0c0d; }
+.af-fi-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.af-fi-head strong { min-width: 0; color: #fefefe; font: 700 18px/22px "Roboto", Arial, sans-serif; }
+.af-full-info .af-changes-tag { height: auto; padding: 4px 8px; background: #c4f6ff; color: #01414e; }
+body .af-full-info .af-fi-route { margin: 12px 0 0; color: #cfd1d5; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-fi-scroll { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%; max-height: min(560px, 64dvh); margin-top: 12px; padding-right: 12px; overflow: hidden auto; overscroll-behavior: contain; }
+/* Chrome y Safari dibujan la barra de 2 px; Firefox, que no la admite, usa su barra fina con los mismos colores. */
+@supports not selector(::-webkit-scrollbar) { .af-fi-scroll { scrollbar-width: thin; scrollbar-color: #e8ecf0 #303134; } }
+.af-fi-scroll::-webkit-scrollbar { width: 2px; }
+.af-fi-scroll::-webkit-scrollbar-track { border-radius: 48px; background: #303134; }
+.af-fi-scroll::-webkit-scrollbar-thumb { border-radius: 48px; background: #e8ecf0; }
+.af-fi-card { position: relative; display: flex; flex: none; flex-direction: column; gap: var(--fi-gap, 16px); box-sizing: border-box; padding: 12px 16px; border-radius: 24px; background: #1b1c1e; }
+.af-fi-card h3 { margin: 0; color: #fefefe; font: 600 16px/20px "Roboto", Arial, sans-serif; }
+.af-fi-rows { display: flex; flex-direction: column; gap: 8px; }
+.af-fi-row { display: flex; align-items: flex-start; gap: 8px; font: 400 14px/18px "Roboto", Arial, sans-serif; }
+.af-fi-row img { flex: none; width: 5px; height: 12px; }
+.af-fi-k { flex: none; color: #8a8c97; white-space: nowrap; }
+.af-fi-v { flex: 1; min-width: 0; color: #dbdde0; overflow-wrap: anywhere; }
+/* Datos de entrega: el fondo lo pinta el contorno con muesca; el botón de 40 px queda dentro de ella. */
+.af-fi-card.af-fi-delivery { gap: 4px; padding: 16px; background: none; isolation: isolate; }
+.af-fi-shape { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.af-fi-shape path { fill: #1b1c1e; stroke: #1d1c1c; stroke-width: 1px; }
+.af-fi-delivery h3 { padding-right: 48px; }
+body .af-full-info .af-fi-dl-row { display: flex; align-items: center; height: 36px; margin: 0; overflow: hidden; color: #dbdde0; font: 400 14px/18px "Roboto", Arial, sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+.af-fi-dl { position: absolute; top: 0; right: 0; display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; padding: 12px; border: 1px solid #1d1c1c; border-radius: 48px; background: #1b1c1e; cursor: pointer; transition: background-color .2s var(--ease-out); }
+.af-fi-dl:hover { background: #26272a; }
+.af-fi-dl:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
+.af-fi-dl img { display: block; width: 16px; height: 16px; }

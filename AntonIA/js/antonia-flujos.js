@@ -737,6 +737,30 @@
       card('Datos del envío', rows([['Tipo de empaque:', 'Paquete pequeño'], ['Peso:', '1 Kg'], ['Servicio:', 'Mensajería'], ['Valor comercial:', '$ 25.000'], ['Valor del servicio:', '$ 16.500'], ['Forma de pago:', 'Al cobro'], ['Dice contener:', 'Bisutería'], ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']]))
     ].join('')}</div>`;
   }
+  // Información completa del envío en el chat · Figma 5278:103849: encabezado con rol y ruta, y tarjetas internas que se
+  // desplazan con una barra de 2 px. «Datos de entrega» tiene la esquina recortada donde se aloja el botón de descarga.
+  const FULL_INFO = [
+    ['Datos de remitente', 12, [['Nombre:', 'Pedro Pascal'], ['Documento:', 'C.C. 10268839494'], ['Ciudad:', 'Bogotá D.C.'], ['Dirección:', 'Cll 72 # 6-36'], ['Teléfono:', '3506328967'], ['Email:', 'pepascal@gmail.com']]],
+    ['Datos de destino', 16, [['Nombre:', 'Camilo Rodríguez Villa'], ['Documento:', 'C.C. 10462553398'], ['Ciudad:', 'Medellín, Antioquía.'], ['Dirección:', 'Cll 45 # 12-01'], ['Teléfono:', '3076328967'], ['Email:', 'camrvilla986@gmail.com']]],
+    ['Datos del envío', 16, [['Tipo de empaque:', 'Paquete pequeño'], ['Peso:', '1 Kg'], ['Servicio:', 'Mensajería'], ['Valor comercial:', '$ 25.000'], ['Valor del servicio:', '$ 16.500'], ['Forma de pago:', 'Al cobro'], ['Dice contener:', 'Bisutería'], ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']]]
+  ];
+  function fullInfoCardHTML() {
+    const route = guideInfo(S.tr?.guia).route;
+    const role = rolDe() === 'destinatario' ? 'Destinatario' : 'Remitente';
+    const rows = list => `<div class="af-fi-rows">${list.map(([k, v]) => `<div class="af-fi-row"><img src="${A}fi-bullet.svg" width="5" height="12" alt=""><span class="af-fi-k">${esc(k)}</span><span class="af-fi-v">${esc(v)}</span></div>`).join('')}</div>`;
+    const delivery = `<section class="af-fi-card af-fi-delivery"><svg class="af-fi-shape" aria-hidden="true"><path/></svg><button type="button" class="af-fi-dl" data-download-evidencia aria-label="Descargar evidencia de entrega"><img src="${A}fi-download.svg" width="16" height="16" alt=""></button><h3>Datos de entrega</h3><p class="af-fi-dl-row">Descargar evidencia de entrega</p></section>`;
+    const cards = FULL_INFO.map(([title, gap, list]) => `<section class="af-fi-card" style="--fi-gap: ${gap}px"><h3>${esc(title)}</h3>${rows(list)}</section>`).join('');
+    return `<div class="af-card af-quote-card af-full-info"><div class="af-fi-head"><strong>¿Qué quieres modificar?</strong>${changesTagHTML(role, true)}</div><p class="af-fi-route">${esc(route)}</p><div class="af-fi-scroll">${delivery}${cards}</div></div>`;
+  }
+  // Contorno de «Datos de entrega» (Figma): radio 24 y, arriba a la derecha, una muesca de 48 × 48 que rodea el botón.
+  const fiShapePath = (w, h) => `M24 0H${w - 72}A24 24 0 0 1 ${w - 48} 24A24 24 0 0 0 ${w - 24} 48H${w - 22}A22 22 0 0 1 ${w} 70V${h - 22}A22 22 0 0 1 ${w - 22} ${h}H24A24 24 0 0 1 0 ${h - 24}V24A24 24 0 0 1 24 0Z`;
+  const fiShapeObserver = 'ResizeObserver' in window ? new ResizeObserver(entries => entries.forEach(({target}) => drawFiShape(target))) : null;
+  function drawFiShape(card) {
+    const svg = card.querySelector(':scope > .af-fi-shape'), w = card.offsetWidth, h = card.offsetHeight;
+    if (!svg || w < 100 || h < 72) return;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.querySelector('path').setAttribute('d', fiShapePath(w, h));
+  }
   function trackHTML(isIsland = false) {
     const t = S.tr;
     // Sin pestañas: el panel muestra solo el historial (con scroll); el mapa queda de fondo.
@@ -793,7 +817,7 @@
   }
   function itemHTML(v) {
     switch (v.t) {
-      case 'full-info': return `<div class="af-card af-quote-card af-full-info"><div class="af-qcard-head"><strong>Guía ${esc(S.tr?.guia || '')}</strong>${changesTagHTML('Información del envío')}</div><div class="af-qcard-body">${fullInfoHTML()}</div></div>`;
+      case 'full-info': return fullInfoCardHTML();
       case 'agent': return v.html ? `<div class="af-agent"><div class="af-txt">${v.html}</div></div>` : '';
       case 'card': return progressHTML();
       case 'route-empty': return routeCard(null);
@@ -1553,6 +1577,7 @@
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
     block.querySelectorAll('.af-chg-row').forEach(setupChangeCarousel);
+    block.querySelectorAll('.af-fi-delivery').forEach(card => { drawFiShape(card); fiShapeObserver?.observe(card); });
     watchAccFrames(block);
     syncVivo(block);
     // Un artifact recién abierto va debajo del mensaje del agente que lo presenta; luego se queda en su lugar.
