@@ -357,7 +357,7 @@
   function changesTagHTML(label = 'Cambios', shuffle = false) {
     const icon = shuffle
       ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3h2.5v2.5M13.5 3l-4 4M2.5 13l4-4M11 13h2.5v-2.5M13.5 13l-4-4M2.5 3l4 4"/></svg>'
-      : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.2V3.5a1 1 0 0 1 1-1h4.7a1 1 0 0 1 .7.3l4.3 4.3a1 1 0 0 1 0 1.4l-4.7 4.7a1 1 0 0 1-1.4 0L2.8 8.9a1 1 0 0 1-.3-.7Z"/><circle cx="5.5" cy="5.5" r=".9" fill="currentColor" stroke="none"/></svg>';
+      : '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M6.9618 1.75372C7.74346 1.71288 8.50798 2.01019 9.06215 2.56434L11.7042 5.207C12.7951 6.292 12.7951 8.05394 11.7042 9.13311L9.14361 11.6937C8.05278 12.7787 6.29113 12.7787 5.20611 11.6937L2.56345 9.05108C2.0094 8.49694 1.71784 7.73288 1.75282 6.95131L1.89296 4.03464C1.95129 2.87385 2.87854 1.94642 4.04514 1.89385L6.9618 1.75372ZM10.3627 7.40647C10.1935 7.2373 9.91377 7.2373 9.7446 7.40647L7.41127 9.7398C7.24214 9.90897 7.24211 10.1887 7.41127 10.3579C7.49869 10.4453 7.6093 10.486 7.72002 10.4861C7.83084 10.4861 7.94186 10.4454 8.02935 10.3579L10.3627 8.02455C10.5318 7.8554 10.5318 7.57564 10.3627 7.40647ZM5.67836 3.99363C4.75686 3.99376 3.99853 4.74622 3.99843 5.67356C3.99843 6.60097 4.7568 7.35335 5.67836 7.35349C6.60004 7.35349 7.35886 6.60106 7.35886 5.67356C7.35876 4.74614 6.59997 3.99363 5.67836 3.99363Z"/></svg>';
     return `<span class="af-changes-tag">${icon}${esc(label)}</span>`;
   }
   function cardChevronButton() {

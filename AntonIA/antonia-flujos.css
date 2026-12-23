@@ -2008,3 +2008,7 @@ body .af-full-info .af-fi-dl-row { display: flex; align-items: center; height: 3
 .af-fi-dl:hover { background: #26272a; }
 .af-fi-dl:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
 .af-fi-dl img { display: block; width: 16px; height: 16px; }
+
+/* Tag CAOS (Figma CAOS 9541:14934): violeta translúcido, texto #d6ccff de 12 px en semibold, 8 × 12 px y el ícono de
+   etiqueta relleno de 14 px. El carrusel y la información completa conservan su tag celeste. */
+.af-changes-tag:not(:is(.af-chg-carousel, .af-full-info) *) { height: auto; gap: 4px; padding: 8px 12px; border-radius: 48px; background: rgb(126 79 255 / .2); color: #d6ccff; font: 600 12px/16px "Roboto", Arial, sans-serif; }
