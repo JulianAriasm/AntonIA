@@ -2021,30 +2021,26 @@ body .af-full-info .af-fi-dl-row { display: flex; align-items: center; height: 3
 body .af-chg-row .af-chg-card { border: 0; background: #1b1c1e; }
 
 /* Cambiar dirección · Figma 5309:29699: mismo mapa del seguimiento; abajo, panel glass (#0c0c0d al 40 % con blur de 16 px),
-   radio 24, 20 px de aire y 24 px entre bloques. Cajas con borde #404145, chips como los del resultado y CTA de 48 px. */
+   radio 24, 20 px de aire y 24 px entre bloques. Los datos van como texto (el único input es el del chat) y el CTA mide 48 px. */
 body .af-chg-dir .af-trk-panel.af-dir-panel { gap: 0; padding: 20px; border: 0; border-radius: 24px; background: rgb(12 12 13 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 @container seguimiento (max-width: 619px) {
   body .af-chg-dir .af-trk-panel.af-dir-panel { right: 0; bottom: 0; left: 0; width: 100%; max-height: calc(100% - 72px); padding: 20px; border-radius: 24px 24px 0 0; }
 }
 body .af-dir.af-island-change { display: flex; flex-direction: column; gap: 24px; width: 100%; }
-/* Paso 1 · Figma 5320:12191: título, cajas y «Confirmar dirección» a 16 px; el paso 2 (5309:29699) conserva 24 px. */
+/* Mientras se piden dirección y complemento, título y datos van a 16 px; con los términos, a 24 px. */
 body .af-dir.af-island-change.is-step-1 { gap: 16px; }
 .af-dir-fields { display: flex; flex-direction: column; gap: 12px; }
 .af-dir-head { display: flex; flex-direction: column; }
 .af-dir-head span { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; }
 .af-dir-head strong { color: #fefefe; font: 600 18px/22px "Roboto", Arial, sans-serif; }
-.af-dir-box { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 56px; padding: 7px 11px; border: 1px solid #404145; border-radius: 12px; }
+.af-dir-box { display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: 4px; }
 .af-dir-lbl { color: #787a84; font: 400 12px/16px "Roboto", Arial, sans-serif; }
 .af-dir-val { overflow: hidden; color: #fefefe; font: 400 16px/20px "Roboto", Arial, sans-serif; white-space: nowrap; text-overflow: ellipsis; }
 .af-dir-val.is-empty { color: #cfd4d8; }
 /* Mientras el mapa se mueve, la Dirección se atenúa hasta que llega la calle a la que apunta el pin. */
 .af-dir-box .af-dir-val { transition: opacity .2s ease; }
 .af-dir-box.is-picking .af-dir-val { opacity: .4; }
-.af-dir-box.is-error { border-color: #d62b2b; }
 .af-dir-box.is-error .af-dir-val { color: #ffc2c2; }
-.af-dir-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-body .af-dir .af-dir-chip { min-height: 0; margin: 0; padding: 7px 14px; border: .5px solid #5d5f67; border-radius: 48px; background: transparent; color: #fefefe; font: 400 12px/16px "Roboto", Arial, sans-serif; cursor: pointer; }
-body .af-dir .af-dir-chip[aria-pressed="true"] { border-color: transparent; background: rgb(77 43 214 / .2); }
 body .af-dir .af-dir-tyc { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
 body .af-dir .af-dir-tyc span { padding-block: 8px; color: #61a7f2; font: 600 16px/16px "Roboto", Arial, sans-serif; text-decoration: underline; text-decoration-thickness: 6%; text-underline-offset: 46%; }
 body .af-dir .af-island-change-submit.af-dir-cta { width: 100%; height: 48px; min-width: 92px; margin: 0; padding: 8px 24px; border: 0; border-radius: 48px; background: #fefefe; color: #2e3033; font: 600 16px/normal "Roboto", Arial, sans-serif; }
@@ -2076,6 +2072,19 @@ body .af-dir .af-island-change-submit.af-dir-cta { width: 100%; height: 48px; mi
 .af-field-menu { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; overflow: hidden; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; }
 .af-field-menu .af-city-list { gap: 4px; }
 body .af-field-menu .af-city-option.is-active { background: rgba(254, 254, 254, .08); }
+/* El input dividido en chips (tipo de vivienda): tres por fila en celular y una sola fila en escritorio. */
+/* El fondo tapa la conversación que pasa por detrás de la etiqueta. */
+.af-field-pick { display: flex; flex-direction: column; gap: 8px; border-radius: 22px; background: #0a0a0a; box-shadow: 0 0 12px 12px #0a0a0a; }
+.af-field-pick p { margin: 0; padding-inline: 4px; color: #adb0b4; font: 400 12px/16px var(--font, "Roboto", sans-serif); }
+.af-field-pick-row { position: relative; display: flex; gap: 8px; }
+.af-field-chip { flex: 1 1 0; min-width: 0; height: 44px; box-sizing: border-box; margin: 0; padding: 0 6px; overflow: hidden; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 22px; background: var(--background-container-surface, #000); color: #fefefe; font: 400 14px/20px var(--font, "Roboto", sans-serif); white-space: nowrap; cursor: pointer; transition: border-color .24s var(--ease-out), background-color .24s var(--ease-out); }
+.af-field-chip span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.af-field-chip.is-skip { color: #adb0b4; }
+.af-field-chip:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+.af-field-chip:is(:hover, [aria-pressed="true"]) { border-color: var(--field-active, #7e4fff); background: rgb(77 43 214 / .2); }
+.af-field-pick-row.is-morphing .af-field-chip { border-color: transparent; background: transparent; }
+.af-field-dock .af-field-copy input { transition: opacity .2s ease; }
+.af-field-dock.is-picking .af-field-copy input { opacity: .4; }
 /* Los datos del resumen se tocan para corregirlos en el input. */
 [data-edit-field] { cursor: pointer; }
 [data-edit-field]:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
