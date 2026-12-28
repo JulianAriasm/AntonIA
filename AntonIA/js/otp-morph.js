@@ -46,7 +46,8 @@
   function outline(W, H, cuts, shape) {
     const {n: N, gap: GAP, r: R} = shape;
     const x0 = .5, x1 = W - .5, y0 = .5, h = H - 1, w = (W - GAP * (N - 1)) / N, Y = y => (y0 + y).toFixed(2), B = y => (y0 + h - y).toFixed(2), X = x => x.toFixed(2);
-    const centers = cuts.map((_, i) => (i + 1) * (w + GAP) - GAP / 2);
+    // shape.at: centro de cada corte cuando las piezas no miden lo mismo (chips); sin él, piezas iguales.
+    const centers = shape.at || cuts.map((_, i) => (i + 1) * (w + GAP) - GAP / 2);
     let top = [], bottom = [], d = '';
     const start = L => {
       top = []; bottom = [];
@@ -85,7 +86,7 @@
     const blur = el('filter', {id: `${id}-b`, x: '-200%', y: '-50%', width: '500%', height: '200%'}, defs);
     el('feGaussianBlur', {stdDeviation: '4 5'}, blur);
     const path = el('path', {fill: 'none', 'stroke-width': shape.stroke}, svg);
-    const glows = Array.from({length: N - 1}, (_, i) => el('ellipse', {cx: (i + 1) * (w + GAP) - GAP / 2, cy: H / 2, rx: 5, ry: H * .3, fill: mix(ACCENT, [255, 255, 255], .25), filter: `url(#${id}-b)`, opacity: 0}, svg));
+    const glows = Array.from({length: N - 1}, (_, i) => el('ellipse', {cx: shape.at ? shape.at[i] : (i + 1) * (w + GAP) - GAP / 2, cy: H / 2, rx: 5, ry: H * .3, fill: mix(ACCENT, [255, 255, 255], .25), filter: `url(#${id}-b)`, opacity: 0}, svg));
     row.append(svg);
     return {row, svg, path, glows, W, H, w, id, box: i => i * (w + GAP) + w / 2};
   }
@@ -125,7 +126,8 @@
     const passes = s.glows.map((_, i) => BEAM + SWEEP * ((i + 1) / shape.n) + 30);
     onCut?.(passes);
     await play(form, END, t => {
-      const cuts = passes.map(at => seg(t, at, CUT));
+      // shape.join: el mismo corte al revés; las piezas se vuelven a unir por el cuello líquido.
+      const cuts = passes.map(at => shape.join ? 1 - seg(t, at, CUT) : seg(t, at, CUT));
       const tone = seg(t, BEAM, 160) * (1 - seg(t, END - 220, 220));
       s.path.setAttribute('d', outline(W, H, cuts, shape));
       s.path.setAttribute('stroke', mix(shape.line, ACCENT, tone));
