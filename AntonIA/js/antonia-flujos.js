@@ -773,8 +773,8 @@
     svg.querySelector('path').setAttribute('d', fiShapePath(w, h));
   }
   /* Avance del envío · CAOS «Tracker live / Barra» (Figma 31169:51589): pista con una estación por paso, tramo recorrido en accent
-     y la posición actual con su pulso. En celular caben tres etiquetas: origen, paso actual y entrega; si dos chocan,
-     manda el actual. En web se ven las seis. Tocar (o pasar el cursor por) una estación muestra su paso y su hora. */
+     y la posición actual con su pulso. Solo en web; en celular va el historial vertical. Pasar el cursor por una estación (o
+     tocarla) resalta su paso y su hora. */
   function trackStepsHTML() {
     const active = trackStepIndex(), last = TRACK_STEPS.length - 1;
     const stations = TRACK_STEPS.map((step, i) => `<li style="--at: ${i / last}"${i === active ? ' aria-current="step"' : ''}><button type="button" data-track-station="${i}" aria-label="${esc(`${step.title}. ${step.description} ${stepWhen(i)}`)}"></button></li>`).join('');
@@ -783,11 +783,23 @@
   const stepWhen = i => TRACK_STEPS[i].date || (i > trackStepIndex() ? 'Próximo' : i === trackStepIndex() && i < TRACK_STEPS.length - 1 ? 'Ahora' : 'Completado');
   function stepLabelsHTML(selected) {
     const last = TRACK_STEPS.length - 1, active = trackStepIndex();
-    const shown = [selected === 1 ? -1 : 0, selected, selected >= last - 2 && selected < last ? -1 : last];
     return TRACK_STEPS.map((step, i) => {
       const at = i / last, when = i === selected ? stepWhen(i) : stepWhen(i).split('·').pop().trim();
-      return `<div class="af-trk-step ${at <= .5 ? 'is-left' : 'is-right'}${i === 0 ? ' is-first' : i === last ? ' is-last' : ''}${i === selected ? ' is-selected' : i > active ? ' is-next' : ''}${shown.includes(i) ? '' : ' is-spare'}" style="--at: ${at}"><b>${esc(step.title)}</b><span>${esc(when)}</span></div>`;
+      return `<div class="af-trk-step ${at <= .5 ? 'is-left' : 'is-right'}${i === 0 ? ' is-first' : i === last ? ' is-last' : ''}${i === selected ? ' is-selected' : i > active ? ' is-next' : ''}" style="--at: ${at}"><b>${esc(step.title)}</b><span>${esc(when)}</span></div>`;
     }).join('');
+  }
+  /* Historial vertical · celular: origen, estado actual (con pulso) y destino, con la descripción y la fecha de cada paso;
+     el chevron despliega los demás. En web lo reemplaza el avance horizontal. */
+  function trackHistoryHTML() {
+    const active = trackStepIndex(), last = TRACK_STEPS.length - 1, open = Boolean(S.tr.histOpen);
+    const stops = TRACK_STEPS.map((step, i) => {
+      const cls = i < active ? 'is-done' : i === active ? 'is-now' : 'is-next', when = i > active ? 'Próximo' : step.date || '';
+      const extra = i !== 0 && i !== active && i !== last ? ' is-extra' : '';
+      // «Entregado» muestra solo su título (sin descripción ni fecha/«Próximo»).
+      const info = i === last ? '' : `<span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}`;
+      return `<li class="${cls}${i === last ? ' is-to' : ''}${extra}"${i === active ? ' aria-current="step"' : ''}><b>${esc(step.title)}</b>${info}</li>`;
+    }).join('');
+    return `<div class="af-trk-history-wrap${open ? ' is-open' : ''}"><button type="button" class="af-trk-history-toggle" data-history-toggle aria-expanded="${open}" aria-label="${open ? 'Contraer' : 'Expandir'} el historial"><img src="${A}acc-chevron-${open ? 'up' : 'down'}.svg" width="16" height="16" alt=""></button><ol class="af-trk-stops af-trk-history" aria-label="Historial del envío">${stops}</ol></div>`;
   }
   // Muestra las etiquetas de otra estación; sin índice, vuelve al paso actual.
   function showTrackStep(root, index = trackStepIndex()) {
@@ -824,7 +836,7 @@
       const [fromCity = 'Medellín', toCity = 'Abejorral'] = guideInfo(t.guia).route.split('→').map(part => part.trim());
       h += `<ol class="af-trk-stops"><li class="is-from"><b>${esc(fromCity)}</b><span>Origen</span></li><li class="is-now"><b>${esc(now.title)}</b><span>${esc(now.date || now.description)}</span></li><li class="is-to"><b>${esc(toCity)}</b><span>Destino</span></li></ol>`;
     } else if (t.tab === 'historial') {
-      h += trackStepsHTML();
+      h += trackStepsHTML() + trackHistoryHTML();
     } else {
       const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
       if (!unlocked) {
@@ -3073,6 +3085,23 @@
       a.onfinish = finish;
     } else finish();
   }
+  // Expande o colapsa el historial: la altura se anima (curva de sheet de iOS) y los pasos extra entran con fundido.
+  function toggleTrackHistory(wrap) {
+    if (!wrap || !S.tr) return;
+    const list = wrap.querySelector('.af-trk-history'), from = list.offsetHeight;
+    S.tr.histOpen = !S.tr.histOpen;
+    wrap.classList.toggle('is-open', S.tr.histOpen);
+    const button = wrap.querySelector('[data-history-toggle]');
+    button.setAttribute('aria-expanded', String(S.tr.histOpen));
+    button.setAttribute('aria-label', `${S.tr.histOpen ? 'Contraer' : 'Expandir'} el historial`);
+    button.querySelector('img').src = `${A}acc-chevron-${S.tr.histOpen ? 'up' : 'down'}.svg`;
+    const to = list.offsetHeight;
+    if (!calm() && list.animate) {
+      list.animate([{height: `${from}px`}, {height: `${to}px`}], {duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      if (S.tr.histOpen) list.querySelectorAll('li.is-extra').forEach((li, i) => li.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 60 + i * 40, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'}));
+    }
+    floatIsland.remember(trackIslandHTML());
+  }
   // Zona de agarre de la hoja: el botón y todo el encabezado la despliegan o la recogen, en celular y web.
   let sheetSwiped = false, sheetDrag = null;
   function sheetGrip(target) {
@@ -3233,6 +3262,8 @@
     }
     const dropChip = event.target.closest('[data-drop-guia]');
     if (dropChip && S.tr?.guia) { dropTrackGuide(trackRootFromChip(dropChip), dropChip.dataset.dropGuia); return; }
+    const historyToggle = event.target.closest('[data-history-toggle]');
+    if (historyToggle && S.tr?.guia) { toggleTrackHistory(historyToggle.closest('.af-trk-history-wrap')); return; }
     const station = event.target.closest('[data-track-station]');
     if (station && S.tr?.guia) { showTrackStep(station.closest('[data-track-steps]'), Number(station.dataset.trackStation)); return; }
     // En la hoja inferior se despliega y se recoge desde la barrita o desde el encabezado.
