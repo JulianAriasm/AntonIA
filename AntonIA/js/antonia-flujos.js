@@ -773,8 +773,8 @@
     svg.querySelector('path').setAttribute('d', fiShapePath(w, h));
   }
   /* Avance del envío · CAOS «Tracker live / Barra» (Figma 31169:51589): pista con una estación por paso, tramo recorrido en accent
-     y la posición actual con su pulso. En el ancho del panel caben tres etiquetas: origen, paso actual y entrega; si dos chocan,
-     manda el actual. Tocar (o pasar el cursor por) una estación muestra su paso y su hora. */
+     y la posición actual con su pulso. En celular caben tres etiquetas: origen, paso actual y entrega; si dos chocan,
+     manda el actual. En web se ven las seis. Tocar (o pasar el cursor por) una estación muestra su paso y su hora. */
   function trackStepsHTML() {
     const active = trackStepIndex(), last = TRACK_STEPS.length - 1;
     const stations = TRACK_STEPS.map((step, i) => `<li style="--at: ${i / last}"${i === active ? ' aria-current="step"' : ''}><button type="button" data-track-station="${i}" aria-label="${esc(`${step.title}. ${step.description} ${stepWhen(i)}`)}"></button></li>`).join('');
@@ -784,9 +784,9 @@
   function stepLabelsHTML(selected) {
     const last = TRACK_STEPS.length - 1, active = trackStepIndex();
     const shown = [selected === 1 ? -1 : 0, selected, selected >= last - 2 && selected < last ? -1 : last];
-    return [...new Set(shown)].filter(i => i >= 0).map(i => {
+    return TRACK_STEPS.map((step, i) => {
       const at = i / last, when = i === selected ? stepWhen(i) : stepWhen(i).split('·').pop().trim();
-      return `<div class="af-trk-step ${at <= .5 ? 'is-left' : 'is-right'}${i === 0 ? ' is-first' : i === last ? ' is-last' : ''}${i === selected ? ' is-selected' : i > active ? ' is-next' : ''}" style="--at: ${at}"><b>${esc(TRACK_STEPS[i].title)}</b><span>${esc(when)}</span></div>`;
+      return `<div class="af-trk-step ${at <= .5 ? 'is-left' : 'is-right'}${i === 0 ? ' is-first' : i === last ? ' is-last' : ''}${i === selected ? ' is-selected' : i > active ? ' is-next' : ''}${shown.includes(i) ? '' : ' is-spare'}" style="--at: ${at}"><b>${esc(step.title)}</b><span>${esc(when)}</span></div>`;
     }).join('');
   }
   // Muestra las etiquetas de otra estación; sin índice, vuelve al paso actual.
@@ -812,9 +812,9 @@
     const tabIndex = tabs.findIndex(([k]) => k === t.tab);
     // Estructura publicada: el mapa es el contenedor y la información flota encima en un panel (hoja inferior en móvil).
     // Los chips de guías van por fuera del artifact, encima de la tarjeta del mapa.
-    // En móvil el detalle entra recogido (solo ruta y servicio) y la persona lo despliega.
+    // El detalle entra recogido (estado, ruta y barra) y la persona lo despliega, en celular y web.
     if (t.sheetClosed == null) t.sheetClosed = true;
-    // Móvil · Tracker live (Figma 5188:98629): estado y ruta con el botón para desplegar, y la barra con la posición del envío.
+    // Tracker live (Figma 5188:98629): estado y ruta con el botón para desplegar, y la barra con la posición del envío.
     const step = trackStepIndex(), now = TRACK_STEPS[step], at = Math.round(step / (TRACK_STEPS.length - 1) * 1000) / 1000;
     const live = `<div class="af-trk-live"><div class="af-trk-live-head"><div class="af-trk-live-copy"><span>${esc(now.title)}</span><strong>${esc(guideInfo(t.guia).route.replace(/\s*→\s*/, '  ➞  '))}</strong></div><button type="button" class="af-trk-live-toggle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"><img src="${A}live-chevron-up.svg" width="16" height="16" alt=""></button></div><div class="af-trk-live-bar" style="--p: ${at}" role="img" aria-label="Avance del envío: ${esc(now.title)}"><span class="af-trk-live-fill"></span><i></i><i></i><span class="af-trk-live-knob"></span></div></div>`;
     let h = `${guideChipsHTML(t.guia)}<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${live}${head}`;
@@ -2889,14 +2889,14 @@
         const ask = body.querySelector('.af-dir-ask');
         if (ask && ask.textContent !== askBefore) enter(ask, 120);
       }
+      // El mapa encuadra el pin con el alto final del panel (y cambia de paso si hace falta): se avisa antes de animarlo.
+      root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
       animateTrackPanel(panel, from);
-    }
+    } else root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
     // Con muchos datos, el panel se desliza hasta lo que se pide ahora.
     const toEnd = () => { if (panel !== root) panel.scrollTop = panel.scrollHeight; };
     toEnd(); setTimeout(toEnd, 400);
     updateComposerLabel();
-    // Con el alto nuevo del panel, el mapa vuelve a encuadrar el pin en la zona libre (y cambia de paso si hace falta).
-    root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
   }
   // Con datos por encima de lo visible, el borde superior del panel se desvanece en vez de cortarlos.
   quoteIsland.addEventListener('scroll', event => {
@@ -3073,7 +3073,7 @@
       a.onfinish = finish;
     } else finish();
   }
-  // Zona de agarre de la hoja: solo cuando la barrita está visible (en escritorio el panel siempre va completo).
+  // Zona de agarre de la hoja: el botón y todo el encabezado la despliegan o la recogen, en celular y web.
   let sheetSwiped = false, sheetDrag = null;
   function sheetGrip(target) {
     const grip = target.closest('[data-trk-handle], .af-trk-head, .af-trk-live');

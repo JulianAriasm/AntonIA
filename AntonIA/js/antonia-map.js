@@ -162,12 +162,13 @@
     return () => { start = 0; arrived = false; wake(); };
   }
 
-  // Deja la ruta en la zona que el panel no tapa: a su derecha en escritorio, encima en móvil.
+  // Deja la ruta (o el pin) en la zona que el panel no tapa: va pegado abajo y a todo el ancho, en celular y web.
+  // Su alto queda en --sheet para que la atribución del mapa suba con él.
   function framing(el) {
-    const panel = el.closest('.af-trk')?.querySelector('.af-trk-panel'), wide = el.clientWidth >= 620;
+    const panel = el.closest('.af-trk')?.querySelector('.af-trk-panel');
     if (!panel) return {top: 40, right: 40, bottom: 40, left: 40};
-    return wide ? {top: 84, right: 84, bottom: 64, left: Math.min(panel.offsetWidth + 56, el.clientWidth * .6)}
-      : {top: 72, right: 40, bottom: Math.min(panel.offsetHeight + 36, el.clientHeight * .62), left: 40};
+    el.style.setProperty('--sheet', `${panel.offsetHeight}px`);
+    return {top: 72, right: 40, bottom: Math.min(panel.offsetHeight + 36, el.clientHeight * .62), left: 40};
   }
   function frameRoute(map, el, duration) {
     // La cámara se acerca a donde va el envío (no a toda la ruta): así el mapa se lee derecho, con calles y la ruta cercana.
@@ -335,6 +336,7 @@
         const panel = el.closest('.af-chg-map')?.querySelector('.af-chg-panel');
         const box = el.getBoundingClientRect(), pr = panel?.getBoundingClientRect();
         if (!pr?.width) return {left: 0, bottom: 0};
+        el.style.setProperty('--sheet', `${panel.offsetHeight}px`);
         if (pr.width >= box.width * .9) return {left: 0, bottom: Math.min(Math.round(box.bottom - pr.top), Math.round(box.height * .6))};
         return {left: Math.max(0, Math.min(Math.round(pr.right - box.left), Math.round(box.width * .6))), bottom: 0};
       }
