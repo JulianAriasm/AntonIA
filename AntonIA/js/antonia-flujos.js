@@ -1131,7 +1131,11 @@
     rise([form], 120);
   }
   routeMobile.addEventListener?.('change', () => { if (!routeMobile.matches) unmountRouteDock(false); });
-  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); fieldDock?.fit(); }));
+  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => {
+    syncChatSpacing(); routeDock?.fit(); fieldDock?.fit();
+    // Cambiar dirección: al abrir o cerrar el teclado, el mapa toma el alto que queda libre (en iPhone solo avisa este evento).
+    if (trackPanelH && fieldDock?.el.classList.contains('is-plain')) fitTrackIsland();
+  }));
   window.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); fieldDock?.fit(); }));
   /* ======== Valor declarado sobre el input · Figma 4093:89934 ========
      La barra va encima del input del chat y ambos muestran el mismo valor: lo que se digita mueve la barra y, al soltar
@@ -1261,6 +1265,9 @@
      Los datos escritos traen su teclado y su formato; los que se eligen despliegan su lista sobre el input.
      Cada dato pasa al resumen del cambio, sin burbujas; al tocarlo en el resumen, el input vuelve a él. */
   let fieldDock = null;
+  // Focus de cambiar dirección: el morado recorre el borde del input (js/otp-morph.js). Sin ese módulo, se enciende de una vez.
+  const lightField = field => { if (window.AntoniaOtp?.light) window.AntoniaOtp.light(field); else field.classList.add('is-lit'); };
+  const unlightField = field => { if (window.AntoniaOtp?.unlight) window.AntoniaOtp.unlight(field); else field.classList.remove('is-lit'); };
   const FIELD_ERROR = {
     phone: 'El celular debe tener 10 dígitos y empezar por 3.', email: 'Escribe un correo completo, como andres@correo.com.',
     doc: 'El documento debe tener entre 5 y 11 dígitos.', passport: 'El pasaporte debe tener entre 5 y 15 letras o números.',
@@ -1533,11 +1540,13 @@
     // baja de alto, se llena de blanco y el texto aparece; los términos suben por encima.
     const showConfirm = fromH => {
       box.hidden = true; confirmEl.hidden = false;
+      const lit = box.classList.contains('is-lit');
+      unlightField(box);
       tycInput.checked = !!S.tr?.vals?.tyc;
       tycLabel.classList.toggle('is-missing', !!S.tr?.submitTried && !tycInput.checked);
       if (!fromH || calm()) return;
       const grow = Math.max(0, fromH - cta.offsetHeight);
-      cta.animate([{height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: 'inset 0 0 0 1px #28292c'}, {height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(40 41 44 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      cta.animate([{height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
       cta.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 320, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
       tycLabel.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 200, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
     };
@@ -1600,12 +1609,17 @@
       syncActions();
       if (!calm() && !opts) copy.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: entering ? 60 : 0, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
       // En celular, los cambios con mapa no abren el teclado solos: taparía el mapa.
-      const takeFocus = focus && !x.chips && (force || !routeMobile.matches || !usesMap(t.form));
+      // El complemento de la dirección sí lo abre: no se elige en el mapa.
+      const takeFocus = focus && !x.chips && (force || !routeMobile.matches || !usesMap(t.form) || (plain && !entering && x.i !== dirAddressIndex()));
       // El foco pasa antes de ocultar el input: así el teclado no se cierra.
       if (takeFocus) { field.focus({preventScroll: true}); if (field.value) field.select(); }
       if (entering) {
         const from = composerField.offsetHeight;
+        // Si el input del chat ya se encendió al elegir el cambio, este llega encendido.
+        const wasLit = plain && composerField.classList.contains('is-lit');
         home.classList.add('is-field-entry');
+        unlightField(composerField);
+        if (wasLit) box.classList.add('is-lit');
         if (from && !x.chips && !calm()) box.animate([{height: `${from}px`}, {height: `${box.offsetHeight}px`}], {duration: 240, easing: 'cubic-bezier(.32, .72, 0, 1)'});
       }
       // En chips no se escribe: el teclado se cierra y el cambio queda a la vista.
@@ -1627,6 +1641,8 @@
       }
       // La lista se abre sola, salvo en punto Inter: ahí también se elige en el mapa.
       if (x.list && !x.chips && (force || t.form !== 'punto')) openMenu(); else closeMenu();
+      // Mientras pide un dato (también en los chips), la caja se ve con el focus: es el input activo.
+      if (plain) lightField(box); else unlightField(box);
       if (plain) refreshDirBoxes();
       settle();
     };
@@ -2367,8 +2383,11 @@
       return agent('Esta es la información completa de tu envío. ¿Quieres hacer algún cambio?', [], [{t: 'full-info'}, {t: 'opts'}]);
     }
     if (bubble) userBubble(CAMBIOS[id]);
+    // Cambiar dirección: el input toma el focus desde el toque, mientras llega el mapa.
+    if (id === 'dir' && permEstado(id) && cambiosRol().includes(id) && !agotado(id)) lightField(composerField);
     spin(); await wait(1100);
     applyOpt(id, initialText);
+    unlightField(composerField);
   }
   function applyOpt(id, initialText = '') {
     const t = S.tr; t.picking = false;
