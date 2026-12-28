@@ -42,6 +42,8 @@
   }
   // Vista como la referencia (prueba-web-olive): cerca, a nivel de calles, inclinada y girada; centrada en la ubicación actual de la guía.
   const PITCH = 58, BEARING = 48, ENTRY_BEARING = 0, NEAR_ZOOM = 14.6;
+  // Al elegir una dirección la cámara baja a nivel de cuadra para que se lean las calles.
+  const PICK_ZOOM = 16.4;
   // Pulso como en antonia2.vercel.app: viaje a velocidad constante, pausa, cola larga y frente corto (fracción del tramo).
   const TRAVEL = 2600, REST = 700, TAIL = .4, FRONT = .035;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -195,7 +197,7 @@
       const actions = [
         ['add', 'Acercar mapa', () => { touched = true; map.zoomIn(); }],
         ['minus', 'Alejar mapa', () => { touched = true; map.zoomOut(); }],
-        ['gps', 'Centrar la ruta', () => { touched = false; frameRoute(map, el, 900); }]
+        ['gps', 'Centrar la ruta', () => { touched = false; frame(900); }]
       ];
       actions.forEach(([icon, label, action]) => {
         const button = document.createElement('button');
@@ -227,21 +229,63 @@
       const ripple = marker('ripple', '', '<span></span>', {anchor: 'center', pitchAlignment: 'map', rotationAlignment: 'map'}).firstElementChild;
       ripple.parentElement.removeAttribute('aria-label'); ripple.parentElement.setAttribute('aria-hidden', 'true');
       const here = marker('destination', 'Ubicación actual del envío', PIN(), {anchor: 'bottom'});
+      const hereHandle = markerHandles.find(([type]) => type === 'destination')[1];
+      // Cambiar dirección (data-dir-step del artifact): en el paso 1 («pick») el pin queda fijo en el centro de la zona libre
+      // y el mapa se mueve debajo; al soltar, avisa el punto (antonia:picked) para que la Dirección tome esa calle.
+      // En el paso 2 («placed») el pin queda en el punto elegido. Fuera del cambio («route»), el seguimiento de siempre.
+      const modeOf = () => { const step = el.closest('.af-chg-dir')?.dataset.dirStep; return step === '1' ? 'pick' : step ? 'placed' : 'route'; };
+      let mode = 'route', userMove = false;
+      const framePick = duration => map.easeTo({center: el.__pickAt, zoom: touched ? map.getZoom() : PICK_ZOOM, pitch: touched ? map.getPitch() : PITCH, bearing: touched ? map.getBearing() : BEARING, padding: framing(el), duration: calm.matches ? 0 : duration, easing: t => 1 - Math.pow(1 - t, 3)});
+      const frame = duration => mode === 'route' ? frameRoute(map, el, duration) : framePick(duration);
+      const syncMode = () => {
+        const next = modeOf();
+        if (next === mode) return false;
+        const was = mode;
+        mode = next;
+        if (mode !== 'route') el.__pickAt ||= route.at(-1);
+        if (was === 'route') touched = false;
+        // En el celular, un dedo mueve el mapa mientras se elige la dirección; en los demás modos, dos dedos (el chat sigue con uno).
+        if (mode === 'pick' && matchMedia('(pointer: coarse)').matches) map.cooperativeGestures.disable(); else map.cooperativeGestures.enable();
+        if (mode === 'placed') hereHandle.setLngLat(el.__pickAt);
+        if (mode === 'route') placeMarkers();
+        return true;
+      };
       // Mientras la persona mueve el mapa, el pin flota; al soltarlo, se asienta sobre la ubicación.
-      map.on('movestart', event => { if (event.originalEvent) here.classList.add('is-lifted'); });
-      map.on('moveend', () => here.classList.remove('is-lifted'));
+      map.on('movestart', event => {
+        if (!event.originalEvent) return;
+        userMove = true; touched = true;
+        here.classList.add('is-lifted');
+        if (mode === 'pick') el.dispatchEvent(new CustomEvent('antonia:pickstart', {bubbles: true}));
+      });
+      map.on('move', () => { if (mode === 'pick') hereHandle.setLngLat(map.getCenter()); });
+      map.on('moveend', () => {
+        here.classList.remove('is-lifted');
+        if (!userMove) return;
+        userMove = false;
+        if (mode !== 'pick') return;
+        const center = map.getCenter();
+        el.__pickAt = [center.lng, center.lat];
+        el.dispatchEvent(new CustomEvent('antonia:picked', {bubbles: true, detail: {lng: center.lng, lat: center.lat}}));
+      });
       placeMarkers();
       map.on('style.load', () => drawRoute(map, route, progressOf(el)));
       document.addEventListener('antonia:theme', () => { if (el.isConnected) map.setStyle(styleUrl(), {diff: false}); });
       map.once('load', () => {
         ready = true;
         el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
-        frameRoute(map, el, 1600);
+        syncMode();
+        frame(1600);
         glow = drawGlow(map, () => nearTail(sliceRoute(route, progressOf(el))));
         el.__restartRoute = animateRoute(map, el, glow, () => ripple.animate([{transform: 'scale(.3)', opacity: .7}, {transform: 'scale(1)', opacity: 0}], {duration: 900, easing: 'cubic-bezier(.2, .7, .3, 1)'}));
       });
       map.on('error', () => { el.dataset.mapError = 'true'; });
-      el.addEventListener('antonia:panel', () => { if (!touched && ready) frameRoute(map, el, 600); });
+      el.addEventListener('antonia:panel', () => {
+        if (!ready) return;
+        const changed = syncMode();
+        if (mode === 'route') { if (!touched) frameRoute(map, el, 600); return; }
+        // No se interrumpe a la persona mientras mueve el mapa; si cambia el alto del panel, el pin vuelve a la zona libre.
+        if (!userMove) framePick(changed ? 1200 : 500);
+      });
       // Cambio de guía: nueva ruta con la misma transición de entrada (vista baja que se abre hasta la ruta completa).
       el.addEventListener('antonia:route', event => {
         const detail = typeof event.detail === 'string' ? {route: event.detail} : event.detail || {};
@@ -262,7 +306,7 @@
       let width = el.clientWidth;
       if ('ResizeObserver' in window) new ResizeObserver(() => {
         map.resize();
-        if (el.clientWidth !== width) { width = el.clientWidth; if (!touched && ready) frameRoute(map, el, 0); }
+        if (el.clientWidth !== width) { width = el.clientWidth; if (ready && (mode !== 'route' || !touched) && !userMove) frame(0); }
       }).observe(el);
     });
   }
