@@ -1292,8 +1292,6 @@ dialog p {
   }
   .suggestion-chip { min-height: 44px; padding: 8px; white-space: normal; text-align: center; }
   .composer { width: 100%; }
-  #home.is-chat.is-otp-entry::after { display: none; }
-  #home.is-otp-entry > .interaction { display: none; }
   .field label { left: 22px; right: 22px; }
   .field textarea { padding-inline: 22px; }
   .field > .expand { right: 10px; width: 32px; height: 32px; }
@@ -2412,7 +2410,6 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   document.querySelector('.header-brand')?.addEventListener('click', event => {
     event.preventDefault();
     home.classList.remove('is-chat');
-    home.classList.remove('is-otp-entry');
     conversation.hidden = true;
     input.blur();
     window.scrollTo(0, 0);
@@ -3233,7 +3230,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
     <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261228-web1">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261228-track2">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
 
 <style data-source="input-compacto">
@@ -3267,7 +3264,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <script src="assets/municipios-coordenadas.js?v=20261228-1"></script>
 <script src="js/float-island.js?v=20261214-mod1"></script>
 <script src="js/otp-morph.js?v=20261228-pasos1"></script>
-<script src="js/antonia-flujos.js?v=20261228-web2"></script>
+<script src="js/antonia-flujos.js?v=20261228-track3"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
 <script src="js/home-typing.js?v=20261218-in1"></script>
 <script src="js/input-autosize.js?v=20261228-web1"></script>

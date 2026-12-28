@@ -1348,28 +1348,10 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-map-pin.end[hidden] { display: none; }
 
 /* Historial con el tracking de la pestaña Mapa: hechos en blanco, actual en lila con pulso, próximos atenuados. */
-.af-trk-history { gap: 18px; }
-.af-trk-history li.is-next::before { border-color: rgb(254 254 254 / .3); }
-.af-trk-history li.is-next b { color: #adb0b4; }
-.af-trk-history li.is-done:not(:last-child)::after { border-left-style: solid; border-left-color: rgb(254 254 254 / .7); }
-.af-trk-history li.is-next:not(:last-child)::after { border-left-color: rgb(254 254 254 / .25); }
-.af-trk-history li.is-now:not(:last-child)::after { border-left-color: rgb(254 254 254 / .35); }
-.af-trk-history li.is-now b { color: #d6ccff; }
-.af-trk-history small { margin-top: 2px; color: #7e8187; font: 400 11px/14px var(--font, sans-serif); }
 
 /* Historial colapsable: por defecto solo origen, estado actual (con pulso) y destino; el chevron lo expande. */
-.af-trk-history-wrap { position: relative; }
-.af-trk-history-wrap .af-trk-history { overflow: visible; }
-.af-trk-history-wrap:not(.is-open) .af-trk-history li.is-extra { display: none; }
-.af-trk-history-toggle { position: absolute; z-index: 2; top: -4px; right: 0; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #45484d; border-radius: 50%; background: transparent; cursor: pointer; transition: background-color .24s var(--ease-out), border-color .24s var(--ease-out); }
-.af-trk-history-toggle:hover { background: rgb(254 254 254 / .06); border-color: #7e8187; }
-.af-trk-history-toggle:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
-.af-trk-history-toggle img { display: block; width: 16px; height: 16px; }
-.af-trk-history li { padding-right: 40px; }
 
 /* Chevron del historial sin contenedor (sin círculo). */
-.af-trk-history-toggle { border: 0; border-radius: 8px; background: transparent; }
-.af-trk-history-toggle:hover { border: 0; background: rgb(254 254 254 / .06); }
 /* Panel de info en hug: colapsado se ve compacto; expandido crece hasta todo el alto disponible (con scroll si hace falta). */
 .af-trk-map .af-trk-panel,
 .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: 16px; bottom: auto; height: auto; max-height: calc(100% - 32px); }
@@ -1390,8 +1372,6 @@ body.af-vivo-on .af-pin { display: none !important; }
 /* Scroll del historial a 4 px del borde del panel; el contenido (y el chevron) sigue alineado con «Modificar envío». */
 .af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { margin-right: -20px; padding-right: 14px; }
 /* Chevron: al hacer hover aparece un contenedor redondo. */
-.af-trk-history-toggle { right: 0; border-radius: 50%; }
-.af-trk-history-toggle:hover { border-radius: 50%; background: rgb(254 254 254 / .08); }
 .af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { width: calc(100% + 40px); max-width: none; box-sizing: border-box; }
 .af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { padding-right: 20px; }
 
@@ -1522,11 +1502,6 @@ body .af-trk-panel .af-trk-head { gap: 8px; }
 body .af-trk-panel .af-trk-title-row strong { font-size: 24px; line-height: 1.1; letter-spacing: -.02em; }
 body .af-trk-panel .af-track-meta { font-size: 14px; line-height: 20px; letter-spacing: -.016em; }
 body .af-trk-panel .af-track-meta > span { line-height: 20px; }
-body .af-trk-panel .af-trk-history b { font-size: 15px; line-height: 20px; letter-spacing: -.022em; }
-body .af-trk-panel .af-trk-history span { font-size: 13px; line-height: 18px; letter-spacing: -.01em; }
-body .af-trk-panel .af-trk-history small { margin-top: 4px; font-size: 12px; line-height: 16px; letter-spacing: 0; }
-body .af-trk-panel .af-trk-history li::before { top: 2px; }
-body .af-trk-panel .af-trk-history li:not(:last-child)::after { top: 22px; }
 body .af-trk-panel .af-cta { letter-spacing: -.016em; }
 
 /* Valor declarado · Figma 4093:89934: tarjeta con el monto y la barra, a 10 px del input (el contenedor ya aporta 16). */
@@ -1853,6 +1828,16 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
   #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
 }
 
+/* Celular y web · código OTP en el lugar del input: las seis casillas ocupan todo su ancho y el aviso va debajo. */
+.af-otp-dock { display: none; }
+#home.is-chat.is-otp-dock > .interaction > :not(.af-otp-dock) { display: none; }
+#home.is-chat > .interaction > .af-otp-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-otp-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.af-otp-dock .af-otp { width: 100%; max-width: none; gap: 8px; }
+.af-otp-dock .af-otp-digit { background: #0c0c0d; }
+/* Antes del corte se ve un solo campo: las casillas aún no se insinúan. */
+.af-otp-dock .af-otp.is-morphing .af-otp-digit { background: transparent; }
+
 /* Celular y web · origen y destino en el lugar del input (Figma 4093:89858): tarjeta de 24 px de radio y 16 px de aire, campos de
    48 px y radio 12, y lista de ciudades a 12 px por encima. Mientras está, el input del chat se oculta. */
 .af-route-dock { display: none; }
@@ -1933,14 +1918,14 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
   /* Cerrado solo va el bloque nuevo; abierto, el servicio (la ruta ya está arriba), el historial y el botón. */
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-title-row { display: none; }
   .af-trk-map:not(.af-chg-map)[data-sheet="closed"] .af-trk-panel > .af-trk-head { display: none; }
-  /* Desplegado manda el historial vertical: la barra horizontal se retira. */
+  /* Desplegado, la barra corta da paso al avance completo, con sus estaciones y etiquetas. */
   .af-trk-map:not(.af-chg-map):not([data-sheet="closed"]) .af-trk-live-bar { display: none; }
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-head { align-items: flex-start; text-align: left; touch-action: auto; cursor: auto; }
   body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-track-meta { justify-content: flex-start; gap: 2px 6px; font-size: clamp(12px, calc((100cqw - 80px) * .046), 14px); }
 }
 @media (prefers-reduced-motion: reduce) { .af-trk-live-knob::before { animation: none; } }
 /* Escritorio: el panel del seguimiento siempre va completo; lleva el mismo encabezado de móvil (estado de la guía sobre la
-   ruta) sin botón para recoger ni barra horizontal, porque el historial vertical ya muestra el avance. */
+   ruta) sin botón para recoger ni la barra corta, porque debajo va el avance completo. */
 @container seguimiento (min-width: 620px) {
   .af-trk-map:not(.af-chg-map) .af-trk-live { display: flex; flex: none; flex-direction: column; }
   .af-trk-map:not(.af-chg-map) .af-trk-live :is(.af-trk-live-toggle, .af-trk-live-bar) { display: none; }
@@ -1949,6 +1934,39 @@ body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 
   .af-trk-live-copy strong { overflow: hidden; color: #fefefe; font: 700 22px/28px "Roboto", Arial, sans-serif; white-space: pre; text-overflow: ellipsis; }
   .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-title-row { display: none; }
 }
+
+/* Avance del envío en horizontal · CAOS «Tracker live / Barra» (Figma 31169:51589): pista de 10 px (#8a8c97 al 15 %), tramo
+   recorrido en accent, una estación de 6 px por paso y la posición actual de 14 px con su pulso (2 s, de 45 % a 0 y de 1× a 2×).
+   Etiquetas: 14/18 el paso y 12/16 la hora; el paso actual en semibold y los próximos en gris. */
+.af-trk-steps { display: flex; flex-direction: column; gap: 8px; }
+.af-trk-steps-bar, .af-trk-step, .af-trk-steps li { --x: calc(5px + (100% - 10px) * var(--at)); }
+.af-trk-steps-bar { position: relative; height: 24px; }
+.af-trk-steps-bar::before { content: ''; position: absolute; inset: 7px 0; border-radius: 5px; background: rgb(138 140 151 / .15); }
+.af-trk-steps-fill { position: absolute; top: 7px; left: 0; width: var(--x); height: 10px; border-radius: 5px 0 0 5px; background: #7e4fff; animation: af-steps-fill .9s cubic-bezier(.32, .72, 0, 1); }
+.af-trk-steps ol { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.af-trk-steps li { position: absolute; top: 50%; left: var(--x); }
+/* Estación: el punto mide 6 px, pero se toca en 44 × 44. */
+.af-trk-steps li button { position: absolute; top: -22px; left: -22px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.af-trk-steps li button::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fdfeff; transition: transform .28s cubic-bezier(.32, .72, 0, 1); }
+.af-trk-steps li button.is-selected::before { transform: scale(1.7); }
+.af-trk-steps li button:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: -8px; }
+.af-trk-steps-knob { position: absolute; z-index: 1; top: 5px; left: calc(var(--x) - 7px); box-sizing: border-box; width: 14px; height: 14px; border: 3px solid #7e4fff; border-radius: 50%; background: #fdfeff; box-shadow: 0 0 12px rgb(126 79 255 / .6); pointer-events: none; animation: af-steps-knob .9s cubic-bezier(.32, .72, 0, 1); }
+.af-trk-steps-knob::before { content: ''; position: absolute; z-index: -1; inset: -3px; border-radius: 50%; background: #7e4fff; animation: af-steps-pulse 2s infinite; }
+@keyframes af-steps-pulse { 0% { opacity: .45; transform: scale(1); animation-timing-function: ease-out; } 80%, 100% { opacity: 0; transform: scale(2); } }
+@keyframes af-steps-fill { from { width: 5px; } }
+@keyframes af-steps-knob { from { left: -2px; } }
+/* Cada etiqueta va centrada bajo su estación y, si no cabe, se apoya en el borde más cercano. */
+.af-trk-steps-labels { position: relative; height: 36px; }
+.af-trk-step { position: absolute; top: 0; display: flex; flex-direction: column; gap: 2px; min-width: max-content; text-align: center; white-space: nowrap; }
+.af-trk-step.is-left { left: 0; width: calc(2 * var(--x)); }
+.af-trk-step.is-right { right: 0; width: calc(2 * (100% - var(--x))); }
+.af-trk-step.is-first { text-align: left; }
+.af-trk-step.is-last { text-align: right; }
+.af-trk-step b { color: #fdfeff; font: 400 14px/18px "Roboto", Arial, sans-serif; }
+.af-trk-step span { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-trk-step.is-next b { color: #8a8c97; }
+.af-trk-step.is-selected b { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .af-trk-steps-fill, .af-trk-steps-knob, .af-trk-steps-knob::before { animation: none; } }
 
 /* Pin de los mapas · marker CAOS «inicial/final · corto» (Figma CAOS 30433:16543) montado como «Map / Pin» (30433:16427).
    La punta de la cabeza cae en el punto accent; debajo, un halo. Presionar o mover el mapa (is-lifted) sube la cabeza

@@ -8,6 +8,7 @@
   const input = document.querySelector('#message');
   const composerLabel = document.querySelector('#message-label');
   const conv = document.querySelector('#conversation');
+  const interaction = document.querySelector('.interaction');
   const home = document.querySelector('#home');
   if (!form || !input || !conv || !home) return;
   const A = 'assets/flujos/';
@@ -771,6 +772,32 @@
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     svg.querySelector('path').setAttribute('d', fiShapePath(w, h));
   }
+  /* Avance del envío · CAOS «Tracker live / Barra» (Figma 31169:51589): pista con una estación por paso, tramo recorrido en accent
+     y la posición actual con su pulso. En el ancho del panel caben tres etiquetas: origen, paso actual y entrega; si dos chocan,
+     manda el actual. Tocar (o pasar el cursor por) una estación muestra su paso y su hora. */
+  function trackStepsHTML() {
+    const active = trackStepIndex(), last = TRACK_STEPS.length - 1;
+    const stations = TRACK_STEPS.map((step, i) => `<li style="--at: ${i / last}"${i === active ? ' aria-current="step"' : ''}><button type="button" data-track-station="${i}" aria-label="${esc(`${step.title}. ${step.description} ${stepWhen(i)}`)}"></button></li>`).join('');
+    return `<div class="af-trk-steps" data-track-steps><div class="af-trk-steps-bar" style="--at: ${active / last}"><span class="af-trk-steps-fill"></span><ol aria-label="Avance del envío">${stations}</ol><span class="af-trk-steps-knob" aria-hidden="true"></span></div><div class="af-trk-steps-labels" aria-hidden="true">${stepLabelsHTML(active)}</div></div>`;
+  }
+  const stepWhen = i => TRACK_STEPS[i].date || (i > trackStepIndex() ? 'Próximo' : i === trackStepIndex() && i < TRACK_STEPS.length - 1 ? 'Ahora' : 'Completado');
+  function stepLabelsHTML(selected) {
+    const last = TRACK_STEPS.length - 1, active = trackStepIndex();
+    const shown = [selected === 1 ? -1 : 0, selected, selected >= last - 2 && selected < last ? -1 : last];
+    return [...new Set(shown)].filter(i => i >= 0).map(i => {
+      const at = i / last, when = i === selected ? stepWhen(i) : stepWhen(i).split('·').pop().trim();
+      return `<div class="af-trk-step ${at <= .5 ? 'is-left' : 'is-right'}${i === 0 ? ' is-first' : i === last ? ' is-last' : ''}${i === selected ? ' is-selected' : i > active ? ' is-next' : ''}" style="--at: ${at}"><b>${esc(TRACK_STEPS[i].title)}</b><span>${esc(when)}</span></div>`;
+    }).join('');
+  }
+  // Muestra las etiquetas de otra estación; sin índice, vuelve al paso actual.
+  function showTrackStep(root, index = trackStepIndex()) {
+    if (!root || Number(root.dataset.step ?? trackStepIndex()) === index) return;
+    root.dataset.step = index;
+    root.querySelectorAll('[data-track-station]').forEach(button => button.classList.toggle('is-selected', Number(button.dataset.trackStation) === index && index !== trackStepIndex()));
+    const labels = root.querySelector('.af-trk-steps-labels');
+    labels.innerHTML = stepLabelsHTML(index);
+    if (!calm()) labels.querySelector('.is-selected')?.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 280, easing: 'cubic-bezier(.33, 1, .68, 1)'});
+  }
   function trackHTML(isIsland = false) {
     const t = S.tr;
     // Sin pestañas: el panel muestra solo el historial (con scroll); el mapa queda de fondo.
@@ -797,21 +824,7 @@
       const [fromCity = 'Medellín', toCity = 'Abejorral'] = guideInfo(t.guia).route.split('→').map(part => part.trim());
       h += `<ol class="af-trk-stops"><li class="is-from"><b>${esc(fromCity)}</b><span>Origen</span></li><li class="is-now"><b>${esc(now.title)}</b><span>${esc(now.date || now.description)}</span></li><li class="is-to"><b>${esc(toCity)}</b><span>Destino</span></li></ol>`;
     } else if (t.tab === 'historial') {
-      const activeStep = trackStepIndex();
-      // Mismo tracking que la pestaña Mapa (puntos unidos por línea punteada y pulso en el estado actual),
-      // con la información de cada paso: título, descripción y fecha (o «Próximo»).
-      const stops = TRACK_STEPS.map((step, index) => {
-        const cls = index < activeStep ? 'is-done' : index === activeStep ? 'is-now' : 'is-next';
-        const last = index === TRACK_STEPS.length - 1 ? ' is-to' : '';
-        const when = index > activeStep ? 'Próximo' : (step.date || '');
-        // Colapsado: solo origen, estado actual y destino (si ya se entregó, origen y destino).
-        const extra = index !== 0 && index !== activeStep && index !== TRACK_STEPS.length - 1 ? ' is-extra' : '';
-        // «Entregado» muestra solo su título (sin descripción ni fecha/«Próximo»).
-        const info = last ? '' : `<span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}`;
-        return `<li class="${cls}${last}${extra}"${index === activeStep ? ' aria-current="step"' : ''}><b>${esc(step.title)}</b>${info}</li>`;
-      }).join('');
-      const histOpen = Boolean(t.histOpen);
-      h += `<div class="af-trk-scroll"><div class="af-trk-history-wrap${histOpen ? ' is-open' : ''}"><button type="button" class="af-trk-history-toggle" data-history-toggle aria-expanded="${histOpen}" aria-label="${histOpen ? 'Contraer' : 'Expandir'} el historial"><img src="${A}acc-chevron-${histOpen ? 'up' : 'down'}.svg" width="16" height="16" alt=""></button><ol class="af-trk-stops af-trk-history" aria-label="Historial del envío">${stops}</ol></div></div>`;
+      h += trackStepsHTML();
     } else {
       const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
       if (!unlocked) {
@@ -1166,7 +1179,7 @@
      La barra va encima del input del chat y ambos muestran el mismo valor: lo que se digita mueve la barra y, al soltar
      la barra, la cifra se digita en el input. Al avanzar, la tarjeta queda como registro en la conversación. */
   const composerField = document.querySelector('#message-field');
-  let valueDock = null, valueWriting = null, valueTypingTimer = 0;
+  let valueDock = null, valueWriting = null, valueTypingTimer = 0, otpDock = null;
   const dictating = () => composerField.classList.contains('is-dictating');
   const emitInput = () => input.dispatchEvent(new Event('input', {bubbles: true}));
   // El input espera uno o varios números de guía: al rastrear un envío o al agregar guías con el «+».
@@ -1179,7 +1192,7 @@
   // numericSoon lo sostiene desde el toque hasta que llega la respuesta que abre ese paso.
   let numericSoon = false;
   function syncKeyboard() {
-    const chat = home.classList.contains('is-chat'), mode = chat && (valueDock || numericSoon || guideEntry()) ? 'numeric' : '';
+    const chat = home.classList.contains('is-chat'), mode = chat && (valueDock || otpDock || numericSoon || guideEntry()) ? 'numeric' : '';
     home.classList.toggle('is-value-entry', chat && !!valueDock);
     if (input.inputMode === mode) return;
     if (mode) input.inputMode = mode; else input.removeAttribute('inputmode');
@@ -1793,7 +1806,13 @@
     numericSoon = true; syncKeyboard();
     return true;
   }
-  window.AntoniaKeepKeyboard = text => willAskRoute(text) || keepsValueKeyboard(text) || keepsChangeKeyboard(text) || keepsGuideKeyboard(text);
+  // Tras «remitente» o «destinatario» viene el código: el teclado numérico queda abierto para digitarlo.
+  function keepsOtpKeyboard(text) {
+    if (!routeMobile.matches || S.tr?.auth !== 'role' || !/remit|destinat/i.test(text)) return false;
+    numericSoon = true; syncKeyboard();
+    return true;
+  }
+  window.AntoniaKeepKeyboard = text => keepsOtpKeyboard(text) || willAskRoute(text) || keepsValueKeyboard(text) || keepsChangeKeyboard(text) || keepsGuideKeyboard(text);
   // Editar mientras se digita solo: primero se completa la cifra.
   input.addEventListener('beforeinput', finishValueWriting);
   // La cifra que escribe la persona toma el mismo formato ($420.158) y conserva el cursor.
@@ -1969,13 +1988,7 @@
     });
     paintVivo();
   }
-  function syncOtpComposer() {
-    const isOtpMobile = window.matchMedia('(max-width: 760px)').matches && S.tr?.auth === 'otp';
-    home.classList.toggle('is-otp-entry', isOtpMobile);
-  }
-
   function updateComposerLabel() {
-    syncOtpComposer();
     if (!composerLabel) return;
     const t = S.tr;
     const base = matchMedia('(max-width: 760px)').matches ? '¿En qué te ayudamos?' : 'Cuéntame qué necesitas';
@@ -2056,7 +2069,7 @@
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
-  const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : routeDock?.el.isConnected ? routeDock.el : form).getBoundingClientRect().top;
+  const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : form).getBoundingClientRect().top;
   let trackPanelH = null;
   // El artifact abierto siempre queda a 24 px del input. Mientras el input o la tarjeta cambian de alto, la conversación los
   // acompaña cuadro a cuadro; si estaba lejos, llega suave. Si la persona se desplaza, se respeta hasta el próximo paso.
@@ -2112,7 +2125,7 @@
 
 
   function agent(html, pre = [], extra = []) {
-    unmountRouteDock(); unmountValueDock();
+    unmountRouteDock(); unmountValueDock(); unmountOtpDock();
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     freeze();
@@ -2124,7 +2137,7 @@
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     markProgramScroll(1200);
     conv.append(block); reveal();
-    const docked = mountRouteDock(block);
+    const docked = mountRouteDock(block) || mountOtpDock(block);
     mountValueDock(block);
     settleKeyboard();
     syncFieldDock();
@@ -2461,6 +2474,41 @@
     if (Object.values(t.vals).some(Boolean)) return agent(`Anoté tus datos. Ahora ${low(stepAsk())}.`);
     agent(formPrompt(id));
   }
+  /* ======== Código OTP en el input ========
+     El input del chat se divide en las seis casillas con el corte líquido; al verificar se vuelven a unir, muestran «Verificado»
+     y regresa el input. La tarjeta del chat solo se usa si la voz está activa: ahí el input conserva sus controles. */
+  const otpForms = () => [...home.querySelectorAll('[data-otp-form]')];
+  function mountOtpDock(block) {
+    const source = block.querySelector('[data-track-card="otp"]');
+    if (!source || dictating()) return false;
+    const el = document.createElement('div');
+    el.className = 'af-otp-dock';
+    el.append(source.querySelector('[data-otp-form]'));
+    source.remove();
+    const me = otpDock = {el};
+    // Primero entra el mensaje; después el input se transforma.
+    wait(calm() ? 0 : 260).then(() => {
+      if (otpDock !== me) return;
+      interaction.append(el);
+      // El foco pasa antes de ocultar el input: así el teclado no se cierra.
+      el.querySelector('[data-otp-digit]').focus({preventScroll: true});
+      home.classList.add('is-otp-dock');
+      window.AntoniaOtp?.split(el.firstElementChild);
+      syncChatSpacing();
+    });
+    return true;
+  }
+  function unmountOtpDock(animate = true) {
+    if (!otpDock) return;
+    const {el} = otpDock;
+    otpDock = null;
+    home.classList.remove('is-otp-dock');
+    if (!el.isConnected) return;
+    if (!animate || calm() || !home.classList.contains('is-chat')) return el.remove();
+    el.inert = true; el.classList.add('is-leaving');
+    el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+    rise([form], 200);
+  }
   // Mismo aviso del input del chat: ícono, texto y borde de error. Sin texto, se limpia.
   function otpAlert(form, text = '') {
     const error = form.querySelector('.af-otp-error');
@@ -2486,8 +2534,8 @@
     }
     const code = (text.match(/\d[\d\s]{4,}\d/) || [''])[0].replace(/\s/g, '');
     if (code === '123456') {
-      conv.querySelectorAll('[data-otp-form]').forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
-      const form = [...conv.querySelectorAll('[data-otp-form]')].at(-1);
+      otpForms().forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
+      const form = otpForms().at(-1);
       if (form && window.AntoniaOtp) {
         S.busy = true;
         await window.AntoniaOtp.merge(form);
@@ -2517,13 +2565,18 @@
       return showOpts();
     }
     t.tries--;
-    const otp = [...conv.querySelectorAll('[data-otp-form]')].at(-1);
+    const otp = otpForms().at(-1);
     if (!otp) { S.busy = false; return; }
     const digits = [...otp.querySelectorAll('[data-otp-digit]')];
     S.busy = true;
     digits.forEach(input => { input.disabled = true; });
     otpAlert(otp, t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`);
-    if (t.tries <= 0) { t.auth = 'none'; S.busy = false; syncOtpComposer(); return; }
+    if (t.tries <= 0) {
+      t.auth = 'none'; S.busy = false;
+      // Sin intentos, las casillas dan paso otra vez al input y el aviso queda en la conversación.
+      if (otpDock) { await wait(900); if (S.tr !== t) return; unmountOtpDock(); agentMessage('Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.'); if (!routeMobile.matches) input.focus({preventScroll: true}); }
+      return;
+    }
     await wait(1500);
     if (S.tr !== t || t.auth !== 'otp') { S.busy = false; return; }
     digits.forEach(input => { input.value = ''; input.disabled = false; });
@@ -2531,7 +2584,6 @@
     S.busy = false; digits[0].focus({preventScroll: true});
   }
 
-  window.matchMedia('(max-width: 760px)').addEventListener?.('change', syncOtpComposer);
   // «Modificar envío», desde el input (Figma 5329:12758).
   function submitChange() {
     if (!S.tr?.form || S.busy || !flushFieldDraft()) return;
@@ -3021,23 +3073,6 @@
       a.onfinish = finish;
     } else finish();
   }
-  // Expande o colapsa el historial: la altura se anima (curva de sheet de iOS) y los pasos extra entran con fundido.
-  function toggleTrackHistory(wrap) {
-    if (!wrap || !S.tr) return;
-    const list = wrap.querySelector('.af-trk-history'), from = list.offsetHeight;
-    S.tr.histOpen = !S.tr.histOpen;
-    wrap.classList.toggle('is-open', S.tr.histOpen);
-    const button = wrap.querySelector('[data-history-toggle]');
-    button.setAttribute('aria-expanded', String(S.tr.histOpen));
-    button.setAttribute('aria-label', `${S.tr.histOpen ? 'Contraer' : 'Expandir'} el historial`);
-    button.querySelector('img').src = `${A}acc-chevron-${S.tr.histOpen ? 'up' : 'down'}.svg`;
-    const to = list.offsetHeight;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && list.animate) {
-      list.animate([{height: `${from}px`}, {height: `${to}px`}], {duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)'});
-      if (S.tr.histOpen) list.querySelectorAll('li.is-extra').forEach((li, i) => li.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 60 + i * 40, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'}));
-    }
-    floatIsland.remember(trackIslandHTML());
-  }
   // Zona de agarre de la hoja: solo cuando la barrita está visible (en escritorio el panel siempre va completo).
   let sheetSwiped = false, sheetDrag = null;
   function sheetGrip(target) {
@@ -3198,8 +3233,8 @@
     }
     const dropChip = event.target.closest('[data-drop-guia]');
     if (dropChip && S.tr?.guia) { dropTrackGuide(trackRootFromChip(dropChip), dropChip.dataset.dropGuia); return; }
-    const historyToggle = event.target.closest('[data-history-toggle]');
-    if (historyToggle && S.tr?.guia) { toggleTrackHistory(historyToggle.closest('.af-trk-history-wrap')); return; }
+    const station = event.target.closest('[data-track-station]');
+    if (station && S.tr?.guia) { showTrackStep(station.closest('[data-track-steps]'), Number(station.dataset.trackStation)); return; }
     // En la hoja inferior se despliega y se recoge desde la barrita o desde el encabezado.
     const sheetHandle = sheetGrip(event.target);
     if (sheetHandle && S.tr?.guia) {
@@ -3245,6 +3280,15 @@
     if (event.target.closest('[data-island-continue]') && S.step === 3) { confirmQuoteDetails(Number(quoteIsland.querySelector('[data-island-value]').value)); return; }
     const service = event.target.closest('[data-island-service]');
     if (service && S.step === 4) choose(Number(service.dataset.islandService), false);
+  });
+  // Con cursor o teclado, la estación se consulta al pasar por ella y al salir vuelve el paso actual.
+  for (const type of ['pointerover', 'focusin']) quoteIsland.addEventListener(type, event => {
+    const station = event.pointerType !== 'touch' && event.target.closest?.('[data-track-station]');
+    if (station) showTrackStep(station.closest('[data-track-steps]'), Number(station.dataset.trackStation));
+  });
+  for (const type of ['pointerout', 'focusout']) quoteIsland.addEventListener(type, event => {
+    const root = event.pointerType !== 'touch' && event.target.closest?.('[data-track-steps]');
+    if (root && !root.contains(event.relatedTarget)) showTrackStep(root);
   });
   quoteIsland.addEventListener('keydown', event => {
     if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-edit-field]')) { event.preventDefault(); event.target.click(); }
@@ -3541,7 +3585,7 @@
     placePin();
   }
   function sinVivo() {
-    unmountRouteDock(false); unmountValueDock(false); unmountFieldDock(false);
+    unmountRouteDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false);
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
     quoteIslandOpen = false; quoteAutoOpened = false;
     PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
@@ -3593,7 +3637,7 @@
     const next = `${bottomSpace}px`;
     if (conv.style.getPropertyValue('--chat-bottom-space') === next) return;
     conv.style.setProperty('--chat-bottom-space', next);
-    if (atBottom && !routeDock && !fieldDock) {
+    if (atBottom && !routeDock && !fieldDock && !otpDock) {
       markProgramScroll(700);
       conv.scrollTop = conv.scrollHeight;
     }
@@ -3854,6 +3898,8 @@
     if (routeCity) return openCityPicker(routeCity);
     const role = e.target.closest('[data-role]');
     if (role && !role.disabled && S.tr?.auth === 'role' && !S.busy) {
+      // El teclado numérico se abre desde el toque: en iPhone solo se puede ahí, y luego pasa a las casillas del código.
+      if (routeMobile.matches) { numericSoon = true; syncKeyboard(); input.focus({preventScroll: true}); }
       userBubble(role.dataset.role === 'remitente' ? 'Remitente' : 'Destinatario');
       otpStep(role.dataset.role);
       return;
@@ -3961,15 +4007,20 @@
     frm.querySelector('.af-frm-ok').disabled = !formOk();
     updateComposerLabel();
   };
-  conv.addEventListener('input', onField);
-  conv.addEventListener('change', onField);
-  conv.addEventListener('keydown', e => {
+  // Las casillas del código viven en el input o, con la voz activa, en la conversación.
+  const onCode = (type, handler) => {
+    conv.addEventListener(type, handler);
+    interaction.addEventListener(type, e => { if (e.target.closest?.('[data-otp-form]')) handler(e); });
+  };
+  onCode('input', onField);
+  onCode('change', onField);
+  onCode('keydown', e => {
     if (!e.target.matches('[data-otp-digit]') || e.key !== 'Backspace' || e.target.value) return;
     const digits = [...e.target.closest('[data-otp-form]').querySelectorAll('[data-otp-digit]')];
     const previous = digits[digits.indexOf(e.target) - 1];
     if (previous) { previous.focus(); previous.value = ''; e.preventDefault(); }
   });
-  conv.addEventListener('paste', e => {
+  onCode('paste', e => {
     if (!e.target.matches('[data-otp-digit]')) return;
     const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
     if (!pasted) return;
@@ -3986,7 +4037,7 @@
     const inputs = [...form.querySelectorAll('[data-otp-digit]')], filled = inputs.filter(input => input.value).length;
     if (filled < inputs.length && !inputs[0].disabled && S.tr?.auth === 'otp' && !S.busy) otpAlert(form, 'Completa los 6 dígitos del código para continuar.');
   }
-  conv.addEventListener('focusout', e => {
+  onCode('focusout', e => {
     if (!e.target.matches('[data-otp-digit]')) return;
     const form = e.target.closest('[data-otp-form]');
     setTimeout(() => {
@@ -3999,7 +4050,7 @@
     const code = inputs.map(input => input.value).join('');
     if (inputs.every(input => !input.disabled && /^\d$/.test(input.value)) && S.tr?.auth === 'otp' && !S.busy) otpStep(code);
   }
-  conv.addEventListener('submit', e => {
+  onCode('submit', e => {
     if (e.target.matches('[data-otp-form]')) {
       e.preventDefault();
       warnIncompleteOtp(e.target);
