@@ -661,7 +661,7 @@
     if (missingItems.length || bad.size) {
       t.submitTried = true;
       renderQuoteIsland();
-      setTimeout(() => { if (S.tr === t && t.form) { markProgramScroll(1200); floatIsland.element.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); } }, 420);
+      setTimeout(() => { if (S.tr === t && t.form) followArtifact(); }, 420);
     }
   }
   const resumen = (id, V) => campos(id).map((f, i) => f[0] === 'ro' ? [f[1], f[2]] : ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? [f[1], V[i]] : null).filter(Boolean);
@@ -1136,6 +1136,7 @@
     syncChatSpacing(); routeDock?.fit(); fieldDock?.fit();
     // Cambios con mapa: al abrir o cerrar el teclado, el mapa toma el alto que queda libre (en iPhone solo avisa este evento).
     if (trackPanelH && fieldDock) fitTrackIsland();
+    if (artifactHeld) followArtifact(500);
   }));
   window.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); fieldDock?.fit(); }));
   /* ======== Valor declarado sobre el input · Figma 4093:89934 ========
@@ -1318,23 +1319,6 @@
     delete t.errors[x.i];
     return '';
   }
-  // Lleva a la vista una pieza del resumen, entre el header y lo que esté abierto abajo.
-  function revealInChange(el) {
-    if (!el?.isConnected) return;
-    const box = el.getBoundingClientRect(), menu = fieldDock?.menu;
-    const top = (siteHeader?.getBoundingClientRect().bottom || 0) + 16;
-    const bottom = Math.min(composerTopY(), menu && !menu.hidden ? menu.getBoundingClientRect().top : Infinity) - 16;
-    const move = box.bottom > bottom ? Math.min(box.bottom - bottom, box.top - top) : box.top < top ? box.top - top : 0;
-    if (Math.abs(move) > 1) scrollConvTo(conv.scrollTop + move);
-  }
-  // Lo que se pide queda a la vista: con mapa, la tarjeta vuelve a su lugar justo encima del input; sin mapa, basta la instrucción.
-  function revealSteps() {
-    const root = quoteIsland.querySelector('.af-chg-steps');
-    if (!root) return;
-    if (!root.matches('.af-trk-map')) return revealInChange(root.querySelector('.af-dir-ask'));
-    const move = root.getBoundingClientRect().bottom - (composerTopY() - 22);
-    if (Math.abs(move) > 1) scrollConvTo(conv.scrollTop + move);
-  }
   // Pone en el input el dato que sigue (o el que se quiere corregir). Sin datos pendientes, los términos.
   function syncFieldDock({edit = -1, focus = true} = {}) {
     let x = S.tr?.form && !dictating() ? dockFields().find(y => y.i === edit) || nextDockField() : null;
@@ -1420,9 +1404,10 @@
     };
     // La tarjeta del mapa cede el espacio del aviso (y lo recupera al quitarlo) para que no se monten.
     const refit = () => requestAnimationFrame(() => {
-      if (!alive() || box.getAnimations().some(a => a.effect.getKeyframes().some(k => 'height' in k))) return;
+      if (!alive() || [...box.getAnimations(), ...confirmEl.getAnimations()].some(a => a.effect.getKeyframes().some(k => 'height' in k))) return;
       syncChatSpacing();
       if (trackPanelH) fitTrackIsland();
+      followArtifact(500);
     });
     const setError = (text = '') => {
       if (errorEl.hidden === !!text) refit();
@@ -1444,19 +1429,19 @@
       tycLabel.classList.add('is-missing');
       me.fail('Acepta los términos para confirmar el cambio.');
     };
-    // Como el input del chat (Figma 5328:12263): enviar siempre a la vista. «Omitir», solo en los opcionales vacíos.
+    // Como el input del chat (Figma 5328:12263): enviar siempre a la vista al escribir. En chips no va: tocar uno ya lo envía.
+    // «Omitir», solo en los opcionales vacíos.
     const syncActions = () => {
-      const filled = me.x.chips ? !!me.chosen : !!field.value.trim();
-      send.hidden = !!me.x.confirm;
-      skip.hidden = !me.x.opt || filled;
+      send.hidden = !!(me.x.confirm || me.x.chips);
+      skip.hidden = !me.x.opt || !!field.value.trim();
     };
     // La dirección que marca el pin llega al input; al enviarla queda confirmada.
     me.fill = text => { field.value = text; setError(); syncActions(); };
-    // Un punto tocado en el mapa enciende su chip; al enviarlo queda confirmado.
-    me.mark = value => markOpt(value);
-    /* Listas cortas · Figma 5329:12667: los chips van dentro del mismo input, junto a enviar.
+    // Un punto tocado en el mapa vale igual que tocar su chip.
+    me.pickOpt = value => pickOpt(value);
+    /* Listas cortas · Figma 5329:12667: los chips van dentro del mismo input.
        Fluyen en filas según el ancho. Cada fila nace del input con el corte líquido:
-       una píldora que se corta entre chip y chip. Tocar un chip lo elige; enviar lo confirma. */
+       una píldora que se corta entre chip y chip. Tocar un chip lo elige y pasa al dato que sigue. */
     const OPT_SHAPE = {gap: 4, neck: 10, stroke: .5, line: [93, 95, 103], beam: 140, sweep: 220, cut: 340, rest: 60, glow: true};
     const optRows = () => [...optsEl.querySelectorAll('.af-field-opts-row')];
     const optShape = row => {
@@ -1479,7 +1464,7 @@
     }
     const showOpts = (x, animate) => {
       const current = fieldValue(x.i);
-      me.chosen = current; optsEl.inert = false;
+      optsEl.inert = false;
       optsEl.setAttribute('aria-label', x.f[1]);
       optsEl.replaceChildren(...x.f[2].map(value => {
         const chip = document.createElement('button'), span = document.createElement('span');
@@ -1498,25 +1483,39 @@
         });
       });
     };
-    // Al confirmar una opción, los chips se vuelven a unir con el mismo cuello líquido antes de que el input cambie.
-    const joinOpts = () => {
+    // Al elegir, el chip queda encendido un momento y luego todos se vuelven a unir con el mismo cuello líquido.
+    const joinOpts = async () => {
       const rows = optRows();
-      if (calm() || !window.AntoniaOtp || !rows.length) return Promise.resolve();
+      if (calm() || !window.AntoniaOtp || !rows.length) return;
       optsEl.inert = true;
-      rows.forEach(row => row.querySelectorAll('.af-field-opt > span').forEach(span => span.animate([{opacity: 1, filter: 'blur(0)'}, {opacity: 0, filter: 'blur(6px)'}], {duration: 220, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'})));
-      return Promise.all(rows.map(row => window.AntoniaOtp.split(row, {...optShape(row), beam: 60, sweep: 160, cut: 300, rest: 20, join: true}, null))).finally(() => { optsEl.inert = false; });
+      if (me.hold) await wait(me.hold);
+      me.hold = 0;
+      if (rows.every(row => row.isConnected)) {
+        rows.forEach(row => row.querySelectorAll('.af-field-opt > span').forEach(span => span.animate([{opacity: 1, filter: 'blur(0)'}, {opacity: 0, filter: 'blur(6px)'}], {duration: 220, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'})));
+        await Promise.all(rows.map(row => window.AntoniaOtp.split(row, {...optShape(row), beam: 60, sweep: 160, cut: 300, rest: 20, join: true}, null)));
+      }
+      optsEl.inert = false;
     };
-    function markOpt(value) {
-      me.chosen = value;
+    // Todo pasa dentro del toque: si sigue un dato escrito, el teclado se abre mientras los chips se unen.
+    function pickOpt(value) {
+      if (S.busy || optsEl.inert || !me.x?.chips) return;
       optsEl.querySelectorAll('[data-choice]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.choice === value)));
-      setError(); syncActions();
+      if (S.tr?.form === 'punto') pointsMap?.setSelected(value);
+      me.hold = 220;
+      saveField(me.x, value);
+      advance();
     }
     optsEl.addEventListener('click', event => {
       const chip = event.target.closest('[data-choice]');
-      if (!chip || S.busy || optsEl.inert) return;
-      markOpt(chip.dataset.choice);
-      if (S.tr?.form === 'punto') pointsMap?.setSelected(chip.dataset.choice);
+      if (chip) pickOpt(chip.dataset.choice);
     });
+    // La pieza del input pasa de un alto a otro y la tarjeta del mapa toma su alto final a la par.
+    function growDock(node, from, duration, extra = [{}, {}]) {
+      const to = node.offsetHeight, timing = {duration, easing: 'cubic-bezier(.32, .72, 0, 1)'};
+      const cardFrom = trackPanelH, card = cardFrom && fitTrackIsland();
+      if (card && trackPanelH !== cardFrom) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
+      node.animate([{height: `${from}px`, ...extra[0]}, {height: `${to}px`, ...extra[1]}], timing);
+    }
     // Términos y «Modificar envío» (Figma 5329:12758). Desde cualquier dato, la caja del input se convierte en el botón:
     // baja de alto, se llena de blanco y el texto aparece; los términos suben por encima.
     const showConfirm = fromH => {
@@ -1527,6 +1526,7 @@
       tycInput.checked = !!S.tr?.vals?.tyc;
       tycLabel.classList.toggle('is-missing', !!S.tr?.submitTried && !tycInput.checked);
       if (!fromH || calm()) return;
+      growDock(confirmEl, fromH, 460);
       const grow = Math.max(0, fromH - cta.offsetHeight);
       cta.animate([{height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
       cta.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 320, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
@@ -1548,7 +1548,7 @@
       if (!force && me.vals === t.vals && me.x?.i === x.i && me.x.kind === x.kind) return;
       clearTimeout(me.picking); me.picking = 0;
       const seq = ++me.seq, current = () => alive() && me.seq === seq;
-      const fromH = box.hidden ? 0 : box.offsetHeight, fromCta = !confirmEl.hidden, leaving = !optsEl.hidden && !optsEl.inert;
+      const fromH = box.hidden ? 0 : box.offsetHeight, fromCta = !confirmEl.hidden, ctaH = confirmEl.offsetHeight, leaving = !optsEl.hidden && !optsEl.inert;
       const typing = el.contains(document.activeElement), typed = !x.confirm && !x.chips;
       me.x = x; me.vals = t.vals;
       // Con mapa: mientras se piden la dirección y sus detalles, el pin elige el punto; en los demás datos queda fijo.
@@ -1580,10 +1580,10 @@
           if (!current()) return;
           syncChatSpacing(); me.fit();
           if (trackPanelH) fitTrackIsland();
-          if (!entering) revealSteps();
+          followArtifact(500);
         };
         // Se mide con la caja ya en su alto final (crece o se recoge entre texto, chips y términos).
-        const growing = box.getAnimations();
+        const growing = [...box.getAnimations(), ...confirmEl.getAnimations()];
         if (growing.length) Promise.all(growing.map(animation => animation.finished.catch(() => {}))).then(run); else run();
       });
       const enter = () => {
@@ -1597,7 +1597,6 @@
         confirmEl.hidden = true; box.hidden = false;
         copy.hidden = !!x.chips; optsEl.hidden = !x.chips;
         box.classList.toggle('is-opts', !!x.chips);
-        me.chosen = '';
         setError(t.errors?.[x.i] ? FIELD_ERROR[x.kind] || t.errors[x.i] : '');
         if (entering) {
           const from = composerField.offsetHeight;
@@ -1612,16 +1611,10 @@
         syncActions();
         if (typed && !calm()) copy.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: entering ? 60 : 0, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
         if (x.chips && typing && !routeMobile.matches) (optsEl.querySelector('[aria-pressed="true"]') || optsEl.querySelector('button')).focus({preventScroll: true});
-        // La tarjeta del mapa toma su alto final y se anima a la par de la caja, para no quedar detrás del input.
         if (!entering && !calm()) {
-          const toH = box.offsetHeight, timing = {duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)'};
           // Desde los términos, el botón blanco vuelve a ser el input.
-          const start = fromH || (fromCta ? cta.offsetHeight || 48 : 0);
-          if (start && (fromCta || Math.abs(toH - start) > 1)) {
-            const cardFrom = trackPanelH, card = cardFrom && fitTrackIsland();
-            if (card && trackPanelH !== cardFrom) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
-            box.animate([{height: `${start}px`, ...(fromCta ? {backgroundColor: '#fefefe'} : {})}, {height: `${toH}px`, ...(fromCta ? {backgroundColor: '#0c0c0d'} : {})}], timing);
-          }
+          const start = fromH || (fromCta ? ctaH : 0);
+          if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1)) growDock(box, start, 420, fromCta ? [{backgroundColor: '#fefefe'}, {backgroundColor: '#0c0c0d'}] : undefined);
         }
         // La lista de ciudades se abre sola.
         if (x.city) openMenu();
@@ -1631,6 +1624,7 @@
       };
       refreshSteps();
       if (leaving) joinOpts().then(enter); else enter();
+      followArtifact(1400);
     };
     const advance = () => {
       const from = me.x;
@@ -1658,13 +1652,7 @@
       event.preventDefault(); event.stopPropagation();
       if (S.busy || !me.x) return;
       if (me.x.confirm) return submitChange();
-      // Chips dentro del input: enviar confirma el que está elegido.
-      if (me.x.chips) {
-        if (optsEl.inert) return;
-        if (!me.chosen) return me.fail(/^retener hasta/i.test(me.x.f[1]) ? 'Elige una fecha para continuar.' : `Elige ${articulo(me.x.f[1])} ${low(me.x.f[1])} para continuar.`);
-        saveField(me.x, me.chosen);
-        return advance();
-      }
+      if (me.x.chips) return;
       const text = field.value;
       if (/^cancelar(\s+cambio)?$/i.test(text.trim())) return cancelChangeForm();
       if (me.x.city) {
@@ -2034,6 +2022,43 @@
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
   const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : routeDock?.el.isConnected ? routeDock.el : form).getBoundingClientRect().top;
   let trackPanelH = null;
+  // El artifact abierto siempre queda a 24 px del input. Mientras el input o la tarjeta cambian de alto, la conversación los
+  // acompaña cuadro a cuadro; si estaba lejos, llega suave. Si la persona se desplaza, se respeta hasta el próximo paso.
+  const ARTIFACT_GAP = 24;
+  let followRun = 0, following = false, artifactHeld = false;
+  const artifactEl = () => { const el = floatIsland.element; return el && !el.hidden && el.isConnected && conv.contains(el) && el.offsetHeight ? el : null; };
+  // Se mide por posición de layout, no visual: las animaciones de entrada (transform) no cuentan.
+  function artifactOffset(el) {
+    // offsetTop no descuenta lo desplazado de la conversación cuando su referencia está fuera de ella (o es ella misma).
+    const host = el.offsetParent, inside = host !== conv && conv.contains(host);
+    const top = host.getBoundingClientRect().top + host.clientTop + el.offsetTop - (inside ? 0 : conv.scrollTop);
+    return top + el.offsetHeight - (composerTopY() - ARTIFACT_GAP);
+  }
+  function followArtifact(ms = 1200) {
+    const el = artifactEl();
+    if (!el) return;
+    const run = ++followRun, t0 = performance.now();
+    // Si ya estaba en su lugar, no se separa ni un cuadro; si venía de lejos, llega suave.
+    let from = artifactHeld ? 0 : null;
+    artifactHeld = following = true;
+    artifactSize?.observe(el);
+    const tick = () => {
+      if (run !== followRun) return;
+      if (artifactEl() !== el) { following = false; return; }
+      const t = performance.now() - t0, off = artifactOffset(el);
+      from ??= off;
+      const move = off - (calm() ? 0 : from * (1 - Math.min(1, t / 460)) ** 3);
+      if (Math.abs(move) > .5) { markProgramScroll(200); conv.scrollTo({top: conv.scrollTop + move, behavior: 'instant'}); }
+      if (t < ms) requestAnimationFrame(tick); else following = false;
+    };
+    requestAnimationFrame(tick);
+  }
+  // La tarjeta puede crecer sola (por ejemplo, al abrir el detalle del precio): también conserva la distancia.
+  const artifactSize = 'ResizeObserver' in window ? new ResizeObserver(() => { if (artifactHeld && !following) followArtifact(500); }) : null;
+  for (const type of ['wheel', 'touchmove']) conv.addEventListener(type, event => {
+    if (event.target.closest?.('.af-map, .af-points-map, .af-dir-panel')) return;
+    followRun++; artifactHeld = following = false;
+  }, {passive: true});
   // Sigue tu envío ocupa el ancho del input y todo el alto libre entre el header y el input, en cualquier pantalla.
   function fitTrackIsland() {
     const trk = floatIsland.element.hidden || !floatIsland.element.isConnected ? null : floatIsland.element.querySelector('.af-trk-map');
@@ -2041,8 +2066,8 @@
     const composerEl = document.querySelector('#composer');
     const composerTop = composerTopY();
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
-    // Los chips flotan sobre el mapa: la tarjeta ocupa todo el alto disponible.
-    trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 32));
+    // La tarjeta ocupa todo el alto disponible: 10 px bajo el header, 24 px sobre el input y 1 px de borde a cada lado.
+    trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 12 - ARTIFACT_GAP));
     trk.style.height = `${trackPanelH}px`;
     const width = composerEl?.querySelector('.composer-row')?.getBoundingClientRect().width;
     if (width > 0) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
@@ -2095,12 +2120,11 @@
     requestAnimationFrame(() => {
       syncChatSpacing();
       const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
-      // Con el seguimiento, la tarjeta llena el espacio entre header y input; se alinea justo debajo del header.
-      const trkCard = fitTrackIsland() && block.nextElementSibling === floatIsland.element ? floatIsland.element : null;
-      const top = trkCard
-        ? conv.scrollTop + trkCard.getBoundingClientRect().top - conv.getBoundingClientRect().top - ((siteHeader?.getBoundingClientRect().bottom || 0) + 16)
-        : conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      scrollConvTo(clearValueDock(top));
+      fitTrackIsland();
+      // Si el mensaje presenta un artifact, manda su distancia al input; si no, el mensaje se alinea arriba.
+      if (artifactEl() && block.nextElementSibling === floatIsland.element) return followArtifact(1400);
+      artifactHeld = false;
+      scrollConvTo(clearValueDock(conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset()));
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -2544,7 +2568,7 @@
     if (artifactInView === true && !inView && performance.now() > programScrollUntil) pulseArtifactButton();
     artifactInView = inView;
   }
-  window.addEventListener('resize', () => { if (trackPanelH) fitTrackIsland(); }, {passive: true});
+  window.addEventListener('resize', () => { if (trackPanelH) fitTrackIsland(); if (artifactHeld) followArtifact(500); }, {passive: true});
   conv.addEventListener('scroll', () => { cancelAnimationFrame(artifactViewRaf); artifactViewRaf = requestAnimationFrame(checkArtifactView); }, {passive: true});
   const floatIsland = window.AntoniaFloatIsland.create({parent: conv, width: 560, label: 'Cotización de envío'});
   const quoteIsland = floatIsland.content;
@@ -2691,8 +2715,8 @@
       pointsMap = window.AntoniaPointsMap.create(el, PUNTOS_GEO, name => {
         if (!S.tr?.form || S.busy) return;
         pointsMap.setSelected(name);
-        // Si el input está pidiendo el punto, se enciende su chip para enviarlo; si ya va en los términos, se corrige solo.
-        if (fieldDock?.x.i === idx) return fieldDock.mark(name);
+        // Si el input está pidiendo el punto, tocar el pin lo elige; si ya va en los términos, se corrige solo.
+        if (fieldDock?.x.i === idx) return fieldDock.pickOpt(name);
         (S.tr.vals = S.tr.vals || {})[idx] = name;
         if (S.tr.errors) delete S.tr.errors[idx];
         refreshSteps();
@@ -3288,8 +3312,7 @@
   function scrollIslandIntoView() {
     requestAnimationFrame(() => {
       if (floatIsland.element.hidden) return;
-      markProgramScroll(1200);
-      floatIsland.element.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+      followArtifact();
     });
   }
   // Cada artifact terminado se conserva en el chat: cuando llega otro, el anterior queda fijo en su lugar.
@@ -3577,6 +3600,7 @@
   const closeArtifactMenu = () => { artifactMenu.classList.remove('is-open'); headerArtifact?.setAttribute('aria-expanded', 'false'); };
   function goToArtifact(el) {
     closeArtifactMenu();
+    if (el === artifactEl()) return followArtifact();
     markProgramScroll(1200);
     el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
   }

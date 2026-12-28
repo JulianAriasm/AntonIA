@@ -2108,9 +2108,11 @@ body .af-field-menu .af-city-option.is-active { background: rgba(254, 254, 254, 
 .af-field-opt:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
 .af-field-opts-row.is-morphing .af-field-opt { background: transparent; box-shadow: none; }
 /* Términos y «Modificar envío» (Figma 5329:12758): enlace 600 16 px con checkbox de CAOS y botón blanco de 48 px, a 16 px. */
-.af-field-confirm { display: flex; flex-direction: column; gap: 16px; border-radius: 24px; background: #0a0a0a; box-shadow: 0 0 12px 12px #0a0a0a; }
+/* Al aparecer crece desde el alto del input: el contenido queda pegado abajo mientras tanto. */
+.af-field-confirm { display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; border-radius: 24px; background: #0a0a0a; box-shadow: 0 0 12px 12px #0a0a0a; }
 /* El aviso va por delante del fondo difuminado de los términos. */
 .af-field-dock.is-plain .af-field-error { position: relative; z-index: 1; }
+.af-field-confirm > * { flex: none; }
 .af-field-terms { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .af-field-cancel { flex: none; min-height: 32px; margin: 0; padding: 0; border: 0; background: transparent; color: #fefefe; font: 500 14px/20px var(--font, "Roboto", sans-serif); text-decoration: underline; text-decoration-color: #7e8187; text-underline-offset: 4px; cursor: pointer; }
 .af-field-cancel:hover { text-decoration-color: #fefefe; }
