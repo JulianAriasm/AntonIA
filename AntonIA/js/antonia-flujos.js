@@ -62,7 +62,7 @@
   // Campo: [tipo, etiqueta, opciones|placeholder, opcional]. Tipos: in, dd, ta, ro (solo lectura), h (sección), note.
   const FORMS = {
     dir: {t: 'Edita o ingresa la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva dirección?', cf: 'Confirmar dirección', f: [['ro', 'Ciudad', 'Abejorral'], ['in', 'Dirección', 'Ac. 26 #69 A - 51'], ['in', 'Complemento', 'Apto 1235'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
-    ciudad: {t: 'Elige la nueva ciudad y la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva ciudad?', cf: 'Confirmar ciudad', f: [['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: El Poblado'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
+    ciudad: {t: 'Elige la nueva ciudad y la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva ciudad?', cf: 'Confirmar ciudad', f: [['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: El Poblado'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
     reprog: {t: 'Elige la nueva fecha de entrega', ok: 'Reprogramar entrega', q: '¿Reprogramamos tu entrega?', f: [['dd', 'Fecha de entrega', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: dejar en portería', 1]]},
     nuevo: {t: 'Confirma los datos para la nueva visita', ok: 'Solicitar nuevo intento', q: '¿Solicitamos un nuevo intento de entrega?', f: [['ro', 'Dirección de entrega', 'Abejorral · dirección registrada'], ['dd', 'Fecha de la visita', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: timbrar en el apto 302', 1]]},
     dest: {t: 'Datos de quien recibe', ok: 'Guardar', q: '¿Este es el nuevo destinatario?', f: [['in', 'Nombre completo', 'Ej.: Andrés Gómez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Correo electrónico', 'Ej.: andres@correo.com', 0, 'email'], ['h', 'Dirección de entrega'], ['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: Chapinero'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
@@ -425,9 +425,13 @@
     return `<div class="af-bubble-chips" role="group" aria-label="${esc(f[1])}">${opts.map(opt => `<button type="button" class="af-bubble-chip" data-bubble-dd="${fieldIndex}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('')}</div>`;
   }
   function formPrompt(id) {
-    // Los datos a escribir se ven en el artifact del cambio; la burbuja no los repite.
+    // El panel del cambio dice qué dato va; la burbuja solo explica cómo se dan.
+    const costo = COBRA[id] ? ' Este cambio tiene un costo adicional.' : '';
     if (id === 'dir') return 'Escribe la nueva dirección o mueve el mapa para ubicarla con el pin. Luego te pediré el complemento.';
-    return `Escribe aquí los datos y los verás en el resumen del cambio.${COBRA[id] ? ' Este cambio tiene un costo adicional.' : ''}`;
+    if (id === 'ciudad') return `Elige la nueva ciudad. Luego escribe la dirección o mueve el mapa para ubicarla con el pin.${costo}`;
+    if (id === 'dest') return 'Te pediré los datos de quien recibe y luego su dirección: puedes escribirla o ubicarla en el mapa con el pin.';
+    if (id === 'punto') return 'Elige el punto Inter en el mapa o en las opciones de abajo.';
+    return `Te pediré los datos uno a uno. Si necesitas corregir alguno, tócalo en el resumen.${costo}`;
   }
   function formPromptLegacy(id) {
     const t = S.tr;
@@ -633,25 +637,22 @@
     let msg;
     if (missingItems.length) {
       const malos = [...bad].map(k => NOMBRE_DATO[k]).filter(Boolean);
-      const prefix = malos.length ? `Revisa ${esc(listar(malos))}: el valor aparece marcado en el resumen superior. ` : 'Anotado. ';
+      const prefix = malos.length ? `Revisa ${esc(listar(malos))}: lo puedes corregir abajo. ` : 'Anotado. ';
       const firstDd = missingItems.find(m => m.dd);
       const chips = firstDd ? formBubbleChips(id, firstDd.i) : '';
       if (missingItems.length === 1) {
         const art = /^(direcci|ciudad|fecha|franja|raz[oó]n)/i.test(missingItems[0].label) ? 'la' : 'el';
         msg = `${prefix}¿Cuál es ${art} ${low(missingItems[0].label)}?${chips}`;
       } else {
-        msg = `${prefix}Aún faltan algunos datos; te los marqué en el resumen del cambio.`;
+        msg = `${prefix}Aún faltan algunos datos; te los pido abajo, uno a uno.`;
       }
-    } else if (id === 'dir' && t.dirStep !== 2) {
-      goDirStep(2);
-      msg = DIR_STEP_THREE;
     } else if (!V.tyc) {
       if (/acepto|t[eé]rminos/i.test(text)) {
         V.tyc = true;
         renderQuoteIsland(true);
         return doneChange();
       }
-      msg = 'Listo, ya tengo todos tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).';
+      msg = STEPS_READY;
     } else {
       return doneChange();
     }
@@ -1133,8 +1134,8 @@
   routeMobile.addEventListener?.('change', () => { if (!routeMobile.matches) unmountRouteDock(false); });
   window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => {
     syncChatSpacing(); routeDock?.fit(); fieldDock?.fit();
-    // Cambiar dirección: al abrir o cerrar el teclado, el mapa toma el alto que queda libre (en iPhone solo avisa este evento).
-    if (trackPanelH && fieldDock?.el.classList.contains('is-plain')) fitTrackIsland();
+    // Cambios con mapa: al abrir o cerrar el teclado, el mapa toma el alto que queda libre (en iPhone solo avisa este evento).
+    if (trackPanelH && fieldDock) fitTrackIsland();
   }));
   window.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); fieldDock?.fit(); }));
   /* ======== Valor declarado sobre el input · Figma 4093:89934 ========
@@ -1265,7 +1266,7 @@
      Los datos escritos traen su teclado y su formato; los que se eligen despliegan su lista sobre el input.
      Cada dato pasa al resumen del cambio, sin burbujas; al tocarlo en el resumen, el input vuelve a él. */
   let fieldDock = null;
-  // Focus de cambiar dirección: el morado recorre el borde del input (js/otp-morph.js). Sin ese módulo, se enciende de una vez.
+  // Focus del input de los cambios: el morado recorre el borde del input (js/otp-morph.js). Sin ese módulo, se enciende de una vez.
   const lightField = field => { if (window.AntoniaOtp?.light) window.AntoniaOtp.light(field); else field.classList.add('is-lit'); };
   const unlightField = field => { if (window.AntoniaOtp?.unlight) window.AntoniaOtp.unlight(field); else field.classList.remove('is-lit'); };
   const FIELD_ERROR = {
@@ -1273,27 +1274,40 @@
     doc: 'El documento debe tener entre 5 y 11 dígitos.', passport: 'El pasaporte debe tener entre 5 y 15 letras o números.',
     money: 'Escribe un valor de al menos $100.'
   };
-  const usesMap = id => id === 'dir' || id === 'punto';
-  // Datos que pide el cambio, en orden. El tipo de vivienda se elige en chips: el input se divide en ellos.
+  // Cambios que piden una dirección: llevan el mapa del envío de fondo y el pin sirve para elegirla.
+  const picksAddress = id => ['dir', 'ciudad', 'dest'].includes(id);
+  const isCityField = f => f[0] === 'dd' && /^ciudad$/i.test(f[1]);
+  // Índice del dato que se elige con el pin (−1 si el cambio no lo tiene).
+  const pinIndex = (id = S.tr?.form) => picksAddress(id) ? campos(id).findIndex(f => f[0] === 'in' && /^direcci/i.test(f[1])) : -1;
+  // ¿El cambio empieza por un dato escrito? Entonces el teclado se abre desde el toque. La dirección no: taparía el mapa.
+  const startsTyping = id => {
+    const at = campos(id).findIndex(f => ['in', 'dd', 'ta'].includes(f[0])), f = campos(id)[at];
+    return !!f && (f[0] !== 'dd' || isCityField(f)) && at !== pinIndex(id);
+  };
+  const articulo = label => /^(direcci|ciudad|fecha|franja)/i.test(label) ? 'la' : /^(indicaciones|observaciones)/i.test(label) ? 'las' : 'el';
+  // Texto corto de cada chip; el panel muestra el dato completo.
+  const chipLabel = value => value.replace(/^Portería inteligente$/, 'Portería').replace(/^Punto Inter .*· /, '')
+    .replace(/^(\p{L}{3})\p{L}* (\d{1,2}) de (\p{L}{3})\p{L}*$/u, '$1 $2 $3');
+  // Datos que pide el cambio, en orden. Las listas cortas se eligen en chips dentro del input; las ciudades, en lista con buscador.
   function dockFields() {
     const t = S.tr;
     if (!t?.form) return [];
     const all = campos(t.form), passport = all.some((f, i) => /^tipo de documento/i.test(f[1]) && /pasaporte/i.test(t.vals?.[i] || ''));
     return all.map((f, i) => {
       const kind = f[0] === 'dd' ? 'list' : kindOf(f[1]);
-      return {f, i, opt: !!f[3], list: f[0] === 'dd', city: f[0] === 'dd' && /^ciudad$/i.test(f[1]), chips: f[0] === 'dd' && /vivienda/i.test(f[1]), kind: kind === 'doc' && passport ? 'passport' : kind};
+      return {f, i, opt: !!f[3], list: f[0] === 'dd', city: isCityField(f), chips: f[0] === 'dd' && !isCityField(f), kind: kind === 'doc' && passport ? 'passport' : kind};
     }).filter(x => ['in', 'dd', 'ta'].includes(x.f[0]));
   }
   const fieldValue = i => String(S.tr?.vals?.[i] || '').trim();
   const nextDockField = () => dockFields().find(x => S.tr.errors?.[x.i] || (!fieldValue(x.i) && !S.tr.skip?.[x.i]));
-  // Cambiar dirección · Figma 5329:12758: con los datos completos, el input se vuelve términos y «Modificar envío».
-  const DIR_CONFIRM = {i: -1, confirm: true, kind: 'tyc', f: ['tyc', 'Términos y condiciones']};
+  // Figma 5329:12758: con los datos completos, el input se vuelve términos y «Modificar envío».
+  const CONFIRM = {i: -1, confirm: true, kind: 'tyc', f: ['tyc', 'Términos y condiciones']};
   // Guarda el dato y devuelve el error, si lo hay.
   function saveField(x, raw) {
     const t = S.tr, v = raw.trim();
     t.vals = t.vals || {}; t.skip = t.skip || {}; t.errors = t.errors || {};
     if (!v) {
-      if (!x.opt) return `Escribe ${/^direcci/i.test(x.f[1]) ? 'la' : 'el'} ${low(x.f[1])} para continuar.`;
+      if (!x.opt) return `Escribe ${articulo(x.f[1])} ${low(x.f[1])} para continuar.`;
       delete t.vals[x.i]; t.skip[x.i] = true;
     } else {
       const ok = x.kind === 'passport' ? /^[a-z0-9]{5,15}$/i.test(v) : !VALID[x.kind] || VALID[x.kind](v);
@@ -1304,25 +1318,27 @@
     delete t.errors[x.i];
     return '';
   }
-  // El resumen se actualiza con el dato; sobre el mapa de dirección, solo sus textos.
-  function refreshChange(i) {
-    if (S.tr.form === 'dir') refreshDirBoxes(i); else renderQuoteIsland(true);
-  }
   // Lleva a la vista una pieza del resumen, entre el header y lo que esté abierto abajo.
   function revealInChange(el) {
     if (!el?.isConnected) return;
-    const scroller = el.closest('.af-island-change-fields');
-    if (scroller && scroller.scrollHeight > scroller.clientHeight + 1) scroller.scrollTop += el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - (scroller.clientHeight - el.offsetHeight) / 2;
     const box = el.getBoundingClientRect(), menu = fieldDock?.menu;
     const top = (siteHeader?.getBoundingClientRect().bottom || 0) + 16;
     const bottom = Math.min(composerTopY(), menu && !menu.hidden ? menu.getBoundingClientRect().top : Infinity) - 16;
     const move = box.bottom > bottom ? Math.min(box.bottom - bottom, box.top - top) : box.top < top ? box.top - top : 0;
     if (Math.abs(move) > 1) scrollConvTo(conv.scrollTop + move);
   }
-  // Pone en el input el dato que sigue (o el que se quiere corregir). Sin datos pendientes, vuelve el input del chat.
+  // Lo que se pide queda a la vista: con mapa, la tarjeta vuelve a su lugar justo encima del input; sin mapa, basta la instrucción.
+  function revealSteps() {
+    const root = quoteIsland.querySelector('.af-chg-steps');
+    if (!root) return;
+    if (!root.matches('.af-trk-map')) return revealInChange(root.querySelector('.af-dir-ask'));
+    const move = root.getBoundingClientRect().bottom - (composerTopY() - 22);
+    if (Math.abs(move) > 1) scrollConvTo(conv.scrollTop + move);
+  }
+  // Pone en el input el dato que sigue (o el que se quiere corregir). Sin datos pendientes, los términos.
   function syncFieldDock({edit = -1, focus = true} = {}) {
     let x = S.tr?.form && !dictating() ? dockFields().find(y => y.i === edit) || nextDockField() : null;
-    if (!x && S.tr?.form === 'dir' && !dictating()) x = DIR_CONFIRM;
+    if (!x && S.tr?.form && !dictating()) x = CONFIRM;
     if (!x) return unmountFieldDock();
     const entering = !fieldDock;
     if (entering) mountFieldDock();
@@ -1331,20 +1347,20 @@
   // Lo escrito sin enviar también cuenta al confirmar. Devuelve false si el dato tiene un error.
   function flushFieldDraft() {
     const me = fieldDock;
-    if (!me || me.x.list || !me.input.value.trim()) return true;
+    if (!me || me.x.confirm || me.x.list || !me.input.value.trim()) return true;
     const error = saveField(me.x, me.input.value);
     if (error) { me.fail(error); return false; }
     return true;
   }
   function mountFieldDock() {
     const el = document.createElement('form');
-    el.className = 'af-field-dock'; el.noValidate = true;
-    el.innerHTML = `<div class="af-field-menu" hidden><div class="af-city-list" id="af-field-list" role="listbox"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-field-box"><div class="af-field-copy"><label for="af-field-input" aria-live="polite"></label><input id="af-field-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="af-field-error"></div><div class="af-field-opts" role="group" hidden></div><button type="button" class="af-field-skip" hidden>Omitir</button><button type="submit" class="af-field-send" aria-label="Guardar dato" hidden><img src="assets/send.svg" width="16" height="16" alt=""></button><img class="af-field-chevron" src="assets/chevron-down.svg" width="16" height="16" alt="" hidden></div><p class="af-field-error" id="af-field-error" role="alert" hidden></p><div class="af-field-pick" role="group" hidden></div><div class="af-field-confirm" hidden><label class="af-island-tyc af-field-tyc"><input type="checkbox"><span>Acepto términos y condiciones</span></label><button type="submit" class="af-field-cta"><span>Modificar envío</span></button></div>`;
+    el.className = 'af-field-dock is-plain'; el.noValidate = true;
+    el.innerHTML = `<div class="af-field-menu" hidden><div class="af-city-list" id="af-field-list" role="listbox"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-field-box"><div class="af-field-copy"><label for="af-field-input" aria-live="polite"></label><input id="af-field-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="af-field-error"></div><div class="af-field-opts" role="group" hidden></div><button type="button" class="af-field-skip" hidden>Omitir</button><button type="submit" class="af-field-send" aria-label="Guardar dato" hidden><img src="assets/send.svg" width="16" height="16" alt=""></button></div><p class="af-field-error" id="af-field-error" role="alert" hidden></p><div class="af-field-confirm" hidden><div class="af-field-terms"><label class="af-island-tyc af-field-tyc"><input type="checkbox"><span>Acepto términos y condiciones</span></label><button type="button" class="af-field-cancel">Cancelar</button></div><button type="submit" class="af-field-cta"><span>Modificar envío</span></button></div>`;
     const $ = selector => el.querySelector(selector);
-    const box = $('.af-field-box'), copy = $('.af-field-copy'), label = $('label'), field = $('input'), skip = $('.af-field-skip'), send = $('.af-field-send'), chevron = $('.af-field-chevron'), errorEl = $('.af-field-error'), chipsEl = $('.af-field-pick');
-    const optsEl = $('.af-field-opts'), confirmEl = $('.af-field-confirm'), tycLabel = $('.af-field-tyc'), tycInput = tycLabel.querySelector('input'), cta = $('.af-field-cta');
+    const box = $('.af-field-box'), copy = $('.af-field-copy'), label = $('label'), field = $('input'), skip = $('.af-field-skip'), send = $('.af-field-send'), errorEl = $('.af-field-error');
+    const optsEl = $('.af-field-opts'), confirmEl = $('.af-field-confirm'), tycLabel = $('.af-field-tyc'), tycInput = tycLabel.querySelector('input'), cancel = $('.af-field-cancel'), cta = $('.af-field-cta');
     const menu = $('.af-field-menu'), list = $('.af-city-list'), track = $('.af-city-scroll'), thumb = $('.af-city-thumb');
-    const me = fieldDock = {el, menu, input: field, x: null, vals: null, picking: 0};
+    const me = fieldDock = {el, menu, input: field, x: null, vals: null, picking: 0, seq: 0};
     const alive = () => fieldDock === me;
     let closing = null, active = -1;
 
@@ -1365,7 +1381,7 @@
       const {x} = me, search = norm(text.trim()), current = fieldValue(x.i);
       // Primero la ciudad escrita tal cual, luego la palabra completa y las que empiezan igual: «cali» muestra Santiago de Cali antes que California.
       const rank = city => { const name = norm(city.name); return name === search ? 0 : name.split(/[\s,]+/).includes(search) ? 1 : name.startsWith(search) ? 2 : 3; };
-      const rows = x.city ? (search ? findCities(text).sort((a, b) => rank(a) - rank(b)) : findCities(text)).map(city => [cityValue(city), cityLabel(city)]) : x.f[2].filter(name => norm(name).includes(search)).map(name => [name, name]);
+      const rows = (search ? findCities(text).sort((a, b) => rank(a) - rank(b)) : findCities(text)).map(city => [cityValue(city), cityLabel(city)]);
       const options = rows.map(([value, name], i) => {
         const option = document.createElement('button');
         option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1; option.id = `af-field-option-${i}`;
@@ -1373,7 +1389,7 @@
         option.dataset.value = value; option.textContent = name;
         return option;
       });
-      if (!options.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = x.city ? 'No encontramos esa ciudad.' : 'No encontramos esa opción.'; options.push(empty); }
+      if (!options.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; options.push(empty); }
       list.replaceChildren(...options);
       list.scrollTop = 0;
       setActive(-1); syncThumb();
@@ -1386,7 +1402,7 @@
       syncThumb();
     };
     const openMenu = (text = '') => {
-      if (!me.x?.list || me.x.chips) return;
+      if (!me.x?.city) return;
       const entering = menu.hidden || closing;
       closing?.cancel(); closing = null;
       menu.hidden = false;
@@ -1402,9 +1418,9 @@
       const own = closing = menu.animate([{opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}, {opacity: 0, transform: 'translateY(16px)', clipPath: 'inset(100% 0 0 0 round 12px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'});
       own.onfinish = () => { if (closing !== own) return; menu.hidden = true; closing = null; own.cancel(); };
     };
-    // En cambiar dirección, la tarjeta del mapa cede el espacio del aviso (y lo recupera al quitarlo) para que no se monten.
+    // La tarjeta del mapa cede el espacio del aviso (y lo recupera al quitarlo) para que no se monten.
     const refit = () => requestAnimationFrame(() => {
-      if (!alive() || !el.classList.contains('is-plain') || box.getAnimations().some(a => a.effect.getKeyframes().some(k => 'height' in k))) return;
+      if (!alive() || box.getAnimations().some(a => a.effect.getKeyframes().some(k => 'height' in k))) return;
       syncChatSpacing();
       if (trackPanelH) fitTrackIsland();
     });
@@ -1428,57 +1444,18 @@
       tycLabel.classList.add('is-missing');
       me.fail('Acepta los términos para confirmar el cambio.');
     };
-    // Enviar aparece al escribir, como en el chat; «Omitir», solo en los opcionales vacíos.
-    // Cambiar dirección (Figma 5328:12263) usa el input del chat tal cual: enviar siempre a la vista y sin «Omitir».
+    // Como el input del chat (Figma 5328:12263): enviar siempre a la vista. «Omitir», solo en los opcionales vacíos.
     const syncActions = () => {
-      const filled = !!field.value.trim(), plain = el.classList.contains('is-plain');
-      send.hidden = plain ? !!me.x.confirm : me.x.list || !filled;
-      skip.hidden = plain || !me.x.opt || (!me.x.list && filled);
-      chevron.hidden = plain || !me.x.list;
+      const filled = me.x.chips ? !!me.chosen : !!field.value.trim();
+      send.hidden = !!me.x.confirm;
+      skip.hidden = !me.x.opt || filled;
     };
     // La dirección que marca el pin llega al input; al enviarla queda confirmada.
     me.fill = text => { field.value = text; setError(); syncActions(); };
-    // El input se divide en los chips con el mismo corte líquido del código y de origen y destino.
-    const showChips = (x, entering) => {
-      const name = x.f[1], current = fieldValue(x.i), caption = document.createElement('p');
-      caption.textContent = `${name}${x.opt ? ' (opcional)' : ''}`;
-      chipsEl.setAttribute('aria-label', name);
-      const items = x.f[2].map(value => [value, value === 'Portería inteligente' ? 'Portería' : value]);
-      if (x.opt) items.push(['', 'Omitir']);
-      const cols = el.clientWidth < 560 ? 3 : items.length, rows = [];
-      for (let at = 0; at < items.length; at += cols) {
-        const row = document.createElement('div');
-        row.className = 'af-field-pick-row';
-        row.append(...items.slice(at, at + cols).map(([value, text]) => {
-          const chip = document.createElement('button'), span = document.createElement('span');
-          chip.type = 'button'; chip.className = value ? 'af-field-chip' : 'af-field-chip is-skip';
-          chip.dataset.chip = value; if (value) chip.setAttribute('aria-pressed', String(value === current));
-          span.textContent = text; chip.append(span);
-          return chip;
-        }));
-        rows.push(row);
-      }
-      chipsEl.replaceChildren(caption, ...rows);
-      if (calm()) return;
-      const height = rows[0].offsetHeight + 8;
-      caption.animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: 260, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
-      rows.forEach((row, r) => {
-        // Las filas salen del lugar del input y suben a su sitio mientras se cortan.
-        const lift = (rows.length - 1 - r) * height;
-        if (lift) row.animate([{transform: `translateY(${lift}px)`}, {transform: 'none'}], {duration: 460, delay: 80, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'});
-        window.AntoniaOtp?.split(row, {n: row.children.length, gap: 8, r: 22, neck: 16, stroke: 1, line: [94, 97, 101], beam: entering ? 200 : 120, sweep: 200, cut: 380, rest: 60, glow: true}, 'pointerdown', cuts => {
-          [...row.children].filter(node => node.matches('button')).forEach((chip, i) => chip.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(8px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 320, delay: (cuts[Math.max(0, i - 1)] || 120) + 60, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
-        });
-      });
-    };
-    chipsEl.addEventListener('click', event => {
-      const chip = event.target.closest('[data-chip]');
-      if (!chip || S.busy || me.picking) return;
-      chipsEl.querySelectorAll('[aria-pressed]').forEach(other => other.setAttribute('aria-pressed', String(other === chip)));
-      choose(chip.dataset.chip);
-    });
-    /* Cambiar dirección · Figma 5329:12667: los chips de vivienda van dentro del mismo input, junto a enviar.
-       Fluyen en filas según el ancho (en celular, tres arriba y dos abajo). Cada fila nace del input con el corte líquido:
+    // Un punto tocado en el mapa enciende su chip; al enviarlo queda confirmado.
+    me.mark = value => markOpt(value);
+    /* Listas cortas · Figma 5329:12667: los chips van dentro del mismo input, junto a enviar.
+       Fluyen en filas según el ancho. Cada fila nace del input con el corte líquido:
        una píldora que se corta entre chip y chip. Tocar un chip lo elige; enviar lo confirma. */
     const OPT_SHAPE = {gap: 4, neck: 10, stroke: .5, line: [93, 95, 103], beam: 140, sweep: 220, cut: 340, rest: 60, glow: true};
     const optRows = () => [...optsEl.querySelectorAll('.af-field-opts-row')];
@@ -1488,7 +1465,7 @@
     };
     // Las filas se arman con lo que cabe en el ancho del input; se rehacen si el ancho cambia.
     function layoutOpts() {
-      const chips = [...optsEl.querySelectorAll('[data-housing]')];
+      const chips = [...optsEl.querySelectorAll('[data-choice]')];
       optsEl.classList.remove('is-rows');
       optsEl.replaceChildren(...chips);
       const rows = [];
@@ -1502,13 +1479,13 @@
     }
     const showOpts = (x, animate) => {
       const current = fieldValue(x.i);
-      me.chosen = current;
+      me.chosen = current; optsEl.inert = false;
       optsEl.setAttribute('aria-label', x.f[1]);
       optsEl.replaceChildren(...x.f[2].map(value => {
         const chip = document.createElement('button'), span = document.createElement('span');
-        chip.type = 'button'; chip.className = 'af-field-opt'; chip.dataset.housing = value;
+        chip.type = 'button'; chip.className = 'af-field-opt'; chip.dataset.choice = value;
         chip.setAttribute('aria-pressed', String(value === current));
-        span.textContent = value === 'Portería inteligente' ? 'Portería' : value;
+        span.textContent = chipLabel(value);
         chip.append(span);
         return chip;
       }));
@@ -1521,7 +1498,7 @@
         });
       });
     };
-    // Al confirmar la vivienda, los chips se vuelven a unir con el mismo cuello líquido antes de que el input cambie.
+    // Al confirmar una opción, los chips se vuelven a unir con el mismo cuello líquido antes de que el input cambie.
     const joinOpts = () => {
       const rows = optRows();
       if (calm() || !window.AntoniaOtp || !rows.length) return Promise.resolve();
@@ -1529,26 +1506,31 @@
       rows.forEach(row => row.querySelectorAll('.af-field-opt > span').forEach(span => span.animate([{opacity: 1, filter: 'blur(0)'}, {opacity: 0, filter: 'blur(6px)'}], {duration: 220, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'})));
       return Promise.all(rows.map(row => window.AntoniaOtp.split(row, {...optShape(row), beam: 60, sweep: 160, cut: 300, rest: 20, join: true}, null))).finally(() => { optsEl.inert = false; });
     };
+    function markOpt(value) {
+      me.chosen = value;
+      optsEl.querySelectorAll('[data-choice]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.choice === value)));
+      setError(); syncActions();
+    }
     optsEl.addEventListener('click', event => {
-      const chip = event.target.closest('[data-housing]');
+      const chip = event.target.closest('[data-choice]');
       if (!chip || S.busy || optsEl.inert) return;
-      me.chosen = chip.dataset.housing;
-      optsEl.querySelectorAll('[data-housing]').forEach(other => other.setAttribute('aria-pressed', String(other === chip)));
-      setError();
+      markOpt(chip.dataset.choice);
+      if (S.tr?.form === 'punto') pointsMap?.setSelected(chip.dataset.choice);
     });
-    // Términos y «Modificar envío» (Figma 5329:12758). Desde los chips, la caja del input se convierte en el botón:
+    // Términos y «Modificar envío» (Figma 5329:12758). Desde cualquier dato, la caja del input se convierte en el botón:
     // baja de alto, se llena de blanco y el texto aparece; los términos suben por encima.
     const showConfirm = fromH => {
       box.hidden = true; confirmEl.hidden = false;
       const lit = box.classList.contains('is-lit');
       unlightField(box);
+      cancel.hidden = S.tr?.form === 'dir';
       tycInput.checked = !!S.tr?.vals?.tyc;
       tycLabel.classList.toggle('is-missing', !!S.tr?.submitTried && !tycInput.checked);
       if (!fromH || calm()) return;
       const grow = Math.max(0, fromH - cta.offsetHeight);
       cta.animate([{height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
       cta.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 320, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
-      tycLabel.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 200, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+      tycLabel.parentElement.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 200, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
     };
     tycInput.addEventListener('change', () => {
       const t = S.tr;
@@ -1557,102 +1539,106 @@
       tycLabel.classList.remove('is-missing');
       setError();
     });
+    cancel.addEventListener('click', () => { if (!S.busy) cancelChangeForm(); });
+    // Cambia el input al dato x. Primero el foco (dentro del toque, para que el teclado se abra), luego la transformación:
+    // los chips se unen, la caja crece o se recoge y el dato nuevo entra; el focus pasa por el borde en cada cambio.
     me.show = (x, {focus, entering, force}) => {
       const t = S.tr;
       // El mismo dato conserva lo que la persona lleva escrito.
       if (!force && me.vals === t.vals && me.x?.i === x.i && me.x.kind === x.kind) return;
       clearTimeout(me.picking); me.picking = 0;
-      const was = me.x, plain = t.form === 'dir', fromH = box.hidden ? 0 : box.offsetHeight, optsWere = !optsEl.hidden;
+      const seq = ++me.seq, current = () => alive() && me.seq === seq;
+      const fromH = box.hidden ? 0 : box.offsetHeight, fromCta = !confirmEl.hidden, leaving = !optsEl.hidden && !optsEl.inert;
+      const typing = el.contains(document.activeElement), typed = !x.confirm && !x.chips;
       me.x = x; me.vals = t.vals;
-      const seq = me.seq = (me.seq || 0) + 1;
-      el.classList.toggle('is-plain', plain);
-      // Cambiar dirección: mientras se piden dirección y complemento, el mapa elige el punto; después el pin queda fijo.
-      if (plain) setDirStep(x.confirm || x.chips ? 2 : 1);
+      // Con mapa: mientras se piden la dirección y sus detalles, el pin elige el punto; en los demás datos queda fijo.
+      const pin = pinIndex();
+      if (pin >= 0) { travelToCity(); setDirStep(typed && x.i >= pin && !t.noPin ? 1 : 2); }
+      const name = x.f[1];
+      if (typed) {
+        const [, , , , mode] = x.f;
+        label.textContent = `${name}${x.opt ? ' (opcional)' : ''}`;
+        field.value = fieldValue(x.i);
+        field.placeholder = x.city ? 'Escribe o elige la ciudad' : `Escribe ${articulo(name)} ${low(name)}`;
+        field.inputMode = x.kind === 'passport' || !mode ? 'text' : mode;
+        field.autocapitalize = x.kind === 'name' ? 'words' : ['email', 'passport'].includes(x.kind) ? 'none' : 'sentences';
+        field.maxLength = x.f[0] === 'ta' ? 160 : 120;
+        field.enterKeyHint = 'next';
+        if (x.city) { field.setAttribute('role', 'combobox'); field.setAttribute('aria-controls', 'af-field-list'); field.setAttribute('aria-autocomplete', 'list'); list.setAttribute('aria-label', name); }
+        else for (const attr of ['role', 'aria-controls', 'aria-autocomplete', 'aria-expanded', 'aria-activedescendant']) field.removeAttribute(attr);
+        // Mientras los chips se unen, el campo espera detrás de ellos, ya con el foco.
+        copy.hidden = false; copy.classList.toggle('is-behind', leaving);
+        if (!leaving) { box.hidden = false; optsEl.hidden = true; }
+        // En celular, la dirección no abre el teclado sola: taparía el mapa.
+        if (focus && (force || !routeMobile.matches || x.i !== pin)) { field.focus({preventScroll: true}); if (field.value) field.select(); }
+        else if (routeMobile.matches && x.i === pin) field.blur();
+      } else { field.value = ''; field.blur(); }
+      if (!x.city) closeMenu();
+      setError();
       const settle = () => requestAnimationFrame(() => {
         const run = () => {
-          if (!alive()) return;
+          if (!current()) return;
           syncChatSpacing(); me.fit();
           if (trackPanelH) fitTrackIsland();
-          if (!entering && x.i >= 0) revealInChange(quoteIsland.querySelector(`[data-edit-field="${x.i}"]`));
+          if (!entering) revealSteps();
         };
-        // En cambiar dirección se mide con la caja ya en su alto final (crece o se recoge entre texto y chips).
-        const growing = plain ? box.getAnimations() : [];
+        // Se mide con la caja ya en su alto final (crece o se recoge entre texto, chips y términos).
+        const growing = box.getAnimations();
         if (growing.length) Promise.all(growing.map(animation => animation.finished.catch(() => {}))).then(run); else run();
       });
-      if (x.confirm) {
-        field.value = ''; field.blur(); closeMenu(); setError(); syncActions();
-        chipsEl.hidden = true;
-        if (plain) refreshDirBoxes();
-        // Desde los chips, primero se unen y luego la caja se vuelve el botón.
-        const swap = () => { if (!alive() || me.seq !== seq) return; optsEl.hidden = true; box.classList.remove('is-opts'); showConfirm(was?.chips ? fromH : 0); settle(); };
-        if (was?.chips && optsWere) joinOpts().then(swap); else swap();
-        return;
-      }
-      confirmEl.hidden = true;
-      const [, name, hint, , mode] = x.f;
-      label.textContent = name;
-      if (x.opt && !plain) { const note = document.createElement('em'); note.textContent = ' (opcional)'; label.append(note); }
-      field.value = fieldValue(x.i);
-      field.placeholder = x.city ? 'Escribe o elige la ciudad' : x.list ? 'Elige una opción' : plain ? `Escribe ${/^direcci/i.test(name) ? 'la' : 'el'} ${low(name)}` : hint || '';
-      field.inputMode = x.kind === 'passport' || !mode ? 'text' : mode;
-      field.autocapitalize = x.kind === 'name' ? 'words' : ['email', 'passport'].includes(x.kind) ? 'none' : 'sentences';
-      field.maxLength = x.f[0] === 'ta' ? 160 : 120;
-      field.enterKeyHint = 'next';
-      if (x.list) { field.setAttribute('role', 'combobox'); field.setAttribute('aria-controls', 'af-field-list'); field.setAttribute('aria-autocomplete', 'list'); list.setAttribute('aria-label', name); }
-      else for (const attr of ['role', 'aria-controls', 'aria-autocomplete', 'aria-expanded', 'aria-activedescendant']) field.removeAttribute(attr);
-      // En cambiar dirección los chips van dentro del input (Figma 5329:12667); en los demás cambios, el input se divide en ellos.
-      const opts = plain && x.chips;
-      box.hidden = x.chips && !opts; chipsEl.hidden = !x.chips || opts;
-      copy.hidden = opts; optsEl.hidden = !opts;
-      box.classList.toggle('is-opts', opts);
-      setError(t.errors?.[x.i] ? FIELD_ERROR[x.kind] || t.errors[x.i] : '');
-      syncActions();
-      if (!calm() && !opts) copy.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: entering ? 60 : 0, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
-      // En celular, los cambios con mapa no abren el teclado solos: taparía el mapa.
-      // El complemento de la dirección sí lo abre: no se elige en el mapa.
-      const takeFocus = focus && !x.chips && (force || !routeMobile.matches || !usesMap(t.form) || (plain && !entering && x.i !== dirAddressIndex()));
-      // El foco pasa antes de ocultar el input: así el teclado no se cierra.
-      if (takeFocus) { field.focus({preventScroll: true}); if (field.value) field.select(); }
-      if (entering) {
-        const from = composerField.offsetHeight;
-        // Si el input del chat ya se encendió al elegir el cambio, este llega encendido.
-        const wasLit = plain && composerField.classList.contains('is-lit');
-        home.classList.add('is-field-entry');
-        unlightField(composerField);
-        if (wasLit) box.classList.add('is-lit');
-        if (from && !x.chips && !calm()) box.animate([{height: `${from}px`}, {height: `${box.offsetHeight}px`}], {duration: 240, easing: 'cubic-bezier(.32, .72, 0, 1)'});
-      }
-      // En chips no se escribe: el teclado se cierra y el cambio queda a la vista.
-      if (x.chips) {
-        const typing = el.contains(document.activeElement);
-        field.blur();
-        if (opts) showOpts(x, true); else showChips(x, entering);
-        if (typing && !routeMobile.matches) (opts ? optsEl : chipsEl).querySelector('button').focus({preventScroll: true});
-      }
-      // El input de dirección cambia de alto entre texto (56 px) y chips (90 px): la caja crece o se recoge.
-      // La tarjeta del mapa toma su alto final y se anima a la par, para no quedar detrás del input.
-      if (plain && !entering && fromH && !calm()) {
-        const toH = box.offsetHeight, timing = {duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)'};
-        if (Math.abs(toH - fromH) > 1) {
-          const cardFrom = trackPanelH, card = cardFrom && fitTrackIsland();
-          if (card && trackPanelH !== cardFrom) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
-          box.animate([{height: `${fromH}px`}, {height: `${toH}px`}], timing);
+      const enter = () => {
+        if (!current()) return;
+        copy.classList.remove('is-behind');
+        if (x.confirm) {
+          optsEl.hidden = true; box.classList.remove('is-opts');
+          syncActions(); showConfirm(fromH);
+          return settle();
         }
-      }
-      // La lista se abre sola, salvo en punto Inter: ahí también se elige en el mapa.
-      if (x.list && !x.chips && (force || t.form !== 'punto')) openMenu(); else closeMenu();
-      // Mientras pide un dato (también en los chips), la caja se ve con el focus: es el input activo.
-      if (plain) lightField(box); else unlightField(box);
-      if (plain) refreshDirBoxes();
-      settle();
+        confirmEl.hidden = true; box.hidden = false;
+        copy.hidden = !!x.chips; optsEl.hidden = !x.chips;
+        box.classList.toggle('is-opts', !!x.chips);
+        me.chosen = '';
+        setError(t.errors?.[x.i] ? FIELD_ERROR[x.kind] || t.errors[x.i] : '');
+        if (entering) {
+          const from = composerField.offsetHeight;
+          // Si el input del chat ya se encendió al elegir el cambio, este llega encendido.
+          const wasLit = composerField.classList.contains('is-lit');
+          home.classList.add('is-field-entry');
+          unlightField(composerField);
+          if (wasLit) box.classList.add('is-lit');
+          if (x.chips) showOpts(x, true);
+          if (from && !calm()) box.animate([{height: `${from}px`}, {height: `${box.offsetHeight}px`}], {duration: x.chips ? 420 : 240, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+        } else if (x.chips) showOpts(x, true);
+        syncActions();
+        if (typed && !calm()) copy.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: entering ? 60 : 0, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+        if (x.chips && typing && !routeMobile.matches) (optsEl.querySelector('[aria-pressed="true"]') || optsEl.querySelector('button')).focus({preventScroll: true});
+        // La tarjeta del mapa toma su alto final y se anima a la par de la caja, para no quedar detrás del input.
+        if (!entering && !calm()) {
+          const toH = box.offsetHeight, timing = {duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)'};
+          // Desde los términos, el botón blanco vuelve a ser el input.
+          const start = fromH || (fromCta ? cta.offsetHeight || 48 : 0);
+          if (start && (fromCta || Math.abs(toH - start) > 1)) {
+            const cardFrom = trackPanelH, card = cardFrom && fitTrackIsland();
+            if (card && trackPanelH !== cardFrom) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
+            box.animate([{height: `${start}px`, ...(fromCta ? {backgroundColor: '#fefefe'} : {})}, {height: `${toH}px`, ...(fromCta ? {backgroundColor: '#0c0c0d'} : {})}], timing);
+          }
+        }
+        // La lista de ciudades se abre sola.
+        if (x.city) openMenu();
+        // Mientras pide un dato (también en los chips), la caja se ve con el focus: es el input activo.
+        lightField(box);
+        settle();
+      };
+      refreshSteps();
+      if (leaving) joinOpts().then(enter); else enter();
     };
     const advance = () => {
-      // En cambiar dirección, el input pasa al dato que sigue y el panel del mapa se actualiza con él.
-      if (S.tr.form === 'dir') { updateComposerLabel(); syncFieldDock(); return; }
-      refreshChange(me.x.i); updateComposerLabel();
-      syncFieldDock();
+      const from = me.x;
+      if (from.city) dropPinnedAddress();
+      updateComposerLabel(); syncFieldDock();
+      if (alive() && me.x === from) refreshSteps();
     };
-    // La opción queda encendida un momento antes de pasar al dato que sigue. Vacía: se omite.
+    // La ciudad queda encendida un momento antes de pasar al dato que sigue.
     const choose = value => {
       me.picking = setTimeout(() => {
         me.picking = 0;
@@ -1672,21 +1658,20 @@
       event.preventDefault(); event.stopPropagation();
       if (S.busy || !me.x) return;
       if (me.x.confirm) return submitChange();
-      // Chips de vivienda dentro del input: enviar confirma el que está elegido.
-      if (me.x.chips && el.classList.contains('is-plain')) {
+      // Chips dentro del input: enviar confirma el que está elegido.
+      if (me.x.chips) {
         if (optsEl.inert) return;
-        if (!me.chosen) return me.fail(`Elige el ${low(me.x.f[1])} para continuar.`);
+        if (!me.chosen) return me.fail(/^retener hasta/i.test(me.x.f[1]) ? 'Elige una fecha para continuar.' : `Elige ${articulo(me.x.f[1])} ${low(me.x.f[1])} para continuar.`);
         saveField(me.x, me.chosen);
         return advance();
       }
       const text = field.value;
-      if (me.x.list) {
-        if (menu.hidden) return openMenu();
-        const options = list.querySelectorAll('[data-value]'), option = options[active] || (text.trim() ? options[0] : null);
-        if (option) pick(option);
-        return;
-      }
       if (/^cancelar(\s+cambio)?$/i.test(text.trim())) return cancelChangeForm();
+      if (me.x.city) {
+        if (menu.hidden) openMenu(text);
+        const options = list.querySelectorAll('[data-value]'), option = options[active] || (text.trim() ? options[0] : null);
+        return option ? pick(option) : me.fail(text.trim() ? 'No encontramos esa ciudad. Revisa cómo está escrita.' : 'Elige la ciudad para continuar.');
+      }
       // Varios datos pegados en un solo mensaje se reparten en sus campos.
       const parts = text.split(/[,;]+/).map(part => part.trim()).filter(Boolean);
       if (['name', 'email'].includes(me.x.kind) && parts.length > 1 && parts.some(part => ![null, me.x.kind].includes(detectKind(part)))) { fillFromText(text); return advance(); }
@@ -1708,15 +1693,15 @@
     box.addEventListener('click', event => {
       if (event.target.closest('button') || copy.hidden) return;
       field.focus({preventScroll: true});
-      if (me.x?.list && (menu.hidden || closing)) { field.select(); openMenu(); }
+      if (me.x?.city && (menu.hidden || closing)) { field.select(); openMenu(); }
     });
     field.addEventListener('input', event => {
       setError();
-      if (me.x.list) openMenu(field.value); else if (!event.isComposing) formatField(field, me.x.kind);
+      if (me.x.city) openMenu(field.value); else if (!event.isComposing) formatField(field, me.x.kind);
       syncActions();
     });
     field.addEventListener('keydown', event => {
-      if (!me.x.list || event.isComposing) return;
+      if (!me.x.city || event.isComposing) return;
       if (event.key === 'Escape') { event.preventDefault(); field.value = fieldValue(me.x.i); closeMenu(); return; }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
@@ -1725,7 +1710,7 @@
     });
     // Tocar fuera cierra la lista y conserva el valor guardado.
     me.outside = event => {
-      if (el.contains(event.target) || !me.x?.list || menu.hidden || me.picking) return;
+      if (el.contains(event.target) || !me.x?.city || menu.hidden || me.picking) return;
       field.value = fieldValue(me.x.i); closeMenu();
     };
     document.addEventListener('pointerdown', me.outside, true);
@@ -1747,17 +1732,14 @@
     field.value = text;
     field.setSelectionRange(at, at);
   }
-  // Con los datos completos vuelve el input del chat y quedan a la vista los términos y el botón del cambio.
+  // Al enviar o cancelar el cambio vuelve el input del chat.
   function unmountFieldDock(animate = true) {
     if (!fieldDock) return;
-    const {el, outside, picking} = fieldDock, t = S.tr;
+    const {el, outside, picking} = fieldDock;
     clearTimeout(picking);
     document.removeEventListener('pointerdown', outside, true);
     fieldDock = null;
     home.classList.remove('is-field-entry');
-    if (t?.form && animate) setTimeout(() => {
-      if (S.tr === t && t.form && !fieldDock) revealInChange(quoteIsland.querySelector('.af-island-change-submit'));
-    }, 420);
     if (!animate || calm() || !home.classList.contains('is-chat')) el.remove();
     else {
       el.inert = true; el.classList.add('is-leaving');
@@ -1770,7 +1752,7 @@
   // ¿El mensaje elige un cambio que empezará a pedir datos? El teclado sigue abierto para el primero.
   function keepsChangeKeyboard(text) {
     const t = S.tr, id = routeMobile.matches && t?.picking && !t.form && t.auth === 'ok' ? findCambio(text) : null;
-    return !!id && id !== 'pago' && !usesMap(id) && cambiosRol().includes(id) && !agotado(id);
+    return !!id && !!FORMS[id] && startsTyping(id) && cambiosRol().includes(id) && !agotado(id);
   }
   // El teclado sigue abierto si el valor enviado está fuera del rango o si el paso que sigue es este.
   function keepsValueKeyboard(text) {
@@ -2219,7 +2201,8 @@
     if (/cambi|modific|reprogram|devolver|devoluci|redirig|autoriz/i.test(text) && g.length === 13 && S.step !== 3) {
       const want = findCambio(text), verified = t && t.guia === g && t.auth === 'ok';
       const cleanedText = text.replace(/\b\d{13}\b/g, '').replace(/\b(quiero|necesito|deseo|por favor|cambiar|modificar|el|la|los|las|de|mi|gu[ií]a|env[ií]o|direcci[oó]n|ciudad|destinatario|entrega)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-      const extraDetails = cleanedText.length >= 6 && /[,;]|\d|#/.test(cleanedText) ? text : '';
+      // «Cambiar ciudad de la guía 300…, Pereira, Calle 10»: la frase que pide el cambio no es un dato.
+      const extraDetails = cleanedText.length >= 6 && /[,;]|\d|#/.test(cleanedText) ? text.replace(/^[^,;:]*\b\d{13}\s*[,;:]\s*(?=\S)/, '') : '';
       S.step = 0;
       S.tr = {guia: g, tab: 'mapa', want, wantText: extraDetails, auth: verified ? 'ok' : undefined, role: verified ? t.role : undefined, hechos: verified ? t.hechos : undefined, addr: verified ? t.addr : undefined};
       if (verified && want) { S.tr.want = null; S.tr.wantText = null; return chooseOpt(want, false, extraDetails); }
@@ -2383,8 +2366,12 @@
       return agent('Esta es la información completa de tu envío. ¿Quieres hacer algún cambio?', [], [{t: 'full-info'}, {t: 'opts'}]);
     }
     if (bubble) userBubble(CAMBIOS[id]);
-    // Cambiar dirección: el input toma el focus desde el toque, mientras llega el mapa.
-    if (id === 'dir' && permEstado(id) && cambiosRol().includes(id) && !agotado(id)) lightField(composerField);
+    // El input toma el focus desde el toque, mientras llega el cambio. Si empieza por un dato escrito, el teclado se abre ya:
+    // en iPhone solo se puede abrir dentro del toque.
+    if (FORMS[id] && permEstado(id) && cambiosRol().includes(id) && !agotado(id)) {
+      lightField(composerField);
+      if (bubble && routeMobile.matches && startsTyping(id)) input.focus({preventScroll: true});
+    }
     spin(); await wait(1100);
     applyOpt(id, initialText);
     unlightField(composerField);
@@ -2396,20 +2383,16 @@
     if (!cambiosRol().includes(id)) { t.picking = true; return agent(`Como ${rolDe()} no puedes solicitar «${esc(CAMBIOS[id])}». Estos son los cambios disponibles para ti:`, [], more); }
     if (agotado(id)) { t.picking = true; const n = VECES[rolDe()][id]; return agent(`Ya usaste ${n === 1 ? 'la única vez' : 'las ' + n + ' veces'} que puedes solicitar «${esc(CAMBIOS[id])}» en esta guía.`, [], more); }
     if (id === 'pago' && !COBRO) { t.picking = true; return agent('Este envío no tiene cobro. No hay ningún valor pendiente por pagar en esta guía.', [], [{t: 'opts'}]); }
-    t.form = id; t.vals = {}; t.skip = {}; t.errors = {}; t.dirStep = 1; t.dirSent = false; t.submitTried = false;
+    t.form = id; t.vals = {}; t.skip = {}; t.errors = {}; t.dirStep = 1; t.sent = false; t.submitTried = false; t.mapCity = ''; t.pinned = ''; t.noPin = false;
     if (initialText) fillFromText(initialText);
-    const V = t.vals;
-    const missingReq = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim());
-    if (id === 'dir' && dirStepOneReady()) t.dirStep = 2;
-    // El artifact del cambio aparece desde el inicio y muestra qué datos debe escribir la persona.
+    const next = nextDockField(), pin = pinIndex();
+    t.dirStep = next && !next.chips && pin >= 0 && next.i >= pin ? 1 : 2;
+    // El artifact del cambio aparece desde el inicio con lo que se pide primero.
     quoteIslandOpen = true;
     paintIsland();
-    // Con dirección y complemento en el primer mensaje, solo falta el tipo de vivienda (obligatorio) o los términos.
-    if (id === 'dir' && t.dirStep === 2) return agent(missingReq ? DIR_STEP_TWO : DIR_STEP_THREE);
-    if (initialText && !missingReq) {
-      agent('Anoté tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).');
-      return;
-    }
+    // Con datos en el primer mensaje, se sigue por el que falta o, si están todos, por los términos.
+    if (!next) return agent(STEPS_READY);
+    if (Object.values(t.vals).some(Boolean)) return agent(`Anoté tus datos. Ahora ${low(stepAsk())}.`);
     agent(formPrompt(id));
   }
   // Mismo aviso del input del chat: ícono, texto y borde de error. Sin texto, se limpia.
@@ -2483,20 +2466,15 @@
   }
 
   window.matchMedia('(max-width: 760px)').addEventListener?.('change', syncOtpComposer);
-  // «Modificar envío»: desde el resumen del cambio o, en cambiar dirección, desde el input (Figma 5329:12758).
+  // «Modificar envío», desde el input (Figma 5329:12758).
   function submitChange() {
     if (!S.tr?.form || S.busy || !flushFieldDraft()) return;
     const t = S.tr, id = t.form, V = t.vals || (t.vals = {});
     const hasMissing = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()) || Object.values(t.errors || {}).some(Boolean);
     if (hasMissing || !V.tyc) {
       t.submitTried = true;
-      // Cambiar dirección: el input vuelve al dato que falta o marca los términos, con su aviso.
-      if (id === 'dir') { if (hasMissing) syncFieldDock(); else fieldDock?.needTyc(); return; }
-      // Feedback en el mismo artifact: faltantes en rojo y aviso, sin mensajes nuevos ni mover el chat.
-      renderQuoteIsland();
-      syncFieldDock();
-      const card = floatIsland.element.querySelector('.af-island-change');
-      if (card?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) card.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(-3px)'}, {transform: 'translateX(0)'}], {duration: 380, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      // El input vuelve al dato que falta o marca los términos, con su aviso.
+      if (!hasMissing && fieldDock?.x.confirm) fieldDock.needTyc(); else syncFieldDock();
       return;
     }
     doneChange();
@@ -2514,7 +2492,8 @@
     const t = S.tr, id = t.form, V = t.vals, F = FORMS[id];
     const H = t.hechos || (t.hechos = {}); H[id] = (H[id] || 0) + 1;
     const val = l => { const i = F.f.findIndex(f => f[1] === l); return i < 0 ? '' : String(V[i] || '').trim(); };
-    if (id === 'dir') { t.addr = [val('Dirección'), val('Complemento')].filter(Boolean).join(', ') + ', Abejorral'; t.dirSent = true; }
+    if (id === 'dir') t.addr = [val('Dirección'), val('Complemento')].filter(Boolean).join(', ') + ', Abejorral';
+    t.sent = true;
     if (id === 'ciudad') t.addr = [val('Dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', ' + val('Ciudad');
     // El artifact del cambio queda fijo en el chat y el seguimiento no se vuelve a abrir debajo.
     renderQuoteIsland();
@@ -2698,7 +2677,6 @@
     }
     return head + body;
   }
-  // Aviso dentro del artifact (no en el chat) cuando se intenta confirmar con datos pendientes.
   // Mapa de puntos Inter dentro del artifact: se crea una vez y se conserva entre actualizaciones del resumen.
   let pointsMap = null;
   function mountPointsMap() {
@@ -2712,106 +2690,74 @@
       el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Mapa de puntos Inter cercanos');
       pointsMap = window.AntoniaPointsMap.create(el, PUNTOS_GEO, name => {
         if (!S.tr?.form || S.busy) return;
-        S.tr.vals = S.tr.vals || {};
-        S.tr.vals[idx] = name;
+        pointsMap.setSelected(name);
+        // Si el input está pidiendo el punto, se enciende su chip para enviarlo; si ya va en los términos, se corrige solo.
+        if (fieldDock?.x.i === idx) return fieldDock.mark(name);
+        (S.tr.vals = S.tr.vals || {})[idx] = name;
         if (S.tr.errors) delete S.tr.errors[idx];
-        renderQuoteIsland(true);
-        syncFieldDock({focus: false});
+        refreshSteps();
       });
     }
     const slot = quoteIsland.querySelector('[data-points-slot]');
     if (slot) { slot.replaceWith(pointsMap.el); pointsMap.mount(); }
     pointsMap.setSelected(String(t.vals?.[idx] || ''));
   }
-  function changeAlertHTML() {
-    const t = S.tr, id = t.form, V = t.vals || {};
-    if (!t.submitTried) return '';
-    const faltan = campos(id).filter((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()).map(f => low(f[1]));
-    const errados = Object.values(t.errors || {}).some(Boolean);
-    const text = faltan.length ? `Para continuar falta ${esc(listar(faltan))}.${errados ? ' Revisa también los datos marcados en rojo.' : ''}`
-      : errados ? 'Revisa los datos marcados en rojo para continuar.'
-      : !V.tyc ? 'Acepta los términos y condiciones para confirmar el cambio.' : '';
-    return text ? `<div class="af-island-change-alert" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><span>${text}</span></div>` : '';
-  }
   const editAttrs = (i, label, shown) => ` data-edit-field="${i}" role="button" tabindex="0" aria-label="${esc(`${label}: ${shown}. Editar`)}"`;
+  // Todos los cambios van paso a paso (Figma 5328:12263 → 5329:12758): el panel suma cada dato que se da en el input y cierra
+  // con lo que se pide ahora; el input pide un dato a la vez y termina en los términos. Con ubicación, el panel flota sobre el mapa.
+  const changeTitle = id => id === 'tercero' ? 'Autorizar entrega en punto Interrapidísimo' : CAMBIOS[id] || FORMS[id].t;
   function changeArtifactHTML() {
-    const t = S.tr, id = t.form, F = FORMS[id], V = t.vals || (t.vals = {}), skip = t.skip || (t.skip = {}), errors = t.errors || (t.errors = {});
-    const title = id === 'tercero' ? 'Autorizar entrega en punto Interrapidísimo' : (CAMBIOS[id] || F.t);
-    // Con punto Inter, el mapa ocupa todo el artifact (como «Sigue tu envío») y la info del cambio va en el panel glass.
-    const withMap = campos(id).some(f => f[0] === 'dd' && /punto inter/i.test(f[1]));
-    const fieldsHtml = campos(id).map((f, i) => {
-      const type = f[0], label = f[1];
-      if (type === 'note' || type === 'h') return '';
-      const err = errors[i];
-      const val = type === 'ro' ? f[2] : (skip[i] ? 'Omitido' : String(V[i] || '').trim());
-      // Faltantes: en gris mientras se llenan; en rojo solo después de intentar «Modificar envío».
-      const missing = !val && !f[3] && type !== 'ro';
-      const flagged = Boolean(err) || (missing && t.submitTried);
-      const cls = flagged ? 'af-island-field-val is-error' : val ? 'af-island-field-val' : 'af-island-field-val is-empty';
-      // Estado inicial · Figma 3938:62122: los datos vacíos se ven como «—»; el rojo solo aparece al confirmar con datos faltantes o errados.
-      const shown = err || val || (flagged ? `${type === 'dd' ? 'Elige' : 'Falta'} ${low(label)}` : f[3] ? 'Opcional' : '—');
-      // Los datos se piden y se corrigen en el input; tocar uno lo lleva allá.
-      const edit = type === 'ro' ? '' : editAttrs(i, label, shown);
-      return `<div class="af-island-field${flagged ? ' is-missing' : ''}"${edit}><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(shown)}</span></div>`;
+    const t = S.tr, id = t.form, step = t.dirStep === 1 ? 1 : 2, title = esc(changeTitle(id));
+    t.vals = t.vals || {}; t.skip = t.skip || {}; t.errors = t.errors || {};
+    const body = cls => `<div class="af-island-change af-dir${cls}" data-island-change="${esc(id)}">${stepsBodyHTML()}</div>`;
+    const map = picksAddress(id) ? mapHTML(false) : id === 'punto' ? '<div class="af-points-slot" data-points-slot></div>' : '';
+    if (!map) return body(' af-chg-steps');
+    return `<div class="af-trk af-trk-map af-trk-island af-chg-map af-chg-steps${picksAddress(id) ? ` af-chg-dir" data-dir-step="${step}` : ''}">${map}<section class="af-trk-panel af-chg-panel af-dir-panel" aria-label="${title}">${body('')}</section></div>`;
+  }
+  function stepsBodyHTML() {
+    const t = S.tr, id = t.form, F = campos(id), V = t.vals || {}, isCity = f => f[0] === 'ro' && /^ciudad$/i.test(f[1]);
+    // Arriba, dónde se entrega hoy; en los cambios sin ubicación, la guía.
+    const place = F.find(isCity)?.[2] || (picksAddress(id) ? guideInfo(t.guia)?.route?.split('→').pop().trim() : '') || `Guía ${t.guia}`;
+    const rows = F.map((f, i) => {
+      if (f[0] === 'ro') return isCity(f) ? '' : `<div class="af-dir-box"><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val">${esc(f[2])}</span></div>`;
+      return ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? stepBoxHTML(i) : '';
     }).join('');
-    const body = `<p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc${t.submitTried && !V.tyc ? ' is-missing' : ''}"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label>${changeAlertHTML()}<div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div>`;
-    if (id === 'dir') return dirArtifactHTML();
-    if (withMap) return `<div class="af-trk af-trk-map af-trk-island af-chg-map" data-island-change="${esc(id)}"><div class="af-points-slot" data-points-slot></div><section class="af-trk-panel af-chg-panel" aria-label="${esc(title)}"><div class="af-island-change">${body}</div></section></div>`;
-    return `<div class="af-island-change" data-island-change="${esc(id)}">${body}</div>`;
+    const ask = t.sent ? '' : stepAsk();
+    return `<div class="af-dir-head"><span>${esc(place)}</span><strong>${esc(changeTitle(id))}</strong></div>${rows}${ask ? `<p class="af-dir-ask">${esc(ask)}</p>` : ''}`;
   }
-  // Cambiar dirección sobre el mismo mapa del seguimiento, con el panel glass abajo (Figma 5328:12263 → 5329:12758).
-  // El panel suma cada dato que se da en el input (dirección, complemento, tipo de vivienda) y cierra con lo que se pide ahora;
-  // el input del chat pide la dirección (escrita o la calle del pin), el complemento, los chips de vivienda y, al final, los términos.
-  function dirArtifactHTML() {
-    const step = S.tr.dirStep === 2 ? 2 : 1;
-    return `<div class="af-trk af-trk-map af-trk-island af-chg-map af-chg-dir" data-island-change="dir" data-dir-step="${step}">${mapHTML(false)}<section class="af-trk-panel af-chg-panel af-dir-panel" aria-label="Cambiar dirección"><div class="af-island-change af-dir is-step-${step}">${dirBodyHTML()}</div></section></div>`;
-  }
-  function dirBodyHTML() {
-    const t = S.tr, F = campos('dir'), V = t.vals || {};
-    const city = (F.find(f => f[0] === 'ro') || [])[2] || '';
-    const rows = F.map((f, i) => ['in', 'dd'].includes(f[0]) && String(V[i] || '').trim() ? dirBoxHTML(i) : '').join('');
-    const ask = t.dirSent ? '' : dirAsk();
-    return `<div class="af-dir-head"><span>${esc(city)}</span><strong>Cambiar dirección</strong></div>${rows}${ask ? `<p class="af-dir-ask">${esc(ask)}</p>` : ''}`;
-  }
-  function dirBoxHTML(i) {
-    const f = campos('dir')[i], val = String(S.tr.vals?.[i] || '').trim();
-    return `<div class="af-dir-box" data-dir-box="${i}"${editAttrs(i, f[1], val)}><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val">${esc(val)}</span></div>`;
+  function stepBoxHTML(i) {
+    const f = campos(S.tr.form)[i], val = String(S.tr.vals?.[i] || '').trim();
+    return `<div class="af-dir-box" data-dir-box="${i}"${editAttrs(i, f[1], val)}><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val${f[0] === 'ta' ? ' is-text' : ''}">${esc(val)}</span></div>`;
   }
   // Lo que se pide ahora: el dato que muestra el input o, sin input, el que falta.
-  function dirAsk() {
-    const x = (S.tr.form === 'dir' && fieldDock?.x) || nextDockField() || DIR_CONFIRM;
+  function stepAsk() {
+    const x = fieldDock?.x || nextDockField() || CONFIRM;
     if (x.confirm) return 'Acepta términos y condiciones';
-    if (x.chips) return `Selecciona el ${low(x.f[1])}`;
-    return x.i === dirAddressIndex() ? 'Elige la dirección' : `Digita el ${low(x.f[1])} de la dirección`;
+    const name = x.f[1];
+    if (/^retener hasta$/i.test(name)) return 'Selecciona hasta cuándo lo guardamos';
+    if (x.city) return 'Elige la ciudad';
+    if (x.i === pinIndex()) return S.tr.noPin ? 'Digita la dirección' : 'Elige la dirección';
+    if (/^complemento$/i.test(name)) return 'Digita el complemento de la dirección';
+    return `${x.chips ? 'Selecciona' : 'Digita'} ${articulo(name)} ${low(name)}${x.opt ? ' (opcional)' : ''}`;
   }
-  const dirAddressIndex = () => campos('dir').findIndex(f => f[0] === 'in' && /direcci/i.test(f[1]));
-  // Datos del paso 1 completos: Dirección y Complemento escritos y sin errores.
-  const dirStepOneReady = () => { const t = S.tr, V = t.vals || {}; return !campos('dir').some((f, i) => f[0] === 'in' && !f[3] && !String(V[i] || '').trim()) && !Object.values(t.errors || {}).some(Boolean); };
-  const DIR_STEP_TWO = 'Ahora selecciona el tipo de vivienda y presiona enviar. Luego acepta los términos y presiona <b>«Modificar envío»</b>.';
-  const DIR_STEP_THREE = 'Ya tengo todos los datos. Acepta los términos y presiona <b>«Modificar envío»</b>.';
+  const STEPS_READY = 'Ya tengo todos los datos. Acepta los términos y presiona <b>«Modificar envío»</b>.';
   // Paso del mapa (data-dir-step): 1 = el pin elige la dirección; 2 = el pin queda fijo. El panel no se vuelve a pintar.
   function setDirStep(step) {
     const t = S.tr;
-    if (t?.form !== 'dir' || t.dirStep === step) return;
+    if (t.dirStep === step) return;
     t.dirStep = step; t.submitTried = false;
     const root = quoteIsland.querySelector('.af-chg-dir');
-    if (!root) return;
-    root.dataset.dirStep = String(step);
-    root.querySelector('.af-dir')?.classList.replace(`is-step-${3 - step}`, `is-step-${step}`);
-  }
-  function goDirStep(step) {
-    setDirStep(step);
-    syncFieldDock();
-    refreshDirBoxes();
+    if (root) root.dataset.dirStep = String(step);
   }
   // El panel se actualiza en sitio, sin tocar el mapa: los datos nuevos entran suaves, la instrucción cambia y el alto se anima.
-  function refreshDirBoxes() {
-    const root = quoteIsland.querySelector('.af-chg-dir'), body = root?.querySelector('.af-dir'), panel = root?.querySelector('.af-dir-panel');
-    if (!body || S.tr?.form !== 'dir') return;
+  function refreshSteps() {
+    const root = quoteIsland.querySelector('.af-chg-steps');
+    if (!root || !S.tr?.form) return;
+    const body = root.matches('.af-dir') ? root : root.querySelector('.af-dir'), panel = root.querySelector('.af-dir-panel') || root;
     const before = new Map([...body.querySelectorAll('[data-dir-box]')].map(box => [box.dataset.dirBox, box.querySelector('.af-dir-val').textContent]));
     const askBefore = body.querySelector('.af-dir-ask')?.textContent || '';
     const picking = body.querySelector('[data-dir-box].is-picking')?.dataset.dirBox;
-    const html = dirBodyHTML();
+    const html = stepsBodyHTML();
     if (body.innerHTML !== html) {
       const from = panel.offsetHeight;
       body.innerHTML = html;
@@ -2827,9 +2773,36 @@
       }
       animateTrackPanel(panel, from);
     }
+    // Con muchos datos, el panel se desliza hasta lo que se pide ahora.
+    const toEnd = () => { if (panel !== root) panel.scrollTop = panel.scrollHeight; };
+    toEnd(); setTimeout(toEnd, 400);
     updateComposerLabel();
     // Con el alto nuevo del panel, el mapa vuelve a encuadrar el pin en la zona libre (y cambia de paso si hace falta).
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+  }
+  // Con datos por encima de lo visible, el borde superior del panel se desvanece en vez de cortarlos.
+  quoteIsland.addEventListener('scroll', event => {
+    if (event.target.matches?.('.af-dir-panel')) event.target.classList.toggle('is-scrolled', event.target.scrollTop > 2);
+  }, {capture: true, passive: true});
+  // Cambiar ciudad o destinatario: el mapa viaja a la ciudad elegida para ubicar allá la dirección con el pin.
+  // La ubicación sale de assets/municipios-coordenadas.js. Si la ciudad no está en la lista, la dirección se escribe sin pin.
+  function cityAt(value) {
+    const list = window.AntoniaMunicipios || [], name = norm(value);
+    const city = list.find(item => cityValue(item) === value || cityLabel(item) === value) || list.find(item => norm(item.name).split(/[\s,]+/).includes(name));
+    return window.AntoniaMunicipiosAt?.[city?.code] || null;
+  }
+  function travelToCity() {
+    const t = S.tr, field = dockFields().find(x => x.city), value = field && fieldValue(field.i);
+    if (!value || t.mapCity === value) return;
+    t.mapCity = value;
+    const at = cityAt(value), map = quoteIsland.querySelector('.af-chg-dir .af-map');
+    t.noPin = !at;
+    if (at && map) { map.__pickAt = at; map.dispatchEvent(new Event('antonia:goto')); }
+  }
+  // Si la ciudad cambia, la calle que se tomó del pin ya no sirve: se vuelve a pedir. La escrita se conserva.
+  function dropPinnedAddress() {
+    const t = S.tr, i = pinIndex(), city = dockFields().find(x => x.city);
+    if (i >= 0 && t.pinned && t.vals[i] === t.pinned && t.mapCity && t.mapCity !== fieldValue(city.i)) { delete t.vals[i]; t.pinned = ''; }
   }
   // Dirección del punto al que apunta el pin: la calle real sale de OpenStreetMap (Photon; solo viajan las coordenadas del mapa)
   // y la placa se calcula con el formato colombiano «#49 A - 12». Sin respuesta, se arma una dirección de ejemplo.
@@ -2857,24 +2830,26 @@
   }
   let pickSeq = 0;
   quoteIsland.addEventListener('antonia:pickstart', () => {
-    if (S.tr?.form !== 'dir') return;
+    const i = pinIndex();
+    if (i < 0) return;
     pickSeq++;
-    quoteIsland.querySelector(`[data-dir-box="${dirAddressIndex()}"]`)?.classList.add('is-picking');
-    if (fieldDock?.x.i === dirAddressIndex()) fieldDock.el.classList.add('is-picking');
+    quoteIsland.querySelector(`[data-dir-box="${i}"]`)?.classList.add('is-picking');
+    if (fieldDock?.x.i === i) fieldDock.el.classList.add('is-picking');
   });
   quoteIsland.addEventListener('antonia:picked', async event => {
-    const t = S.tr;
-    if (t?.form !== 'dir' || !event.detail) return;
-    const seq = ++pickSeq, i = dirAddressIndex();
-    const address = await reverseAddress(event.detail.lng, event.detail.lat);
-    if (seq !== pickSeq || S.tr !== t || t.form !== 'dir') return;
+    const t = S.tr, id = t?.form, i = pinIndex();
+    if (i < 0 || !event.detail) return;
+    const seq = ++pickSeq;
+    const address = normaliza('addr', await reverseAddress(event.detail.lng, event.detail.lat));
+    if (seq !== pickSeq || S.tr !== t || t.form !== id) return;
     quoteIsland.querySelector(`[data-dir-box="${i}"]`)?.classList.remove('is-picking');
     fieldDock?.el.classList.remove('is-picking');
+    t.pinned = address;
     // Si el input está pidiendo la dirección, la calle del pin aparece ahí para enviarla; si ya va en otro dato, se corrige sola.
     if (fieldDock?.x.i === i) return fieldDock.fill(address);
     (t.vals || (t.vals = {}))[i] = address;
     if (t.errors) delete t.errors[i];
-    refreshDirBoxes(i);
+    refreshSteps();
   });
   let keptMapWrap = null;
   // Cambio de pestaña publicado: el mapa se conserva y solo cambia el panel, que anima su altura (380 ms, curva de sheet de iOS).
@@ -3034,11 +3009,7 @@
 
   function trackIslandHTML() {
     const t = S.tr;
-    if (t.form) {
-      const roleLabel = t.role ? `<span class="af-island-role-chip">${t.role === 'remitente' ? 'Remitente' : 'Destinatario'}</span>` : '';
-      // Artifact de cambio · Figma 3938:60511: solo título, datos a confirmar (sin inputs), chips, términos y acciones.
-      return changeArtifactHTML();
-    }
+    if (t.form) return changeArtifactHTML();
     // Mientras se elige rol o cambio, el seguimiento se queda completo en su lugar; el artifact de cambios aparece con el formulario.
     if (t.modifying && !t.form) return trackHTML(true);
     if (t.modifying) {
@@ -3084,13 +3055,9 @@
   function renderQuoteIsland(animate = true) {
     if (!quoteIslandOpen) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
-      // Cambiar dirección usa el mismo mapa del seguimiento: el nodo se traslada (no se vuelve a crear) y solo se reencuadra.
+      // Los cambios con dirección usan el mismo mapa del seguimiento: el nodo se traslada (no se vuelve a crear) y solo se reencuadra.
       const oldWrap = floatIsland.element.querySelector('.af-trk-map:not(.af-chg-map) .af-map-wrap, .af-chg-dir .af-map-wrap');
-      const listTop = quoteIsland.querySelector('.af-island-change-fields')?.scrollTop || 0;
       floatIsland.setContent(trackIslandHTML());
-      // La lista de datos conserva su posición al actualizarse.
-      const fieldList = listTop && quoteIsland.querySelector('.af-island-change-fields');
-      if (fieldList) fieldList.scrollTop = listTop;
       const newWrap = floatIsland.element.querySelector('.af-chg-dir .af-map-wrap');
       if (oldWrap && newWrap && oldWrap !== newWrap && oldWrap.querySelector('.af-map[data-ready]')) {
         newWrap.replaceWith(oldWrap);
@@ -3202,11 +3169,6 @@
     // Tocar un dato del resumen lo trae al input para corregirlo.
     const editRow = event.target.closest('[data-edit-field]');
     if (editRow && S.tr?.form && !S.busy) { syncFieldDock({edit: Number(editRow.dataset.editField)}); return; }
-    if (event.target.closest('[data-island-cancel-change]') && S.tr?.form && !S.busy) {
-      cancelChangeForm();
-      return;
-    }
-    if (event.target.closest('[data-island-submit-change]') && S.tr?.form && !S.busy) { submitChange(); return; }
     const cityButton = event.target.closest('[data-island-city]');
     if (cityButton) { islandCityKey = islandCityKey === cityButton.dataset.islandCity ? null : cityButton.dataset.islandCity; islandCityQuery = ''; renderQuoteIsland(); quoteIsland.querySelector('[data-island-city-search]')?.focus(); return; }
     if (event.target.closest('[data-island-swap]')) { [routeDraft.o, routeDraft.d] = [routeDraft.d, routeDraft.o]; renderQuoteIsland(); return; }
@@ -3234,7 +3196,6 @@
       updateQuotePrices();
       return;
     }
-    if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; if (S.tr.submitTried) renderQuoteIsland(); }
   });
 
   const pinEl = document.createElement('button');

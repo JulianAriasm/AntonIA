@@ -1942,6 +1942,8 @@ body .af-map-pin span.af-cpin-ground { width: 0; height: 0; border-radius: 0; ba
 .af-cpin { position: relative; display: block; }
 .af-cpin-float { display: flex; flex-direction: column; align-items: center; transition: transform .4s cubic-bezier(.3, 1.35, .5, 1); }
 body .af-map-pin .af-cpin-head { display: block; flex: none; width: 44px; height: 48px; margin: 0 -4px -8px; filter: none; }
+/* La cabeza va centrada bajo su nombre, justo sobre el punto que marca la ubicación. */
+body .af-map-pin.af-point-pin .af-cpin-head { align-self: center; margin-top: 0; }
 body .af-map-pin.af-point-pin .af-point-label { margin: 0 0 6px; }
 .af-cpin-ground { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; pointer-events: none; }
 .af-cpin-ground i { position: absolute; left: 0; top: 0; border-radius: 50%; translate: -50% -50%; }
@@ -2022,9 +2024,9 @@ body .af-chg-row .af-chg-card { border: 0; background: #1b1c1e; }
 
 /* Cambiar dirección · Figma 5309:29699: mismo mapa del seguimiento; abajo, panel glass (#0c0c0d al 40 % con blur de 16 px),
    radio 24, 20 px de aire y 24 px entre bloques. Los datos van como texto (el único input es el del chat) y el CTA mide 48 px. */
-body .af-chg-dir .af-trk-panel.af-dir-panel { gap: 0; padding: 20px; border: 0; border-radius: 24px; background: rgb(12 12 13 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body .af-chg-steps .af-trk-panel.af-dir-panel { gap: 0; padding: 20px; border: 0; border-radius: 24px; background: rgb(12 12 13 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 @container seguimiento (max-width: 619px) {
-  body .af-chg-dir .af-trk-panel.af-dir-panel { right: 0; bottom: 0; left: 0; width: 100%; max-height: calc(100% - 72px); padding: 20px; border-radius: 24px 24px 0 0; }
+  body .af-chg-steps .af-trk-panel.af-dir-panel { right: 0; bottom: 0; left: 0; width: 100%; max-height: calc(100% - 72px); padding: 20px; border-radius: 24px 24px 0 0; }
 }
 /* Paso a paso · Figma 5328:12263, 5329:12596, 5329:12667 y 5329:12758: título, los datos ya dados (etiqueta 12/16 gris y valor 18/22)
    y lo que se pide ahora (14/18), a 16 px entre sí. El título queda a 4 px del primero, como en Figma. */
@@ -2034,6 +2036,12 @@ body .af-dir.af-island-change { display: flex; flex-direction: column; gap: 16px
 .af-dir-head strong, .af-dir-val { color: #fefefe; font: 600 18px/22px "Roboto", Arial, sans-serif; }
 .af-dir-box { display: flex; flex-direction: column; min-width: 0; border-radius: 4px; }
 .af-dir-val { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Textos largos (indicaciones, observaciones): 14/18 y hasta tres líneas. */
+.af-dir-val.is-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 14px; font-weight: 400; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }
+/* Mientras el pin elige la dirección, el panel ocupa hasta la mitad de la tarjeta y sus datos se deslizan: el mapa queda a la vista. */
+body .af-chg-steps[data-dir-step] .af-trk-panel.af-dir-panel { max-height: 68%; }
+body .af-chg-steps[data-dir-step="1"] .af-trk-panel.af-dir-panel { max-height: 50%; }
+.af-dir-panel.is-scrolled { -webkit-mask-image: linear-gradient(transparent, #000 44px); mask-image: linear-gradient(transparent, #000 44px); }
 body .af-dir .af-dir-ask { margin: 0; color: #fefefe; font: 400 14px/18px "Roboto", Arial, sans-serif; }
 /* Mientras el mapa se mueve, la Dirección se atenúa hasta que llega la calle a la que apunta el pin. */
 .af-dir-box .af-dir-val { transition: opacity .2s ease; }
@@ -2066,17 +2074,6 @@ body .af-dir .af-dir-ask { margin: 0; color: #fefefe; font: 400 14px/18px "Robot
 .af-field-menu { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; overflow: hidden; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; }
 .af-field-menu .af-city-list { gap: 4px; }
 body .af-field-menu .af-city-option.is-active { background: rgba(254, 254, 254, .08); }
-/* El input dividido en chips (tipo de vivienda): tres por fila en celular y una sola fila en escritorio. */
-/* El fondo tapa la conversación que pasa por detrás de la etiqueta. */
-.af-field-pick { display: flex; flex-direction: column; gap: 8px; border-radius: 22px; background: #0a0a0a; box-shadow: 0 0 12px 12px #0a0a0a; }
-.af-field-pick p { margin: 0; padding-inline: 4px; color: #adb0b4; font: 400 12px/16px var(--font, "Roboto", sans-serif); }
-.af-field-pick-row { position: relative; display: flex; gap: 8px; }
-.af-field-chip { flex: 1 1 0; min-width: 0; height: 44px; box-sizing: border-box; margin: 0; padding: 0 6px; overflow: hidden; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 22px; background: var(--background-container-surface, #000); color: #fefefe; font: 400 14px/20px var(--font, "Roboto", sans-serif); white-space: nowrap; cursor: pointer; transition: border-color .24s var(--ease-out), background-color .24s var(--ease-out); }
-.af-field-chip span { display: block; overflow: hidden; text-overflow: ellipsis; }
-.af-field-chip.is-skip { color: #adb0b4; }
-.af-field-chip:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
-.af-field-chip:is(:hover, [aria-pressed="true"]) { border-color: var(--field-active, #7e4fff); background: rgb(77 43 214 / .2); }
-.af-field-pick-row.is-morphing .af-field-chip { border-color: transparent; background: transparent; }
 .af-field-dock .af-field-copy input { transition: opacity .2s ease; }
 .af-field-dock.is-picking .af-field-copy input { opacity: .4; }
 /* Cambiar dirección · el input se ve como el del chat (Figma 5328:12263): caja #0c0c0d con borde #28292c, radio 24, 56 px de alto,
@@ -2089,10 +2086,15 @@ body .af-field-menu .af-city-option.is-active { background: rgba(254, 254, 254, 
 #home .field.is-lit { border-color: var(--field-active, #7e4fff) !important; }
 .af-field-dock.is-plain .af-field-box.is-lit-now { transition: box-shadow .24s var(--ease-out); }
 #home .field.is-lit-now { transition: none; }
+/* Mientras pasa el trazo, el borde del input del chat queda en reposo aunque tenga el cursor: así el morado se ve entrar. */
+#home .field.is-lighting { border-color: rgba(255, 255, 255, .14) !important; transition: none; }
 .af-field-dock.is-plain .af-field-copy label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .af-field-dock.is-plain .af-field-copy input { height: 20px; font: 400 16px/20px var(--font, "Roboto", sans-serif); }
 .af-field-dock.is-plain .af-field-copy input::placeholder { color: #787a84; font-size: 14px; }
 .af-field-dock.is-plain .af-field-send { width: 32px; height: 32px; }
+.af-field-dock.is-plain .af-field-skip { min-height: 32px; }
+/* Al pasar de chips a un dato escrito, el campo ya recibe el foco (y abre el teclado) mientras los chips se unen encima. */
+.af-field-dock.is-plain .af-field-copy.is-behind { position: absolute; opacity: 0; pointer-events: none; }
 /* Chips de vivienda dentro del input (Figma 5329:12667): 12/16, 7 × 14 px de aire, borde .5 px #5d5f67 y 4 px entre sí;
    el elegido, morado al 20 % sin borde. */
 .af-field-dock.is-plain .af-field-box.is-opts { padding: 11px; cursor: default; }
@@ -2109,7 +2111,10 @@ body .af-field-menu .af-city-option.is-active { background: rgba(254, 254, 254, 
 .af-field-confirm { display: flex; flex-direction: column; gap: 16px; border-radius: 24px; background: #0a0a0a; box-shadow: 0 0 12px 12px #0a0a0a; }
 /* El aviso va por delante del fondo difuminado de los términos. */
 .af-field-dock.is-plain .af-field-error { position: relative; z-index: 1; }
-body .af-field-dock .af-field-tyc { align-self: flex-start; }
+.af-field-terms { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.af-field-cancel { flex: none; min-height: 32px; margin: 0; padding: 0; border: 0; background: transparent; color: #fefefe; font: 500 14px/20px var(--font, "Roboto", sans-serif); text-decoration: underline; text-decoration-color: #7e8187; text-underline-offset: 4px; cursor: pointer; }
+.af-field-cancel:hover { text-decoration-color: #fefefe; }
+.af-field-cancel:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
 body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto", sans-serif); }
 .af-field-cta { display: grid; place-items: center; width: 100%; height: 48px; margin: 0; padding: 8px 24px; border: 0; border-radius: 48px; background: #fefefe; color: #2e3033; font: 600 16px/normal var(--font, "Roboto", sans-serif); cursor: pointer; }
 .af-field-cta:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }

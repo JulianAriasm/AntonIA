@@ -275,19 +275,21 @@
   // Focus de un solo campo: el accent entra por la izquierda y recorre el borde hasta cerrarlo, con el mismo frente suave de
   // origen y destino. Al terminar queda el borde real (.is-lit) justo donde acabó el trazo, y el halo entra suave.
   // El trazo va en el contenedor, no dentro del campo: el campo recorta lo que se sale de su caja.
+  // Si ya está encendido y cambia de dato, solo pasa el destello por el borde: el campo avisa que ahora pide otra cosa.
   const lighting = new WeakMap();
   function light(field) {
-    if (field.classList.contains('is-lit') || lighting.has(field)) return;
-    const host = field.offsetParent;
+    if (lighting.has(field)) return;
+    const host = field.offsetParent, again = field.classList.contains('is-lit');
     if (!active() || !host || !field.offsetWidth) { field.classList.add('is-lit'); return; }
+    if (!again) field.classList.add('is-lighting');
     const id = `af-lit-${++uid}`, svg = el('svg', {class: 'af-otp-fx', 'aria-hidden': 'true'}), defs = el('defs', {}, svg);
     svg.style.inset = 'auto'; svg.style.zIndex = 3;
     el('feGaussianBlur', {stdDeviation: 5}, el('filter', {id: `${id}-b`, x: '-20%', y: '-100%', width: '140%', height: '300%'}, defs));
     const gradient = (name, alphas) => {
       const grad = el('linearGradient', {id: `${id}-${name}`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, y2: 0}, defs);
-      return {grad, stops: alphas.map(alpha => el('stop', {'stop-color': `rgb(${ACCENT.join(' ')})`, 'stop-opacity': alpha}, grad))};
+      return {grad, stops: alphas.map(alpha => el('stop', {'stop-color': again ? mix(ACCENT, [255, 255, 255], .45) : `rgb(${ACCENT.join(' ')})`, 'stop-opacity': alpha}, grad))};
     };
-    const line = gradient('g', [1, 0]), front = gradient('f', [0, 1, 0]);
+    const line = gradient('g', again ? [0, 1, 0] : [1, 0]), front = gradient('f', [0, 1, 0]);
     const glow = el('path', {fill: 'none', 'stroke-width': 4, stroke: `url(#${id}-f)`, filter: `url(#${id}-b)`}, svg);
     const path = el('path', {fill: 'none', 'stroke-width': 1, stroke: `url(#${id}-g)`}, svg);
     const radius = parseFloat(getComputedStyle(field).borderTopLeftRadius) || 24;
@@ -301,17 +303,19 @@
       path.setAttribute('d', d); glow.setAttribute('d', d);
       line.grad.setAttribute('x2', W); front.grad.setAttribute('x2', W);
       const p = inOut(seg(t, 0, 460)), soft = lerp(12, 48, Math.sin(Math.PI * p)), x = lerp(-soft, W + soft, p);
-      put(line.stops, [(x - soft) / W, (x + soft) / W]);
-      put(front.stops, [(x - soft * 1.6) / W, x / W, (x + soft * 1.6) / W]);
+      const band = [(x - soft * 1.6) / W, x / W, (x + soft * 1.6) / W];
+      put(line.stops, again ? band : [(x - soft) / W, (x + soft) / W]);
+      put(front.stops, band);
       glow.setAttribute('opacity', (Math.sin(Math.PI * p) * .7).toFixed(3));
     };
     host.append(svg);
     let stopped = false;
-    lighting.set(field, () => { stopped = true; svg.remove(); lighting.delete(field); });
+    lighting.set(field, () => { stopped = true; svg.remove(); field.classList.remove('is-lighting'); lighting.delete(field); });
     draw(0);
     play(field, 480, t => { if (!stopped) draw(t); }).then(() => {
       if (stopped) return;
       lighting.delete(field);
+      field.classList.remove('is-lighting');
       field.classList.add('is-lit', 'is-lit-now');
       svg.remove();
       requestAnimationFrame(() => requestAnimationFrame(() => field.classList.remove('is-lit-now')));

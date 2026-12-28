@@ -234,7 +234,7 @@
       // y el mapa se mueve debajo; al soltar, avisa el punto (antonia:picked) para que la Dirección tome esa calle.
       // En el paso 2 («placed») el pin queda en el punto elegido. Fuera del cambio («route»), el seguimiento de siempre.
       const modeOf = () => { const step = el.closest('.af-chg-dir')?.dataset.dirStep; return step === '1' ? 'pick' : step ? 'placed' : 'route'; };
-      let mode = 'route', userMove = false;
+      let mode = 'route', userMove = false, traveling = false;
       const framePick = duration => map.easeTo({center: el.__pickAt, zoom: touched ? map.getZoom() : PICK_ZOOM, pitch: touched ? map.getPitch() : PITCH, bearing: touched ? map.getBearing() : BEARING, padding: framing(el), duration: calm.matches ? 0 : duration, easing: t => 1 - Math.pow(1 - t, 3)});
       const frame = duration => mode === 'route' ? frameRoute(map, el, duration) : framePick(duration);
       const syncMode = () => {
@@ -242,7 +242,8 @@
         if (next === mode) return false;
         const was = mode;
         mode = next;
-        if (mode !== 'route') el.__pickAt ||= route.at(-1);
+        // Al volver al seguimiento se olvida el punto elegido: el próximo cambio parte otra vez del destino del envío.
+        el.__pickAt = mode === 'route' ? null : el.__pickAt || route.at(-1);
         if (was === 'route') touched = false;
         // En el celular, un dedo mueve el mapa mientras se elige la dirección; en los demás modos, dos dedos (el chat sigue con uno).
         if (mode === 'pick' && matchMedia('(pointer: coarse)').matches) map.cooperativeGestures.disable(); else map.cooperativeGestures.enable();
@@ -260,6 +261,7 @@
       map.on('move', () => { if (mode === 'pick') hereHandle.setLngLat(map.getCenter()); });
       map.on('moveend', () => {
         here.classList.remove('is-lifted');
+        if (traveling) { traveling = false; if (!userMove && mode !== 'route') framePick(400); }
         if (!userMove) return;
         userMove = false;
         if (mode !== 'pick') return;
@@ -284,7 +286,17 @@
         const changed = syncMode();
         if (mode === 'route') { if (!touched) frameRoute(map, el, 600); return; }
         // No se interrumpe a la persona mientras mueve el mapa; si cambia el alto del panel, el pin vuelve a la zona libre.
-        if (!userMove) framePick(changed ? 1200 : 500);
+        if (!userMove && !traveling) framePick(changed ? 1200 : 500);
+      });
+      // Cambiar ciudad o destinatario: la cámara viaja a la ciudad elegida (el.__pickAt) y el pin queda allá, listo para la dirección.
+      el.addEventListener('antonia:goto', () => {
+        touched = false;
+        if (!ready || !el.__pickAt) return;
+        syncMode();
+        if (mode === 'route') return;
+        if (mode === 'placed') hereHandle.setLngLat(el.__pickAt);
+        map.flyTo({center: el.__pickAt, zoom: PICK_ZOOM, pitch: PITCH, bearing: BEARING, padding: framing(el), duration: calm.matches ? 0 : 2600, curve: 1.5});
+        traveling = !calm.matches;
       });
       // Cambio de guía: nueva ruta con la misma transición de entrada (vista baja que se abre hasta la ruta completa).
       el.addEventListener('antonia:route', event => {
@@ -317,18 +329,21 @@
       let map = null, selected = '', markers = new Map(), userMarker = null;
       const pinHTML = name => PIN(`<span class="af-point-label">${name.replace(/^Punto Inter\s*/i, '').replace(/^·\s*/, '')}</span>`);
       function paint() { markers.forEach((pin, name) => { const on = name === selected; pin.classList.toggle('is-selected', on); pin.setAttribute('aria-pressed', String(on)); }); }
-      // Si un panel flota sobre el mapa (cambio con punto Inter), los puntos se encuadran en el espacio libre a su derecha.
+      // Si un panel flota sobre el mapa (cambio con punto Inter), los puntos se encuadran en el espacio libre: a su derecha o,
+      // cuando ocupa todo el ancho (celular), encima.
       function panelInset() {
         const panel = el.closest('.af-chg-map')?.querySelector('.af-chg-panel');
-        if (!panel) return 0;
-        const box = el.getBoundingClientRect(), pr = panel.getBoundingClientRect();
-        return pr.width && pr.right > box.left ? Math.min(Math.round(pr.right - box.left), Math.round(box.width * .6)) : 0;
+        const box = el.getBoundingClientRect(), pr = panel?.getBoundingClientRect();
+        if (!pr?.width) return {left: 0, bottom: 0};
+        if (pr.width >= box.width * .9) return {left: 0, bottom: Math.min(Math.round(box.bottom - pr.top), Math.round(box.height * .6))};
+        return {left: Math.max(0, Math.min(Math.round(pr.right - box.left), Math.round(box.width * .6))), bottom: 0};
       }
       function fitAll(duration) {
         if (!map) return;
         const bounds = points.reduce((b, p) => b.extend(p.at), new maplibregl.LngLatBounds(points[0].at, points[0].at));
         if (userMarker) bounds.extend(userMarker.getLngLat());
-        map.fitBounds(bounds, {padding: {top: 70, right: 70, bottom: 50, left: 50 + panelInset()}, maxZoom: 16, duration: calm.matches ? 0 : duration});
+        const inset = panelInset();
+        map.fitBounds(bounds, {padding: {top: 90, right: 70, bottom: 50 + inset.bottom, left: 50 + inset.left}, maxZoom: 16, duration: calm.matches ? 0 : duration});
       }
       function build() {
         if (map || !window.maplibregl || !el.isConnected || !el.clientWidth) return;
@@ -372,7 +387,7 @@
           const changed = name !== selected;
           selected = name || ''; paint();
           const point = points.find(p => p.name === selected);
-          if (map && point && changed) map.easeTo({center: point.at, padding: {top: 0, right: 0, bottom: 0, left: panelInset()}, zoom: Math.max(map.getZoom(), 16), duration: calm.matches ? 0 : 700, easing: t => 1 - Math.pow(1 - t, 3)});
+          if (map && point && changed) map.easeTo({center: point.at, padding: {top: 0, right: 0, ...panelInset()}, zoom: Math.max(map.getZoom(), 16), duration: calm.matches ? 0 : 700, easing: t => 1 - Math.pow(1 - t, 3)});
         }
       };
     }
