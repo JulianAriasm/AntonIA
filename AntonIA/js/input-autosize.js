@@ -1,4 +1,5 @@
-// Móvil · el input crece con el texto (hasta 80 px sobre su alto) y vuelve al de reposo al vaciarse: 118 px en el home, 58 px en el chat.
+// El input crece con el texto (hasta 80 px sobre su alto) y vuelve al de reposo al vaciarse: 58 px en el chat, en celular y web,
+// y 118 px en el home del celular. El home web conserva su alto fijo.
 (() => {
   'use strict';
   const field = document.querySelector('#message-field'), input = document.querySelector('#message');
@@ -8,7 +9,7 @@
   let last = '';
   function fit() {
     let next = '';
-    if (mobile.matches && input.value) {
+    if ((mobile.matches || home?.classList.contains('is-chat')) && input.value) {
       const rest = parseFloat(getComputedStyle(field).getPropertyValue('--field-rest')) || 58;
       const height = input.style.height;
       input.style.height = '0px';

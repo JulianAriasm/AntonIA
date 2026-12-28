@@ -1832,29 +1832,48 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
   #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
 }
 
-/* Móvil · origen y destino en el lugar del input (Figma 4093:89858): tarjeta de 24 px de radio y 16 px de aire, campos de
+/* Web · input del chat. En el home conserva sus dos filas; al comenzar la conversación se recoge a una sola fila de 58 px,
+   como en celular, para que al transformarse (ciudades, datos, términos) casi no cambie de alto. Crece si el texto lo pide. */
+@media (min-width: 761px) {
+  #home.is-chat .field { transition: border-color var(--transition), background var(--transition), height .5s cubic-bezier(.32, .72, 0, 1), border-radius .5s cubic-bezier(.32, .72, 0, 1); }
+  #home.is-chat .field:not(.is-dictating) { --field-rest: 58px; --field-actions: 92px; height: var(--field-h, var(--field-rest)); border-radius: 24px; }
+  #home.is-chat .field:not(.is-dictating):has(> .input-artifact:not([hidden])) { --field-actions: 132px; }
+  #home.is-chat .field:not(.is-dictating)::before, #home.is-chat .field:not(.is-dictating)::after { border-radius: 23px; }
+  #home.is-chat .field:not(.is-dictating) label,
+  #home.is-chat .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) label { top: 18px; right: var(--field-actions); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #home.is-chat .field:not(.is-dictating) textarea,
+  #home.is-chat .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) textarea { padding: 18px var(--field-actions) 18px 22px; scrollbar-width: none; }
+  #home.is-chat .field:not(.is-dictating) > :is(.send, .expand) { right: 12px; bottom: 12px; width: 32px; height: 32px; padding: 8px; }
+  #home.is-chat .field:not(.is-dictating) > .send { display: grid; place-items: center; }
+  #home.is-chat .field:not(.is-dictating) > .send img { width: 16px; height: 16px; }
+  #home.is-chat .field:not(.is-dictating) > .input-add { right: 52px; bottom: 12px; }
+  #home.is-chat .field:not(.is-dictating) > .input-artifact:not([hidden]) { right: 92px; bottom: 12px; }
+  #home.is-chat .field:not(.is-dictating) > .attachment-menu { bottom: 11px; }
+  /* Con el menú de adjuntos abierto, el texto cede el espacio a las opciones. */
+  #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
+}
+
+/* Celular y web · origen y destino en el lugar del input (Figma 4093:89858): tarjeta de 24 px de radio y 16 px de aire, campos de
    48 px y radio 12, y lista de ciudades a 12 px por encima. Mientras está, el input del chat se oculta. */
 .af-route-dock { display: none; }
-@media (max-width: 760px) {
-  #home.is-chat.is-route-entry > .interaction > :not(.af-route-dock) { display: none; }
-  #home.is-chat > .interaction > .af-route-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
-  #home.is-chat > .interaction > .af-route-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
-  /* Recorrido extra: el mensaje del agente puede subir hasta el header aunque el teclado esté abierto. */
-  #home.is-chat.is-route-entry > .conversation::after { content: ''; flex: none; height: 96px; }
-  .af-route-dock .af-card.af-quote-card.af-route-card { box-sizing: border-box; width: 100%; padding: 0; gap: 0; border: 0; border-radius: 12px; background: none; }
-  .af-route-dock .af-route-card > * { flex: none; }
-  .af-route-dock .af-route-fields.is-morphing input { caret-color: transparent; }
-  .af-route-dock .af-route-field { cursor: text; }
-  .af-route-dock .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
-  .af-route-dock .af-route-field.is-open img { transform: rotate(180deg); }
-  /* 16 px al escribir: con menos, iOS hace zoom al enfocar. El placeholder conserva los 14 px del diseño. */
-  .af-route-dock input.af-route-value { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; text-overflow: ellipsis; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/20px var(--font, "Roboto", sans-serif); }
-  .af-route-dock input.af-route-value::placeholder { color: var(--color-ds-text-field-label, #e4e7ea); font-size: 14px; opacity: 1; transition: color .24s var(--ease-out); }
-  .af-route-dock input.af-route-value:focus::placeholder { color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); }
-  .af-route-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; overflow: hidden; }
-  .af-route-menu[hidden] { display: none; }
-  .af-route-menu .af-city-list { gap: 4px; }
-}
+#home.is-chat.is-route-entry > .interaction > :not(.af-route-dock) { display: none; }
+#home.is-chat > .interaction > .af-route-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-route-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+/* Recorrido extra: el mensaje del agente puede subir hasta el header aunque el teclado esté abierto. */
+#home.is-chat.is-route-entry > .conversation::after { content: ''; flex: none; height: 96px; }
+.af-route-dock .af-card.af-quote-card.af-route-card { box-sizing: border-box; width: 100%; padding: 0; gap: 0; border: 0; border-radius: 12px; background: none; }
+.af-route-dock .af-route-card > * { flex: none; }
+.af-route-dock .af-route-fields.is-morphing input { caret-color: transparent; }
+.af-route-dock .af-route-field { cursor: text; }
+.af-route-dock .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+.af-route-dock .af-route-field.is-open img { transform: rotate(180deg); }
+/* 16 px al escribir: con menos, iOS hace zoom al enfocar. El placeholder conserva los 14 px del diseño. */
+.af-route-dock input.af-route-value { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; text-overflow: ellipsis; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/20px var(--font, "Roboto", sans-serif); }
+.af-route-dock input.af-route-value::placeholder { color: var(--color-ds-text-field-label, #e4e7ea); font-size: 14px; opacity: 1; transition: color .24s var(--ease-out); }
+.af-route-dock input.af-route-value:focus::placeholder { color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); }
+.af-route-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; overflow: hidden; }
+.af-route-menu[hidden] { display: none; }
+.af-route-menu .af-city-list { gap: 4px; }
 @media (max-width: 350px) {
   body .af-route-card .af-route-fields { gap: 8px; }
   body .af-route-card .af-route-field { gap: 4px; padding-inline: 8px; }
@@ -2073,7 +2092,7 @@ body .af-dir .af-dir-ask { margin: 0; color: #fefefe; font: 400 14px/18px "Robot
 .af-field-error { display: flex; align-items: center; gap: 8px; margin: 0; padding-inline: 4px; color: var(--error-text, #ffc2c2); font: 500 14px/18px var(--font, "Roboto", sans-serif); }
 .af-field-menu { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; overflow: hidden; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; }
 .af-field-menu .af-city-list { gap: 4px; }
-body .af-field-menu .af-city-option.is-active { background: rgba(254, 254, 254, .08); }
+body :is(.af-field-menu, .af-route-menu) .af-city-option.is-active { background: rgba(254, 254, 254, .08); }
 .af-field-dock .af-field-copy input { transition: opacity .2s ease; }
 .af-field-dock.is-picking .af-field-copy input { opacity: .4; }
 /* Cambiar dirección · el input se ve como el del chat (Figma 5328:12263): caja #0c0c0d con borde #28292c, radio 24, 56 px de alto,
@@ -2120,6 +2139,11 @@ body .af-field-menu .af-city-option.is-active { background: rgba(254, 254, 254, 
 body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto", sans-serif); }
 .af-field-cta { display: grid; place-items: center; width: 100%; height: 48px; margin: 0; padding: 8px 24px; border: 0; border-radius: 48px; background: #fefefe; color: #2e3033; font: 600 16px/normal var(--font, "Roboto", sans-serif); cursor: pointer; }
 .af-field-cta:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+@media (min-width: 761px) {
+  /* El dato que se pide queda en el mismo lugar y tamaño que el texto del input del chat: solo cambia lo que dice. */
+  .af-field-dock.is-plain .af-field-box:not(.is-opts) { padding-left: 21px; }
+  .af-field-dock.is-plain .af-field-copy input::placeholder, .af-route-dock input.af-route-value::placeholder { font-size: 16px; }
+}
 /* Los datos del resumen se tocan para corregirlos en el input. */
 [data-edit-field] { cursor: pointer; }
 [data-edit-field]:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
