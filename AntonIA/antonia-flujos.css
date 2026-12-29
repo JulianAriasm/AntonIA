@@ -1413,13 +1413,6 @@ body.af-vivo-on .af-pin { display: none !important; }
 /* Resumen final: desenfoque y subida de abajo hacia arriba al mismo tiempo. */
 @keyframes af-blur-rise { from { opacity: 0; filter: blur(18px); transform: translateY(32px); } to { opacity: 1; filter: blur(0); transform: none; } }
 /* El cotizador y cambios usan la entrada estilo Apple (rise, en antonia-flujos.js), salvo el resumen final del cotizador, que conserva el desenfoque. */
-.float-island:not(.is-kept) .af-island-quote:has(.af-qr) > *,
-.float-island:not(.is-kept) .af-island-quote .af-qr > * { animation: af-blur-rise .9s cubic-bezier(.33, 1, .68, 1) both; }
-.float-island:not(.is-kept) .af-island-quote:has(.af-qr) > :nth-child(2) { animation-delay: .08s; }
-.float-island:not(.is-kept) .af-island-quote .af-qr > :nth-child(1) { animation-delay: .16s; }
-.float-island:not(.is-kept) .af-island-quote .af-qr > :nth-child(2) { animation-delay: .22s; }
-.float-island:not(.is-kept) .af-island-quote .af-qr > :nth-child(3) { animation-delay: .28s; }
-.float-island:not(.is-kept) .af-island-quote .af-qr > :nth-child(4) { animation-delay: .34s; }
 .float-island:not(.is-kept) .af-trk-map .af-trk-panel { animation: af-blur-in .8s cubic-bezier(.22, 1, .36, 1) .12s both; }
 .float-island:not(.is-kept) .af-trk-map .af-trk-panel > * { animation: af-blur-in .8s cubic-bezier(.22, 1, .36, 1) both; }
 .float-island:not(.is-kept) .af-trk-map .af-trk-panel > :nth-child(2) { animation-delay: .2s; }
@@ -1442,7 +1435,6 @@ body.af-vivo-on .af-pin { display: none !important; }
 
 /* Desglose colapsado: no debe verse nada. La entrada con desenfoque no aplica al desglose (forzaba su opacidad a 1)
    y el contenedor recorta su contenido mientras está cerrado. */
-.float-island .af-island-quote .af-qr > .af-qr-fees { animation: none; }
 .af-island-final > .af-qr-fees { overflow: hidden; }
 .af-island-final > .af-qr-fees:not(.is-open) { visibility: hidden; transition: grid-template-rows .5s var(--ease-sheet), opacity .3s var(--ease-out), margin .5s var(--ease-sheet), visibility 0s .5s; }
 .af-island-final > .af-qr-fees.is-open { visibility: visible; }
@@ -1617,43 +1609,38 @@ body .artifact-menu > button:hover, body .artifact-menu > button:focus-visible {
 
 /* Resultado de cotización · Figma 5171:47292 (cerrado) y 5175:184 (desglose abierto). Solo aspecto: la entrada con
    desenfoque, el despliegue del desglose y los chips conservan su comportamiento. */
-body .float-island:has(.af-qr) .float-island__surface { padding: 20px; }
-body .float-island:has(.af-qr) .float-island__surface::before { border-color: #28292c; border-radius: 24px; }
 body .af-island-quote:has(.af-qr) { font-family: "Roboto", Arial, sans-serif; }
 body .af-island-quote:has(.af-qr) .af-island-head { position: relative; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; letter-spacing: 0; }
-body .af-island-quote:has(.af-qr) .af-island-head > span { gap: 4px; color: #5d5f67; font: 500 11px/14px "Roboto", Arial, sans-serif; }
-body .af-island-quote:has(.af-qr) .af-island-head > strong { max-width: 100%; color: #fefefe; font: 700 18px/24px "Roboto", Arial, sans-serif; word-spacing: .22em; }
+body .af-island-quote:has(.af-qr) .af-island-head > span { gap: 4px; color: #5d5f67; font: 500 13px/16px "Roboto", Arial, sans-serif; }
+body .af-island-quote:has(.af-qr) .af-island-head > strong { max-width: 100%; color: #fefefe; font: 700 20px/26px "Roboto", Arial, sans-serif; word-spacing: .22em; }
 body .af-island-quote:has(.af-qr) .af-island-info img { width: 14px; height: 14px; }
 body .af-island-quote:has(.af-qr) .af-island-processes { position: absolute; top: 0; right: 0; }
 /* Chips en una sola línea con deslizamiento lateral: llegan hasta el borde de la tarjeta para que se note que hay más. */
 body .af-island-quote:has(.af-qr) .af-svc-cards { display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: auto; margin: 16px -19px 32px; padding: 0 19px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-padding-inline: 19px; scrollbar-width: none; }
 body .af-island-quote:has(.af-qr) .af-svc-cards::-webkit-scrollbar { display: none; }
-body .af-island-quote:has(.af-qr) .af-svc-card { flex: none; padding: 7px 14px; border-color: #5d5f67; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; }
+body .af-island-quote:has(.af-qr) .af-svc-card { flex: none; padding: 7px 14px; border-color: #5d5f67; font: 400 14px/18px "Roboto", Arial, sans-serif; letter-spacing: 0; }
 body .af-island-quote:has(.af-qr) .af-svc-card[aria-pressed="true"] { border-color: transparent; background: #303134; }
 body .af-qr { gap: 0; padding: 0; }
 body .af-qr-rows { gap: 12px; padding: 0 0 16px; border-bottom: .5px solid rgb(93 95 103 / .5); }
-body .af-qr-row > span { color: #5d5f67; font: 400 12px/16px "Roboto", Arial, sans-serif; }
-body .af-qr-row > b { min-width: 0; font: 500 14px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-row > span { color: #5d5f67; font: 400 14px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-row > b { min-width: 0; font: 500 16px/20px "Roboto", Arial, sans-serif; text-align: right; white-space: normal; }
 body .af-qr-cod.af-toggle-row { display: flex; justify-content: space-between; width: 100%; height: 20px; margin-top: 16px; }
-body .af-qr-cod b { font: 500 14px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-cod b { font: 500 16px/20px "Roboto", Arial, sans-serif; }
 body .af-qr-cod input { width: 36px; }
 body .af-qr-cod input:checked::before { transform: translateX(16px); }
 body .af-island-final > .af-qr-fees.is-open { margin-block: 16px 0; }
 /* El aire vertical va en separadores (8 px + 4 del gap) para que el bloque pueda recogerse hasta 0. */
 body .af-qr-fees > .af-qr-fees-inner { gap: 4px; padding: 0 14px; border-radius: 8px; background: rgb(255 255 255 / .04); }
 .af-qr-fees-inner::before, .af-qr-fees-inner::after { content: ''; flex: none; height: 8px; }
-body .af-qr-fees-inner > div { line-height: 16px; }
-body .af-qr-fees > .af-qr-fees-inner > div > span { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+body .af-qr-fees-inner > div { line-height: 18px; }
+body .af-qr-fees > .af-qr-fees-inner > div > span { color: #8a8c97; font: 400 14px/18px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 body .af-qr-fees > .af-qr-fees-inner > div > span:first-child { color: #5d5f67; }
 body .af-qr-total { margin-top: 16px; padding: 0; }
-body .af-qr-total > span:first-child { color: #dbdde0; font: 400 13px/18px "Roboto", Arial, sans-serif; }
-body .af-qr-total-end b { font: 700 20px/26px "Roboto", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+body .af-qr-total > span:first-child { color: #dbdde0; font: 400 15px/20px "Roboto", Arial, sans-serif; }
+body .af-qr-total-end b { font: 700 24px/30px "Roboto", Arial, sans-serif; font-variant-numeric: tabular-nums; }
 
 /* Resplandor accent en los artifacts finales (resumen del cotizador y panel de info sobre el mapa): un brillo radial
    tenue que nace abajo a la izquierda, como la referencia, sobre el fondo y el stroke que ya tenían. */
-body .float-island:has(.af-qr) .float-island__surface::before {
-  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .35) 0%, rgb(126 79 255 / .135) 45%, transparent 75%), #0c0c0d;
-}
 body .af-trk-map .af-trk-panel {
   background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .069) 48%, transparent 78%), rgb(0 0 0 / .4);
 }
@@ -2315,3 +2302,27 @@ body .af-parcel-panel .af-parcel-row { align-items: center; gap: 12px; min-heigh
   .af-parcel-own .af-field-box { min-height: 56px; padding: 11px 11px 11px 15px; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .af-parcel-fold { transition: none; } }
+
+/* ======== Resumen de la cotización: sale desde detrás del input y queda pegado a él, al 90 % de su ancho ======== */
+.af-quote-dock { position: absolute; z-index: -1; bottom: calc(100% - 24px); left: 5%; width: 90%; clip-path: inset(-120px -48px 0); font-family: "Roboto", Arial, sans-serif; pointer-events: auto; }
+#home:not(.is-chat) .af-quote-dock { display: none; }
+.af-quote-dock.is-leaving { pointer-events: none; }
+/* Al desplazarse, el chat se desvanece al llegar al panel: no asoma por los lados. */
+.af-quote-dock::before { content: ''; position: absolute; z-index: -1; inset: -16px -5.5556% 0; background: linear-gradient(rgb(10 10 10 / 0), #0a0a0a 40px); pointer-events: none; transition: opacity .3s var(--ease-out); }
+.af-quote-dock:is(.is-leaving, .is-away)::before { opacity: 0; }
+/* Mismo contenedor con muesca de ciudades, sin borde inferior a la vista: queda detrás del input. */
+.af-qd-card { position: relative; isolation: isolate; transition: transform .42s cubic-bezier(.32, .72, 0, 1); }
+.af-quote-dock.is-away .af-qd-card { transform: translateY(100%); }
+.af-qd-card::before { content: ''; position: absolute; z-index: -2; inset: 0; box-sizing: border-box; border: 0 solid transparent; border-width: 60px 60px 24px 24px; border-image: url("assets/input-frame.svg") 180 180 72 72 fill stretch; pointer-events: none; }
+.af-qd-card::after { content: ''; position: absolute; z-index: -1; inset: 72px 1px 1px; border-radius: 0 0 23px 23px; background: radial-gradient(80% 70% at 32% 112%, rgb(126 79 255 / .35) 0%, rgb(126 79 255 / .135) 45%, transparent 75%); pointer-events: none; }
+.af-qd-scroll { box-sizing: border-box; padding: 20px 20px 44px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.af-qd-scroll::-webkit-scrollbar { display: none; }
+.af-qd-in.af-island-quote { width: 100%; }
+body .af-qd-in.af-island-quote .af-island-head { padding-right: 44px; }
+.af-qd-fold { display: grid; grid-template-rows: 1fr; margin-inline: -20px; transition: grid-template-rows .42s cubic-bezier(.32, .72, 0, 1), opacity .24s var(--ease-out); }
+.af-qd-fold-in { min-width: 0; min-height: 0; padding-inline: 20px; overflow: hidden; }
+.af-quote-dock.is-compact .af-qd-fold { grid-template-rows: 0fr; opacity: 0; }
+.af-quote-dock.is-compact .af-qr-fees-toggle { visibility: hidden; }
+/* Con poco alto libre, el aire de arriba cede antes que la distancia al panel. */
+#home.is-chat > .conversation { padding-top: min(calc(max(144px, env(safe-area-inset-top) + 128px) + var(--chat-top-extra, 0px)), max(48px, var(--genui-viewport-height, 100dvh) - var(--chat-bottom-space, 158px))); }
+@media (prefers-reduced-motion: reduce) { .af-qd-fold, .af-qd-card { transition: none; } }

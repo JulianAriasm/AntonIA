@@ -281,7 +281,6 @@
   const arrow = `<img class="af-arrow" src="${A}arrow-right.svg" width="20" height="20" alt="hacia">`;
   const quoteArrow = `<img class="af-arrow" src="assets/option-card/quote-arrow.svg" width="20" height="20" alt="hacia">`;
   let chatFeesOpen = false;
-  let islandFeesOpen = false;
   function quoteCardHead(routeLabel, {collapsible = false, collapsed = false, summary = '', info = true} = {}) {
     // El cotizador ya no muestra botón para colapsar o expandir la tarjeta.
     const toggle = false && collapsible
@@ -415,9 +414,9 @@
     finishParcel(item);
   }
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
-  function finalServiceCardsHTML() {
+  function finalServiceCardsHTML(chosen = S.quote?.svc.name) {
     const pills = SERVICES.map((s, i) => {
-      const selected = S.quote?.svc.name === s.name;
+      const selected = chosen === s.name;
       const label = s.days.toLowerCase().replace(/\bdia\b/g, 'día');
       return `<button type="button" class="af-svc-card" data-svc-card="${i}" aria-pressed="${selected}">${esc(label)}</button>`;
     }).join('');
@@ -2213,7 +2212,7 @@
      depende de ella y lo cierra de nuevo. Los de una cotización o verificación anterior quedan solo como registro. */
   const STEP_NAMES = {route: 'Origen y destino', parcel: 'Tipo de envío', value: 'Valor declarado', role: 'Tipo de usuario', opts: 'Cambio'};
   let stepCount = 0;
-  const allSteps = () => [...conv.querySelectorAll('.af-step')];
+  const allSteps = () => [...conv.querySelectorAll('.af-step:not([data-step="quote"])')];
   const optName = id => id === 'info' ? 'Información del envío' : CAMBIOS[id];
   function stepValue(el) {
     const d = S.d;
@@ -2278,6 +2277,7 @@
     el.classList.toggle('is-open', open);
     el.querySelector('.af-step-head').setAttribute('aria-expanded', String(open));
     el.querySelector('.af-step-body').inert = !open;
+    fitQuote();
     if (artifactHeld) followArtifact(560);
     if (!open) { el.querySelector('.af-step-in').firstElementChild?.stepReset?.(); return; }
     el.querySelectorAll('.af-step-in :is(button, input)').forEach(node => { node.disabled = !!node.dataset.opt && node.dataset.opt !== 'info' && agotado(node.dataset.opt); });
@@ -2309,6 +2309,7 @@
   }
   function stepClick(event, el) {
     const target = event.target;
+    if (el.dataset.step === 'quote') return toggleQuote(el);
     if (target.closest('[data-step-toggle]')) { if (!S.busy) setStep(el, !el.classList.contains('is-open')); return; }
     if (S.busy || !stepLive(el)) return;
     const choice = target.closest('[data-parcel-size], [data-role], [data-opt]');
@@ -2538,6 +2539,7 @@
   function reveal() { conv.hidden = false; home.classList.add('is-chat'); }
   // Burbuja de usuario con el mismo marcado del home (para acciones con botones).
   function userBubble(text) {
+    closeQuote();
     const message = document.createElement('article');
     message.className = 'message-user';
     const p = document.createElement('p'); p.textContent = text;
@@ -2577,7 +2579,9 @@
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
-  const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : parcelDock?.el.isConnected ? parcelDock.el : form).getBoundingClientRect().top;
+  const inputTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : parcelDock?.el.isConnected ? parcelDock.el : form).getBoundingClientRect().top;
+  // Con la cotización abierta sobre el input, el chat termina donde empieza ella.
+  const composerTopY = () => inputTopY() - quoteHeight();
   let trackPanelH = null;
   // Lo último de la conversación (mensaje, tarjeta o artifact) siempre queda a 24 px del input, en todos los pasos. Mientras el
   // input o el contenido cambian de alto, la conversación los acompaña cuadro a cuadro; lo nuevo llega suave.
@@ -2601,7 +2605,7 @@
   }
   // El final del recorrido coincide con los 24 px: al desplazarse hasta abajo, la distancia es la misma.
   function setBottomSpace() {
-    const next = `${Math.max(ARTIFACT_GAP, Math.ceil(conv.getBoundingClientRect().bottom - contentLimit() + ARTIFACT_GAP))}px`;
+    const next = `${Math.max(ARTIFACT_GAP, Math.ceil(Math.min(conv.getBoundingClientRect().bottom, home.getBoundingClientRect().bottom) - contentLimit() + ARTIFACT_GAP))}px`;
     if (conv.style.getPropertyValue('--chat-bottom-space') !== next) conv.style.setProperty('--chat-bottom-space', next);
   }
   const atChatEnd = () => conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 2;
@@ -2654,7 +2658,7 @@
     const trk = floatIsland.element.hidden || !floatIsland.element.isConnected ? null : floatIsland.element.querySelector('.af-trk-map');
     if (!trk) return null;
     const composerEl = document.querySelector('#composer');
-    const composerTop = composerTopY();
+    const composerTop = inputTopY();
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
     // La tarjeta ocupa todo el alto disponible: 10 px bajo el header, 24 px sobre el input y 1 px de borde a cada lado.
     trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 12 - ARTIFACT_GAP));
@@ -2666,6 +2670,7 @@
 
 
   function agent(html, pre = [], extra = []) {
+    closeQuote();
     unmountRouteDock(); unmountParcelDock(); unmountValueDock(); unmountOtpDock();
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
@@ -2870,9 +2875,10 @@
   }
   function respond(text) {
     const isQuoteIntent = /cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text);
+    // Con una cotización ya hecha (aunque en medio se haya rastreado una guía), pedir otra empieza de cero.
+    if (isQuoteIntent && S.quote && (S.step >= 5 || S.step === 0)) { quoteSerial++; S.tr = null; S.d = {}; S.quote = null; S.step = 0; quoteIslandOpen = false; quoteAutoOpened = false; chatFeesOpen = false; }
     if (S.step === 0 && isQuoteIntent) { S.tr = null; VIVO.tipo = 'cotizacion'; if (quoteSavedStep && !S.quote) S.step = quoteSavedStep; }
     if (S.step === 0 && !isQuoteIntent) return agent('Puedo ayudarte a <b>cotizar un envío</b> o a <b>rastrear una guía</b>. ¿Qué necesitas?');
-    if (S.step >= 5 && isQuoteIntent) { quoteSerial++; S.tr = null; S.d = {}; S.quote = null; S.step = 0; quoteIslandOpen = false; quoteAutoOpened = false; chatFeesOpen = false; islandFeesOpen = false; }
 
     const route = parseRoute(text);
     const item = parseItem(text);
@@ -2927,9 +2933,8 @@
     if (bubble) userBubble(`${svc.name} · ${fmt(p.total)}`);
     spin('Estamos calculando tu cotización'); await wait(1600);
     S.step = 5;
-    quoteIslandOpen = true;
-    quoteAutoOpened = true;
     agent('Listo, esta es tu cotización. <b>¿Con qué otro servicio quieres que te ayude?</b>');
+    presentQuote();
   }
   async function modify(bubble = true) {
     if (S.busy || !S.tr) return;
@@ -3320,24 +3325,154 @@
       return `<button type="button" class="af-island-city-option" data-island-city-value="${esc(value)}">${esc(label)}</button>`;
     }).join('') : '<p class="af-island-empty">No encontramos esa ciudad.</p>';
   }
-  function quoteIslandHTML() {
-    const d = S.d, route = d.route || routeDraft;
-    const routeArrow = S.step >= 5 && S.quote ? '➞' : '→';
-    const routeLabel = route.o && route.d ? `${esc(route.o)} ${routeArrow} ${esc(route.d)}` : route.o ? `${esc(route.o)} ${routeArrow} Destino` : route.d ? `Origen ${routeArrow} ${esc(route.d)}` : `Origen ${routeArrow} Destino`;
-    const head = `<div class="af-island-head"><span>Cotización <button type="button" class="af-island-info" aria-label="Información de la cotización" data-quote-info><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${routeLabel}</strong>${processItems().length > 1 ? `<button type="button" class="af-island-processes" aria-label="Ver ${processItems().length} procesos">${processItems().length}</button>` : ''}</div>`;
-    let body = '';
-    if (S.step >= 5 && S.quote) {
-      const p = S.quote.p;
-      const chevron = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-      // Resultado de cotización · Figma 5171:47292, desglose abierto 5175:184.
-      const chevronImg = `<img src="${A}quote-chevron.svg" width="24" height="24" alt="">`;
-      body = `${finalServiceCardsHTML()}<div class="af-island-final af-qr"><div class="af-qr-rows"><div class="af-qr-row"><span>Tipo de envío</span><b>${esc(S.quote.svc.name)}</b></div><div class="af-qr-row"><span>Contenido</span><b>${esc(d.item.name)} · ${esc(low(d.item.weightLabel || `${d.item.kg} kg`))}</b></div><div class="af-qr-row"><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><label class="af-qr-cod af-toggle-row"><b>Pago en casa</b><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label><div class="af-island-fees af-qr-fees${islandFeesOpen ? ' is-open' : ''}" id="af-qr-fees"><div class="af-qr-fees-inner"><div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div></div><div class="af-qr-total"><span>Costo aproximado</span><span class="af-qr-total-end"><button type="button" class="af-qr-fees-toggle" data-toggle-fees="island" aria-controls="af-qr-fees" aria-expanded="${islandFeesOpen}" aria-label="${islandFeesOpen ? 'Ocultar' : 'Ver'} desglose de costos">${chevronImg}</button><b>${fmt(p.total)}</b></span></div></div>`;
-    } else if (d.item && d.value != null) {
-      body = `<div class="af-island-service-summary"><div><span>Contenido</span><div><b>${esc(d.item.name)}</b><strong>${esc(d.item.weightLabel || '')}</strong></div></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div>`;
-    } else if (d.item) {
-      body = `<div class="af-island-content-summary"><span>Contenido</span><div><b>${esc(d.item.name)}</b><strong>${esc(d.item.weightLabel || '')}</strong></div></div>`;
+  /* ======== Resumen de la cotización ========
+     Se despliega desde detrás del input y queda pegado a él, al 90 % de su ancho, mientras el chat se desplaza por detrás. Al
+     cerrarlo (con la ✕ o al escribir otra cosa) queda el input solo y, en el chat, una línea que lo vuelve a abrir. */
+  const QUOTE_TUCK = 24; // Lo que se esconde detrás del input.
+  // Una entrada por cotización: conserva sus datos aunque después se empiece otra.
+  let quoteRecs = [], quoteDock = null;
+  const quoteHeight = () => quoteDock && !quoteDock.el.classList.contains('is-away') ? Math.max(0, quoteDock.el.offsetHeight - QUOTE_TUCK) : 0;
+  const quoteRoute = d => `${d.route.o} ➞ ${d.route.d}`;
+  const quoteContent = d => `${d.item.name} · ${low(d.item.weightLabel || `${d.item.kg} kg`)}`;
+  const quoteFeesHTML = p => `<div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}`;
+  // Resultado de cotización · Figma 5171:47292, desglose abierto 5175:184.
+  function quoteHTML({d, quote: {svc, p}, fees}) {
+    return `<div class="af-island-head"><span>Cotización <button type="button" class="af-island-info" aria-label="Información de la cotización" data-quote-info><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${esc(quoteRoute(d))}</strong></div><div class="af-qd-fold"><div class="af-qd-fold-in">${finalServiceCardsHTML(svc.name)}<div class="af-island-final af-qr"><div class="af-qr-rows"><div class="af-qr-row"><span>Tipo de envío</span><b data-q="svc">${esc(svc.name)}</b></div><div class="af-qr-row"><span>Contenido</span><b data-q="item">${esc(quoteContent(d))}</b></div><div class="af-qr-row"><span>Valor declarado</span><b data-q="value">${fmt(d.value)}</b></div></div><label class="af-qr-cod af-toggle-row"><b>Pago en casa</b><input type="checkbox" role="switch" aria-label="Pago en casa" data-quote-cod ${d.cod ? 'checked' : ''}></label><div class="af-island-fees af-qr-fees${fees ? ' is-open' : ''}" id="af-qr-fees"><div class="af-qr-fees-inner">${quoteFeesHTML(p)}</div></div></div></div></div><div class="af-qr-total"><span>Costo aproximado</span><span class="af-qr-total-end"><button type="button" class="af-qr-fees-toggle" data-quote-fees aria-controls="af-qr-fees" aria-expanded="${!!fees}" aria-label="${fees ? 'Ocultar' : 'Ver'} desglose de costos"><img src="${A}quote-chevron.svg" width="24" height="24" alt=""></button><b data-q="total">${fmt(p.total)}</b></span></div>`;
+  }
+  // El resultado recién calculado se abre solo.
+  function presentQuote() {
+    let rec = quoteRecs.find(entry => entry.d === S.d);
+    if (!rec) quoteRecs.push(rec = {d: S.d, fees: false});
+    rec.quote = S.quote;
+    rec.line?.remove(); rec.line = null;
+    rec.turn = [...conv.querySelectorAll('.af-turn')].at(-1);
+    openQuote(rec);
+    syncQuotes();
+  }
+  function openQuote(rec) {
+    if (quoteDock?.rec === rec) return;
+    closeQuote();
+    // Sobre el input solo hay una cosa a la vez: si estaba pidiendo un dato, vuelve a ser el input del chat.
+    interaction.querySelector(':scope > :not(.is-leaving) > .af-dock-close')?.click();
+    // Celular: el teclado se cierra para ver la cotización completa.
+    if (routeMobile.matches) document.activeElement?.blur?.();
+    const el = document.createElement('section');
+    el.className = 'af-quote-dock'; el.setAttribute('aria-label', 'Cotización de envío');
+    el.innerHTML = `<div class="af-qd-card"><div class="af-qd-scroll"><div class="af-qd-in af-island-quote">${quoteHTML(rec)}</div></div></div>`;
+    const card = el.firstElementChild, size = 'ResizeObserver' in window ? new ResizeObserver(syncChatSpacing) : null;
+    addClose(card, () => closeQuote());
+    card.querySelector('.af-dock-close').setAttribute('aria-label', 'Cerrar cotización');
+    interaction.append(el);
+    quoteDock = {el, card, rec, size};
+    size?.observe(el);
+    rec.line?.classList.add('is-open');
+    rec.line?.querySelector('.af-step-head').setAttribute('aria-expanded', 'true');
+    el.addEventListener('click', event => quoteClick(event, rec));
+    el.addEventListener('change', event => {
+      if (!event.target.matches('[data-quote-cod]')) return;
+      rec.d.cod = event.target.checked;
+      priceQuote(rec, rec.quote.svc);
+    });
+    fitQuote();
+    showActiveChip();
+    if (!calm()) {
+      // Sale desde detrás del input: el borde de abajo recorta la tarjeta, así que nunca se ve por debajo de él.
+      card.animate([{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: 720, easing: 'cubic-bezier(.22, 1, .36, 1)'});
+      rise([card.querySelector('.af-island-head'), card.querySelector('.af-svc-cards'), ...card.querySelectorAll('.af-qr-row'), card.querySelector('.af-qr-cod'), card.querySelector('.af-qr-total')], 160);
     }
-    return head + body;
+    syncChatSpacing(); followArtifact(1400, true);
+  }
+  // Se guarda detrás del input y deja su línea en el chat.
+  function closeQuote(animate = true) {
+    if (!quoteDock) return;
+    const {el, card, rec, size} = quoteDock;
+    quoteDock = null;
+    size?.disconnect();
+    if (!rec.line && rec.turn?.isConnected) {
+      const line = rec.line = document.createElement('section');
+      line.className = 'af-step'; line.dataset.step = 'quote';
+      line.innerHTML = `<button type="button" class="af-step-head" aria-expanded="false"><span class="af-step-name">Cotización</span><strong class="af-step-value"></strong><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+      rec.turn.append(line);
+      if (animate) rise([line], 80);
+    }
+    rec.line?.classList.remove('is-open');
+    rec.line?.querySelector('.af-step-head').setAttribute('aria-expanded', 'false');
+    syncQuotes();
+    syncChatSpacing(); followArtifact(900, true);
+    if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
+    el.inert = true; el.classList.add('is-leaving');
+    card.animate([{transform: 'none'}, {transform: 'translateY(100%)'}], {duration: 380, easing: 'cubic-bezier(.5, 0, .75, .4)', fill: 'forwards'}).onfinish = () => el.remove();
+  }
+  function toggleQuote(line) {
+    const rec = quoteRecs.find(entry => entry.line === line);
+    if (!rec || S.busy) return;
+    if (quoteDock?.rec === rec) closeQuote(); else openQuote(rec);
+  }
+  function priceQuote(rec, svc) {
+    rec.quote = {svc, p: price(svc, rec.d)};
+    if (rec.d === S.d) S.quote = rec.quote;
+    syncQuotes();
+  }
+  function quoteClick(event, rec) {
+    const fees = event.target.closest('[data-quote-fees]');
+    if (fees) {
+      // Despliegue en sitio tipo Apple: el desglose crece desde el total sin reconstruir la tarjeta.
+      rec.fees = !rec.fees;
+      quoteDock?.el.querySelector('.af-qr-fees').classList.toggle('is-open', rec.fees);
+      fees.setAttribute('aria-expanded', String(rec.fees));
+      fees.setAttribute('aria-label', `${rec.fees ? 'Ocultar' : 'Ver'} desglose de costos`);
+      if (artifactHeld) followArtifact(700);
+      return;
+    }
+    const chip = event.target.closest('[data-svc-card]');
+    if (!chip || S.busy || chip.getAttribute('aria-pressed') === 'true') return;
+    rec.d.serviceIndex = Number(chip.dataset.svcCard);
+    priceQuote(rec, SERVICES[rec.d.serviceIndex]);
+    showActiveChip(true);
+  }
+  // Panel y línea muestran siempre lo último: al cambiar un dato en el chat, el precio se actualiza sin repintar la tarjeta.
+  function syncQuotes() {
+    quoteRecs.forEach(rec => {
+      if (rec.d === S.d && S.quote) rec.quote = S.quote;
+      if (rec.line) rec.line.querySelector('.af-step-value').textContent = fmt(rec.quote.p.total);
+    });
+    if (!quoteDock) return;
+    const {el, rec: {d, quote: {svc, p}}} = quoteDock;
+    const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+    put(el.querySelector('.af-island-head > strong'), quoteRoute(d));
+    Object.entries({svc: svc.name, item: quoteContent(d), value: fmt(d.value), total: fmt(p.total)}).forEach(([key, text]) => put(el.querySelector(`[data-q="${key}"]`), text));
+    el.querySelector('[data-quote-cod]').checked = !!d.cod;
+    el.querySelector('.af-qr-fees-inner').innerHTML = quoteFeesHTML(p);
+    el.querySelectorAll('[data-svc-card]').forEach(chip => chip.setAttribute('aria-pressed', String(SERVICES[Number(chip.dataset.svcCard)].name === svc.name)));
+  }
+  // Nunca pasa del header. Si al corregir un dato o escribir con el teclado abierto no queda espacio para el chat, se recoge a la
+  // ruta y el total; vuelve completa al terminar.
+  function fitQuote() {
+    if (!quoteDock) return;
+    const {el} = quoteDock, box = el.querySelector('.af-qd-scroll'), inner = box.firstElementChild, fold = el.querySelector('.af-qd-fold');
+    const free = Math.round(inputTopY() - (siteHeader ? siteHeader.getBoundingClientRect().bottom : 0) - 12), pad = getComputedStyle(box);
+    const full = inner.offsetHeight - fold.offsetHeight + fold.firstElementChild.scrollHeight + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom) - QUOTE_TUCK;
+    const step = conv.querySelector('.af-step.is-open:not([data-step="quote"])');
+    const need = step ? step.querySelector('.af-step-head').offsetHeight + step.querySelector('.af-step-in').scrollHeight + 2 * ARTIFACT_GAP : routeMobile.matches && keyboardOpen() ? 140 : 0;
+    const compact = need > 0 && free - full < need;
+    // En un celular pequeño con el teclado abierto ni recogida cabe junto al dato que se corrige: se guarda mientras tanto.
+    const away = compact && !!step && keyboardOpen() && free - (full - fold.firstElementChild.scrollHeight) < need;
+    box.style.maxHeight = `${Math.max(120, free + QUOTE_TUCK)}px`;
+    if (el.classList.contains('is-compact') === compact && el.classList.contains('is-away') === away) return;
+    el.classList.toggle('is-compact', compact);
+    el.classList.toggle('is-away', away);
+    el.inert = away;
+    fold.inert = compact;
+    if (compact) box.scrollTop = 0;
+    if (artifactHeld) followArtifact(600);
+  }
+  // Chips del resultado: el elegido queda completo a la vista dentro de la fila deslizable.
+  function showActiveChip(smooth = false) {
+    const row = quoteDock?.el.querySelector('.af-svc-cards'), chip = row?.querySelector('[aria-pressed="true"]');
+    if (!chip || row.scrollWidth <= row.clientWidth) return;
+    const box = row.getBoundingClientRect(), at = chip.getBoundingClientRect(), pad = 48;
+    const move = at.left < box.left + pad ? at.left - box.left - pad : at.right > box.right - pad ? at.right - box.right + pad : 0;
+    if (move) row.scrollBy({left: move, behavior: smooth && !calm() ? 'smooth' : 'auto'});
   }
   // Mapa de puntos Inter dentro del artifact: se crea una vez y se conserva entre actualizaciones del resumen.
   let pointsMap = null;
@@ -3729,17 +3864,7 @@
     const keys = new Set(kids.map(keyOf));
     const fresh = kids.filter(el => !islandKeys.has(keyOf(el)) && !el.matches('.af-island-head, .af-trk, .af-trk-island') && !el.querySelector('.af-trk'));
     islandKeys = keys;
-    // El resumen final del cotizador conserva su entrada con desenfoque (CSS af-blur-in).
-    if (quoteIsland.querySelector('.af-qr')) return;
     rise(fresh.flatMap(el => el.matches('.af-island-change') ? [...el.children] : [el]));
-  }
-  // Chips del resultado: el elegido queda completo a la vista dentro de la fila deslizable.
-  function showActiveChip(smooth = false) {
-    const row = quoteIsland.querySelector('.af-svc-cards'), chip = row?.querySelector('[aria-pressed="true"]');
-    if (!chip || row.scrollWidth <= row.clientWidth) return;
-    const box = row.getBoundingClientRect(), at = chip.getBoundingClientRect(), pad = 48;
-    const move = at.left < box.left + pad ? at.left - box.left - pad : at.right > box.right - pad ? at.right - box.right + pad : 0;
-    if (move) row.scrollBy({left: move, behavior: smooth && !calm() ? 'smooth' : 'auto'});
   }
   function renderQuoteIsland(animate = true) {
     if (!quoteIslandOpen) return;
@@ -3759,56 +3884,9 @@
       updateDockTitle();
       return;
     }
-    if (VIVO.tipo !== 'cotizacion' || S.step < 1) return;
-    // Sin bump: el contenido se actualiza en sitio, igual que las pestañas del seguimiento.
-    floatIsland.setContent(quoteIslandHTML());
-    riseIsland();
-    updateDockTitle();
-    requestAnimationFrame(() => showActiveChip());
-    const range = quoteIsland.querySelector('[data-island-value]');
-    if (range) range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
-  }
-  // Actualiza en sitio el resultado de cotización (servicio, total y desglose) sin reconstruir la tarjeta.
-  function updateQuotePrices() {
-    const p = S.quote.p;
-    const svcName = quoteIsland.querySelector('.af-qr-row b');
-    if (svcName) svcName.textContent = S.quote.svc.name;
-    const total = quoteIsland.querySelector('.af-qr-total-end b');
-    if (total) total.textContent = fmt(p.total);
-    const fees = quoteIsland.querySelector('.af-qr-fees-inner');
-    if (fees) fees.innerHTML = `<div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}`;
-    conv.querySelectorAll('[data-svc]').forEach(button => {
-      const amount = button.querySelector('.af-p');
-      if (amount) amount.textContent = fmt(price(SERVICES[Number(button.dataset.svc)], S.d).total);
-    });
-    floatIsland.remember(quoteIslandHTML());
-    updateDockTitle();
   }
   quoteIsland.addEventListener('click', event => {
     if (event.target.closest('.af-island-processes')) { processMenuAnchor = 'header'; processMenuOpen = !processMenuOpen; refreshProcessMenu(); placePin(); return; }
-    const feesToggle = event.target.closest('[data-toggle-fees="island"]');
-    if (feesToggle) {
-      // Despliegue en sitio tipo Apple: el desglose crece desde el total sin reconstruir la tarjeta.
-      islandFeesOpen = !islandFeesOpen;
-      quoteIsland.querySelector('.af-qr-fees')?.classList.toggle('is-open', islandFeesOpen);
-      feesToggle.setAttribute('aria-expanded', String(islandFeesOpen));
-      feesToggle.setAttribute('aria-label', `${islandFeesOpen ? 'Ocultar' : 'Ver'} desglose de costos`);
-      floatIsland.remember(quoteIslandHTML());
-      return;
-    }
-    const svcCard = event.target.closest('[data-svc-card]');
-    if (svcCard && !S.busy) {
-      const idx = Number(svcCard.dataset.svcCard);
-      const svc = SERVICES[idx];
-      if (!svc) return;
-      S.d.serviceIndex = idx;
-      S.quote = {svc, p: price(svc, S.d)};
-      // Igual que el toggle: solo cambian el chip activo, el servicio y el precio, sin repintar la tarjeta.
-      quoteIsland.querySelectorAll('[data-svc-card]').forEach(chip => chip.setAttribute('aria-pressed', String(chip === svcCard)));
-      showActiveChip(true);
-      updateQuotePrices();
-      return;
-    }
     const switchChip = event.target.closest('[data-switch-guia]');
     if (switchChip && S.tr?.guia) { if (switchChip.dataset.switchGuia !== S.tr.guia) switchTrackGuide(trackRootFromChip(switchChip), switchChip.dataset.switchGuia); return; }
     const addChip = event.target.closest('[data-add-guia]');
@@ -3886,16 +3964,6 @@
   quoteIsland.addEventListener('input', event => {
     if (event.target.matches('[data-island-city-search]')) { islandCityQuery = event.target.value; quoteIsland.querySelector('.af-island-city-list').innerHTML = islandCityOptions(); }
     if (event.target.matches('[data-island-value]')) { S.d.value = Number(event.target.value); quoteIsland.querySelector('[data-island-value-output]').textContent = fmt(S.d.value); event.target.style.setProperty('--quote-progress', `${100 * (S.d.value - 45000) / (2000000 - 45000)}%`); }
-  });
-  quoteIsland.addEventListener('change', event => {
-    if (event.target.matches('[data-artifact-cod]') && S.quote) {
-      // Solo cambia el precio y anima el toggle: nada se vuelve a pintar ni se mueve.
-      event.stopPropagation();
-      S.d.cod = event.target.checked;
-      S.quote.p = price(S.quote.svc, S.d);
-      updateQuotePrices();
-      return;
-    }
   });
 
   const pinEl = document.createElement('button');
@@ -3995,13 +4063,10 @@
   let liveArtifactKey = '', liveArtifactLabel = '';
   function artifactKeyNow() {
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) return `${S.tr.form ? 'change' : 'track'}:${S.tr.guia}`;
-    if (VIVO.tipo === 'cotizacion' && S.step >= 5 && S.quote) return `quote:${quoteSerial}`;
     return '';
   }
   function artifactLabelNow() {
-    if (VIVO.tipo === 'rastreo' && S.tr?.guia) return `${S.tr.form ? 'Cambios' : 'Seguimiento'} · Guía ${S.tr.guia}`;
-    const r = S.d.route;
-    return `Cotización · ${r ? `${r.o} → ${r.d}` : 'Origen → Destino'}`;
+    return `${S.tr?.form ? 'Cambios' : 'Seguimiento'} · Guía ${S.tr?.guia || ''}`;
   }
   // Quita el artifact vivo sin conservar copia en el chat (para regenerarlo más abajo).
   function discardIsland() {
@@ -4037,6 +4102,7 @@
   function chatArtifacts() {
     const list = [...conv.querySelectorAll('.float-island.is-kept')].map(el => ({el, label: el.dataset.artifactLabel}));
     if (!floatIsland.element.hidden && floatIsland.element.isConnected && liveArtifactKey) list.push({el: floatIsland.element, label: liveArtifactLabel});
+    quoteRecs.forEach(rec => { if (rec.turn?.isConnected) list.push({el: rec.line || rec.turn, rec, label: `Cotización · ${rec.d.route.o} → ${rec.d.route.d}`}); });
     // La cotización en construcción también cuenta: lleva a su tarjeta más reciente en el chat.
     const building = quoteInProgressCard();
     if (building) list.push({el: building.closest('.af-turn') || building, label: `Cotización · ${S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : routeDraft.o || routeDraft.d ? `${routeDraft.o || 'Origen'} → ${routeDraft.d || 'Destino'}` : 'En curso'} · en curso`});
@@ -4045,6 +4111,7 @@
   }
   function paintIsland() {
     syncSteps();
+    syncQuotes();
     if (home.classList.contains('is-chat')) {
       const nextKey = artifactKeyNow();
       if (liveArtifactKey && nextKey !== liveArtifactKey) retireIsland();
@@ -4054,13 +4121,9 @@
     const active = Boolean(VIVO.tipo && home.classList.contains('is-chat'));
     const quoteActive = active && VIVO.tipo === 'cotizacion' && S.step > 0;
     const trackActive = active && VIVO.tipo === 'rastreo' && Boolean(S.tr?.guia);
-    const hasQuoteSelection = Boolean(routeDraft.o || routeDraft.d || S.d.route || S.d.item || S.d.value != null || S.quote);
-    // La cotización solo se muestra cuando está el resultado; no hay artifact que se vaya construyendo.
-    // Si la cotización ya está publicada en el chat, se queda: pedir una guía (válida o no) nunca la oculta.
-    const quoteShown = !floatIsland.element.hidden && floatIsland.element.isConnected && liveArtifactKey.startsWith('quote:');
-    const awaitingGuide = Boolean(S.tr?.await && !S.tr?.guia) && !quoteShown;
-    const canOpenIsland = (quoteActive && !awaitingGuide && hasQuoteSelection && S.step >= 5 && Boolean(S.quote)) || trackActive;
-    const islandShouldOpen = canOpenIsland && quoteIslandOpen;
+    // La cotización vive sobre el input (openQuote); aquí solo se muestran el seguimiento y los cambios.
+    const quoteReady = quoteActive && S.step >= 5 && Boolean(S.quote);
+    const islandShouldOpen = trackActive && quoteIslandOpen;
     const wasIslandOpen = !floatIsland.element.hidden && floatIsland.element.dataset.morphing !== 'close';
     if (quoteActive) quoteSavedStep = S.step;
     const wasProcess = siteHeader.classList.contains('is-process');
@@ -4068,7 +4131,7 @@
     // El header ya no se modifica en ningún momento (sin modo «proceso»); los artifacts se eligen desde el botón del input.
     const showProcessHeader = false;
     siteHeader.classList.toggle('is-process', showProcessHeader);
-    floatIsland.setWidth(trackActive ? (S.tr?.form && S.tr.form !== 'dir' && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
+    floatIsland.setWidth(trackActive ? (S.tr?.form && S.tr.form !== 'dir' && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : 560);
     floatIsland.setLabel(trackActive ? (S.tr?.form ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
     floatIsland.setOpen(islandShouldOpen);
     // Cotización y cambios viven en el input: barra mínima que se despliega y se cierra.
@@ -4096,15 +4159,15 @@
     headerProcess.hidden = !showProcessHeader;
     // Botón del input: visible siempre que haya un artifact construido; lleva al punto del chat donde está.
     // Cada artifact nuevo (otra cotización, otra guía, un cambio) entra animado y deja el badge hasta que lo visitas.
-    const artifactKey = canOpenIsland ? (trackActive ? `${S.tr?.modifying ? 'change' : 'track'}:${S.tr?.guia}` : `quote:${S.quote?.svc?.name ? 'r' : ''}${quoteSerial}`) : '';
+    const artifactKey = trackActive || quoteReady ? (trackActive ? `${S.tr?.modifying ? 'change' : 'track'}:${S.tr?.guia}` : `quote:${S.quote?.svc?.name ? 'r' : ''}${quoteSerial}`) : '';
     const inChat = home.classList.contains('is-chat');
-    headerArtifact.hidden = !inChat || !(canOpenIsland || conv.querySelector('.float-island.is-kept') || quoteInProgressCard());
+    headerArtifact.hidden = !inChat || !(trackActive || quoteRecs.length || conv.querySelector('.float-island.is-kept') || quoteInProgressCard());
     if (inChat) {
       if (artifactKey && artifactKey !== lastArtifactKey) {
         headerArtifact.classList.remove('is-new');
         void headerArtifact.offsetWidth;
         headerArtifact.classList.add('is-new', 'has-badge');
-      } else if (!canOpenIsland) headerArtifact.classList.remove('is-new', 'has-badge');
+      } else if (!artifactKey) headerArtifact.classList.remove('is-new', 'has-badge');
       lastArtifactKey = artifactKey;
     } else headerArtifact.classList.remove('is-new');
     const goLabel = trackActive ? (S.tr?.modifying ? 'Ir al cambio de envío' : 'Ir al seguimiento de envío') : 'Ir a la cotización';
@@ -4179,6 +4242,8 @@
     unmountRouteDock(false); unmountParcelDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false);
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
     quoteIslandOpen = false; quoteAutoOpened = false;
+    closeQuote(false);
+    if (!conv.children.length) quoteRecs = [];
     PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
     closeProcessMenu(); processMenu.innerHTML = '';
     document.body.classList.remove('af-vivo-on'); pinEl.classList.remove('visible');
@@ -4208,6 +4273,7 @@
   }
   function syncChatSpacing() {
     if (!home.classList.contains('is-chat')) return;
+    fitQuote();
     placePin();
     setBottomSpace();
     if (artifactHeld) followArtifact(500);
@@ -4254,8 +4320,9 @@
   artifactMenu.setAttribute('aria-label', 'Ir a un artifact del chat');
   headerArtifact?.after(artifactMenu);
   const closeArtifactMenu = () => { artifactMenu.classList.remove('is-open'); headerArtifact?.setAttribute('aria-expanded', 'false'); };
-  function goToArtifact(el) {
+  function goToArtifact({el, rec}) {
     closeArtifactMenu();
+    if (rec) { if (!S.busy) openQuote(rec); return; }
     if (el === followEl()) return followArtifact();
     markProgramScroll(1200);
     el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
@@ -4265,7 +4332,7 @@
     if (artifactMenu.classList.contains('is-open')) return closeArtifactMenu();
     const list = chatArtifacts();
     if (list.length <= 1) {
-      if (list[0]) return goToArtifact(list[0].el);
+      if (list[0]) return goToArtifact(list[0]);
       if (!(VIVO.tipo === 'rastreo' && S.tr?.guia) && S.step > 0) VIVO.tipo = 'cotizacion';
       if (!quoteIslandOpen) { quoteIslandOpen = true; paintIsland(); }
       return scrollIslandIntoView();
@@ -4283,7 +4350,7 @@
   artifactMenu.addEventListener('click', event => {
     const item = event.target.closest('[data-artifact-index]');
     const target = item && artifactMenu._items?.[Number(item.dataset.artifactIndex)];
-    if (target) goToArtifact(target.el);
+    if (target) goToArtifact(target);
   });
   artifactMenu.addEventListener('keydown', event => { if (event.key === 'Escape') { closeArtifactMenu(); headerArtifact.focus(); } });
   document.addEventListener('pointerdown', event => {
@@ -4389,6 +4456,7 @@
   form.addEventListener('submit', () => {
     if (!pending) return;
     const text = pending; pending = null;
+    closeQuote();
     setTimeout(() => handle(text), 0);
   });
   form.addEventListener('genui:voice-submit', () => { S.voicePending = true; });
