@@ -969,6 +969,13 @@
   let routeDock = null;
   // Al tocar una ciudad queda encendida, como las tarjetas de envío y mensajería, y la lista espera este tiempo para que se vea.
   const PICKED_MS = 280;
+  // La lista de ciudades se despliega hacia arriba desde su tarjeta y sus filas entran en cascada, de la más cercana a la más lejana.
+  function unrollCities(menu, list) {
+    menu.animate([{opacity: 0, transform: 'translateY(24px)', clipPath: 'inset(100% 0 0 0 round 12px)'}, {opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}], {duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+    const rows = [...list.children].slice(0, 6);
+    rows.forEach((row, i) => row.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 460, delay: 80 + (rows.length - 1 - i) * 34, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
+  }
+  const rollCities = menu => menu.animate([{opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}, {opacity: 0, transform: 'translateY(16px)', clipPath: 'inset(100% 0 0 0 round 12px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'});
   function lightCity(option) {
     option.parentElement.querySelectorAll('.af-city-option').forEach(other => other.setAttribute('aria-selected', String(other === option)));
     option.classList.add('is-picked');
@@ -1083,10 +1090,7 @@
       followArtifact(700, entering);
       requestAnimationFrame(() => { if (routeDock === me) { syncChatSpacing(); fitMenu(); } });
       if (!entering || calm()) return;
-      // Se despliega hacia arriba desde la tarjeta y sus filas entran en cascada, de la más cercana a la más lejana.
-      menu.animate([{opacity: 0, transform: 'translateY(24px)', clipPath: 'inset(100% 0 0 0 round 12px)'}, {opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}], {duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)'});
-      const rows = [...list.children].slice(0, 6);
-      rows.forEach((row, i) => row.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 460, delay: 80 + (rows.length - 1 - i) * 34, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
+      unrollCities(menu, list);
     };
     const closeMenu = () => {
       me.key = null;
@@ -1099,7 +1103,7 @@
       Object.values(inputs).forEach(node => node.setAttribute('aria-expanded', 'false'));
       if (menu.hidden || closing) return;
       if (calm()) { menu.hidden = true; return; }
-      closing = menu.animate([{opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}, {opacity: 0, transform: 'translateY(16px)', clipPath: 'inset(100% 0 0 0 round 12px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'});
+      closing = rollCities(menu);
       const own = closing;
       own.onfinish = () => { if (closing !== own) return; menu.hidden = true; closing = null; own.cancel(); };
     };
@@ -2107,6 +2111,7 @@
     el.innerHTML = `<button type="button" class="af-step-head" data-step-toggle aria-expanded="false" aria-controls="${id}"><span class="af-step-name">${STEP_NAMES[kind]}</span><strong class="af-step-value"></strong><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="af-step-body" id="${id}" inert><div class="af-step-in"></div></div>`;
     node.replaceWith(el);
     el.querySelector('.af-step-in').append(content);
+    if (content.stepMenu) el.append(content.stepMenu);
     if (calm()) return el;
     if (!from) { rise([el]); return el; }
     // La tarjeta se recoge hasta su resumen; el chat la acompaña y conserva la distancia al input.
@@ -2129,7 +2134,7 @@
     el.querySelector('.af-step-head').setAttribute('aria-expanded', String(open));
     el.querySelector('.af-step-body').inert = !open;
     if (artifactHeld) followArtifact(560);
-    if (!open) return;
+    if (!open) { el.querySelector('.af-step-in').firstElementChild?.stepReset?.(); return; }
     el.querySelectorAll('.af-step-in :is(button, input)').forEach(node => { node.disabled = !!node.dataset.opt && node.dataset.opt !== 'info' && agotado(node.dataset.opt); });
     const press = (attr, on) => el.querySelectorAll(`[data-${attr}]`).forEach(node => node.setAttribute('aria-pressed', String(on(node.getAttribute(`data-${attr}`)))));
     press('parcel-size', id => PARCEL_SIZES.find(size => size.id === id)?.label === S.d.item?.name);
@@ -2144,6 +2149,7 @@
   }
   // El paso abierto queda a la vista entre el header y el input, aunque esté más arriba en la conversación.
   function showStep(el) {
+    if (el.querySelector('.af-step-in').firstElementChild?.stepPlace?.()) return;
     const top = (siteHeader ? siteHeader.getBoundingClientRect().bottom : 0) + 16, bottom = composerTopY() - ARTIFACT_GAP, rect = el.getBoundingClientRect();
     const move = rect.top < top || rect.height > bottom - top ? rect.top - top : rect.bottom > bottom ? rect.bottom - bottom : 0;
     if (Math.abs(move) < 2) return;
@@ -2202,18 +2208,58 @@
   }
   function switchOpt(id) { dropChange(); S.tr.picking = true; chooseOpt(id); }
 
-  // Ciudades del resumen: los mismos dos campos del input. La lista sale al digitar, dentro de la tarjeta.
+  // Ciudades del resumen: los mismos dos campos y la misma lista del input. Sale al digitar, por fuera y encima de la tarjeta, sin cambiar su alto.
   function routeEditor() {
     const el = document.createElement('div'), n = ++stepCount;
     const field = (key, label) => `<label class="af-route-field af-route-choice"><input class="af-route-value" type="text" role="combobox" placeholder="Ciudad ${label}" aria-label="Ciudad de ${label.toLowerCase()}" aria-expanded="false" aria-controls="af-step-cities-${n}" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-step-city="${key}"><img src="assets/chevron-down.svg" width="16" height="16" alt=""></label>`;
     el.className = 'af-card af-quote-card af-route-card'; el.dataset.quoteStep = '1';
-    el.innerHTML = `<div class="af-qcard-body"><div class="af-route-fields">${field('o', 'Origen')}${routeSep}${field('d', 'Destino')}</div></div><div class="af-step-menu" inert><div><div class="af-city-list" id="af-step-cities-${n}" role="listbox" aria-label="Ciudades"></div></div></div>`;
-    const menu = el.querySelector('.af-step-menu'), list = el.querySelector('.af-city-list'), inputs = [...el.querySelectorAll('[data-step-city]')];
-    let key = null, active = -1, picking = false;
+    el.innerHTML = `<div class="af-qcard-body"><div class="af-route-fields">${field('o', 'Origen')}${routeSep}${field('d', 'Destino')}</div></div>`;
+    const menu = document.createElement('div'), inputs = [...el.querySelectorAll('[data-step-city]')];
+    menu.className = 'af-route-menu'; menu.hidden = true;
+    menu.innerHTML = `<div class="af-city-list" id="af-step-cities-${n}" role="listbox" aria-label="Ciudades"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div>`;
+    el.stepMenu = menu;
+    const list = menu.querySelector('.af-city-list'), track = menu.querySelector('.af-city-scroll'), thumb = menu.querySelector('.af-city-thumb');
+    let key = null, active = -1, picking = false, closing = null, room = 0;
+    const syncThumb = () => {
+      const range = list.scrollHeight - list.clientHeight;
+      track.hidden = range <= 0;
+      thumb.style.transform = `translateY(${range > 0 ? list.scrollTop / range * Math.max(0, track.clientHeight - thumb.offsetHeight) : 0}px)`;
+    };
+    // El chat baja lo necesario para que la lista quepa entre el header y la tarjeta. Al inicio de la conversación no hay más
+    // hacia dónde bajar: ahí la tarjeta se separa del mensaje lo que falte.
+    el.stepPlace = () => {
+      const step = el.closest('.af-step');
+      if (menu.hidden || closing || !step) return false;
+      const top = (siteHeader ? siteHeader.getBoundingClientRect().bottom : 0) + 16, bottom = composerTopY() - ARTIFACT_GAP, rect = step.getBoundingClientRect();
+      const lowest = bottom - rect.height, wanted = Math.min(lowest, Math.max(rect.top, top + 284));
+      const shift = Math.min(wanted - rect.top, conv.scrollTop), missing = Math.max(0, Math.round(wanted - rect.top - shift));
+      if (missing > 1) { room += missing; step.style.marginTop = `${room}px`; artifactHeld = false; followEnd = 0; }
+      menu.style.maxHeight = `${Math.max(126, Math.min(274, Math.round(wanted - top - 10)))}px`;
+      syncThumb();
+      if (Math.abs(shift) < 2) return true;
+      artifactHeld = false; followEnd = 0;
+      markProgramScroll(800);
+      conv.scrollBy({top: -shift, behavior: calm() ? 'instant' : 'smooth'});
+      return true;
+    };
     const show = open => {
-      menu.classList.toggle('is-open', open); menu.inert = !open;
+      const step = el.closest('.af-step');
       inputs.forEach(node => node.setAttribute('aria-expanded', String(open && node.dataset.stepCity === key)));
-      if (open) wait(calm() ? 0 : 380).then(() => { const step = el.closest('.af-step'); if (step && menu.classList.contains('is-open')) showStep(step); });
+      if (open) {
+        const entering = menu.hidden || closing;
+        closing?.cancel(); closing = null;
+        menu.hidden = false; step?.classList.add('is-listing');
+        if (!entering) return syncThumb();
+        el.stepPlace();
+        if (!calm()) unrollCities(menu, list);
+        return;
+      }
+      if (menu.hidden || closing) return;
+      room = 0; if (step) step.style.marginTop = '';
+      const done = () => { menu.hidden = true; step?.classList.remove('is-listing'); };
+      if (calm()) return done();
+      const own = closing = rollCities(menu);
+      own.onfinish = () => { if (closing !== own) return; done(); closing = null; own.cancel(); };
     };
     const reset = () => { inputs.forEach(node => { node.value = S.d.route?.[node.dataset.stepCity] || ''; }); show(false); };
     const setActive = at => {
@@ -2226,7 +2272,7 @@
       const options = searchCities(text).slice(0, 40).map(city => {
         const option = document.createElement('button');
         option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1; option.setAttribute('role', 'option');
-        option.setAttribute('aria-selected', 'false'); option.textContent = cityLabel(city); option.dataset.city = cityValue(city);
+        option.setAttribute('aria-selected', String(S.d.route?.[key] === cityValue(city))); option.textContent = cityLabel(city); option.dataset.city = cityValue(city);
         return option;
       });
       if (!options.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; options.push(empty); }
@@ -2258,7 +2304,7 @@
     }, 0));
     el.addEventListener('input', event => { const text = event.target.value.trim(); if (text) render(text); show(!!text); });
     el.addEventListener('keydown', event => {
-      const open = menu.classList.contains('is-open');
+      const open = !menu.hidden && !closing;
       if (event.key === 'Escape') { event.stopPropagation(); event.target.blur(); return; }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); if (open) setActive(event.key === 'ArrowDown' ? active + 1 : Math.max(0, active - 1)); return; }
       if (event.key !== 'Enter' || event.isComposing) return;
@@ -2266,7 +2312,8 @@
       const options = open ? list.querySelectorAll('button') : [], option = options[active] || options[0];
       if (option) pick(option);
     });
-    list.addEventListener('mousedown', event => event.preventDefault());
+    menu.addEventListener('mousedown', event => event.preventDefault());
+    list.addEventListener('scroll', syncThumb, {passive: true});
     list.addEventListener('click', event => { const option = event.target.closest('button'); if (option) pick(option); });
     el.stepReset = reset;
     return el;
