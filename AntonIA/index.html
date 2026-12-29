@@ -410,7 +410,8 @@ body:has(#home.is-chat.is-chat-peeking) .portal-home { display: block; position:
   bottom: var(--chat-viewport-inset, 0px);
   left: 0;
   right: 0;
-  height: calc(120px + env(safe-area-inset-bottom));
+  /* Termina en los 24 px libres sobre el input: no oscurece la última línea del chat. */
+  height: calc(96px + env(safe-area-inset-bottom));
   pointer-events: none;
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
@@ -467,7 +468,8 @@ body #home.is-chat::after { background: linear-gradient(0deg, #0a0a0a 0%, rgba(1
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-behavior: smooth;
-  padding: max(144px, calc(env(safe-area-inset-top) + 128px))
+  transition: none;
+  padding: calc(max(144px, calc(env(safe-area-inset-top) + 128px)) + var(--chat-top-extra, 0px))
     max(16px, calc((100vw - 792px) / 2))
     var(--chat-bottom-space, calc(158px + env(safe-area-inset-bottom)));
 }
@@ -1292,8 +1294,6 @@ dialog p {
   }
   .suggestion-chip { min-height: 44px; padding: 8px; white-space: normal; text-align: center; }
   .composer { width: 100%; }
-  #home.is-chat.is-otp-entry::after { display: none; }
-  #home.is-otp-entry > .interaction { display: none; }
   .field label { left: 22px; right: 22px; }
   .field textarea { padding-inline: 22px; }
   .field > .expand { right: 10px; width: 32px; height: 32px; }
@@ -1342,6 +1342,8 @@ dialog p {
     mask-image: linear-gradient(0deg, #000 0%, #000 28%, transparent 100%);
   }
 
+  /* En el chat termina en los 24 px libres sobre el input, como en web. */
+  #home.is-chat::after { height: calc(96px + env(safe-area-inset-bottom)); }
 }
 
 
@@ -1637,7 +1639,7 @@ header.site-header::before { content: ''; position: absolute; inset: 0; z-index:
 <div class="composer-row">
 <div class="field" id="message-field">
 <span class="input-aura" aria-hidden="true"></span>
-<button class="input-add" id="attachment-toggle" type="button" aria-label="Adjuntar archivo" aria-haspopup="true" aria-expanded="false" aria-controls="attachment-menu"><img class="input-add-icon" src="assets/input-attach-up.svg" alt="" width="16" height="16"><img class="input-add-close" src="assets/flujos/close-24.svg" alt="" width="16" height="16"></button>
+<button class="input-add" id="attachment-toggle" type="button" aria-label="Adjuntar archivo" aria-haspopup="true" aria-expanded="false" aria-controls="attachment-menu"><img class="input-add-icon" src="assets/input-attach-clip.svg" alt="" width="16" height="16"><img class="input-add-close" src="assets/flujos/close-24.svg" alt="" width="16" height="16"></button>
 <div class="attachment-menu" id="attachment-menu" role="menu" aria-label="Tipo de archivo adjunto" aria-hidden="true">
   <button type="button" role="menuitem" data-accept="image/*" aria-label="Imagen" title="Imagen" style="--i:0"><img src="assets/attach-gallery.svg" alt="" width="16" height="16"></button>
   <button type="button" role="menuitem" data-accept="application/pdf,.pdf,application/xml,text/xml,.xml" aria-label="Documento (PDF o XML)" title="Documento" style="--i:1"><img src="assets/attach-document-text.svg" alt="" width="16" height="16"></button>
@@ -2412,10 +2414,13 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   document.querySelector('.header-brand')?.addEventListener('click', event => {
     event.preventDefault();
     home.classList.remove('is-chat');
-    home.classList.remove('is-otp-entry');
     conversation.hidden = true;
     input.blur();
     window.scrollTo(0, 0);
+  });
+  // En móvil, tocar enviar no le quita el foco al campo: el teclado solo se cierra si el envío lo decide.
+  field.querySelector('.send')?.addEventListener('mousedown', event => {
+    if (document.activeElement === input && window.matchMedia('(max-width: 760px)').matches) event.preventDefault();
   });
   // El botón de envío y Enter publican el mensaje del usuario en la conversación.
   form.addEventListener('submit', event => {
@@ -2435,7 +2440,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
       setInvalid(false);
       conversation.scrollTop = conversation.scrollHeight;
       if (!field.classList.contains('is-dictating')) {
-        if (window.matchMedia('(max-width: 760px)').matches) input.blur();
+        if (window.matchMedia('(max-width: 760px)').matches) { if (!window.AntoniaKeepKeyboard?.(text.textContent)) input.blur(); }
         else input.focus({preventScroll: true});
       }
     }
@@ -3229,7 +3234,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
     <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261217-city1">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261229-aire1">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
 
 <style data-source="input-compacto">
@@ -3258,12 +3263,15 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 #home .field.is-compact > :is(.input-add, .input-artifact, .attachment-menu, .artifact-menu) { display: none !important; }
 </style>
 <script src="js/antonia-routes.js?v=20261216-glow1"></script>
-<script src="js/antonia-map.js?v=20261216-pts1"></script>
+<script src="js/antonia-map.js?v=20261228-sheet1"></script>
 <script src="assets/municipios-colombia.js?v=20261129-1"></script>
+<script src="assets/municipios-coordenadas.js?v=20261228-1"></script>
 <script src="js/float-island.js?v=20261214-mod1"></script>
-<script src="js/antonia-flujos.js?v=20261216-days1"></script>
+<script src="js/otp-morph.js?v=20261228-pasos1"></script>
+<script src="js/antonia-flujos.js?v=20261229-aire1"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
-<script src="js/home-typing.js?v=20261216-type1"></script>
+<script src="js/home-typing.js?v=20261218-in1"></script>
+<script src="js/input-autosize.js?v=20261228-web1"></script>
 <script src="js/bubble-buttons.js?v=20261216-bub3"></script>
 </body>
 </html>

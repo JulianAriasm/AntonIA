@@ -42,13 +42,27 @@
   }
   // Vista como la referencia (prueba-web-olive): cerca, a nivel de calles, inclinada y girada; centrada en la ubicación actual de la guía.
   const PITCH = 58, BEARING = 48, ENTRY_BEARING = 0, NEAR_ZOOM = 14.6;
+  // Al elegir una dirección la cámara baja a nivel de cuadra para que se lean las calles.
+  const PICK_ZOOM = 16.4;
   // Pulso como en antonia2.vercel.app: viaje a velocidad constante, pausa, cola larga y frente corto (fracción del tramo).
   const TRAVEL = 2600, REST = 700, TAIL = .4, FRONT = .035;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // El mapa sigue el tema: base oscura con ruta blanca, o base clara con ruta oscura.
   const light = () => document.documentElement.dataset.theme === 'light';
   const styleUrl = () => `https://tiles.openfreemap.org/styles/${light() ? 'positron' : 'dark'}`;
-  const PIN = '<svg width="36" height="46" viewBox="0 0 36 46" aria-hidden="true"><path class="pin-body" d="M18 1.5c9.1 0 16.5 7.2 16.5 16.2 0 9.5-8.4 14.2-13.6 22.9-.9 1.6-1.6 3.9-2.9 3.9s-2-2.3-2.9-3.9C9.9 31.900 1.5 27.2 1.5 17.700 1.5 8.700 8.900 1.500 18 1.500Z"/></svg><img src="assets/logo.svg" width="11" height="16" alt="">';
+  // Marker CAOS «inicial/final · corto» (Figma CAOS 30433:16543), con borde blanco de 1 px y sombra accent, montado como
+  // «Map / Pin» (Figma CAOS 30433:16427): la cabeza flota sobre un punto accent y un halo en el suelo; la punta marca el lugar.
+  // label: etiqueta opcional sobre la cabeza (puntos Inter).
+  // Cabeza del pin: marker CAOS «inicial/final · largo» (Figma CAOS 30433:16514). El SVG trae su sombra accent: 4 px a cada
+  // lado y 8 px abajo quedan fuera de la caja, así la punta cae justo en el borde inferior (36 × 40 visibles).
+  const PIN_HEAD = '<img class="af-cpin-head" src="assets/flujos/marker-largo.svg" width="44" height="48" alt="" aria-hidden="true">';
+  const PIN = (label = '') => `<span class="af-cpin"><span class="af-cpin-ground" aria-hidden="true"><i class="af-cpin-halo"></i><i class="af-cpin-dot"></i></span><span class="af-cpin-float">${label}${PIN_HEAD}</span></span>`;
+  // Presionar (o mover el mapa) levanta la cabeza y abre el halo, como el estado «Dragging»; al soltar se asienta.
+  function liftOnPress(pin) {
+    const up = () => pin.classList.add('is-lifted'), down = () => pin.classList.remove('is-lifted');
+    pin.addEventListener('pointerdown', up);
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) pin.addEventListener(type, down);
+  }
 
   // Grosores que escalan con el zoom: de cerca la ruta brilla ancha; de lejos (rutas entre ciudades) se afina y no se ve borrosa.
   const byZoom = (far, mid, near) => ['interpolate', ['linear'], ['zoom'], 6, far, 10, mid, 14, near];
@@ -148,12 +162,13 @@
     return () => { start = 0; arrived = false; wake(); };
   }
 
-  // Deja la ruta en la zona que el panel no tapa: a su derecha en escritorio, encima en móvil.
+  // Deja la ruta (o el pin) en la zona que el panel no tapa: va pegado abajo y a todo el ancho, en celular y web.
+  // Su alto queda en --sheet para que la atribución del mapa suba con él.
   function framing(el) {
-    const panel = el.closest('.af-trk')?.querySelector('.af-trk-panel'), wide = el.clientWidth >= 620;
+    const panel = el.closest('.af-trk')?.querySelector('.af-trk-panel');
     if (!panel) return {top: 40, right: 40, bottom: 40, left: 40};
-    return wide ? {top: 84, right: 84, bottom: 64, left: Math.min(panel.offsetWidth + 56, el.clientWidth * .6)}
-      : {top: 72, right: 40, bottom: Math.min(panel.offsetHeight + 36, el.clientHeight * .62), left: 40};
+    el.style.setProperty('--sheet', `${panel.offsetHeight}px`);
+    return {top: 72, right: 40, bottom: Math.min(panel.offsetHeight + 36, el.clientHeight * .62), left: 40};
   }
   function frameRoute(map, el, duration) {
     // La cámara se acerca a donde va el envío (no a toda la ruta): así el mapa se lee derecho, con calles y la ruta cercana.
@@ -183,7 +198,7 @@
       const actions = [
         ['add', 'Acercar mapa', () => { touched = true; map.zoomIn(); }],
         ['minus', 'Alejar mapa', () => { touched = true; map.zoomOut(); }],
-        ['gps', 'Centrar la ruta', () => { touched = false; frameRoute(map, el, 900); }]
+        ['gps', 'Centrar la ruta', () => { touched = false; frame(900); }]
       ];
       actions.forEach(([icon, label, action]) => {
         const button = document.createElement('button');
@@ -214,19 +229,76 @@
       marker('end', 'Destino', '<span></span>', {anchor: 'center', pitchAlignment: 'map', rotationAlignment: 'map'});
       const ripple = marker('ripple', '', '<span></span>', {anchor: 'center', pitchAlignment: 'map', rotationAlignment: 'map'}).firstElementChild;
       ripple.parentElement.removeAttribute('aria-label'); ripple.parentElement.setAttribute('aria-hidden', 'true');
-      marker('destination', 'Ubicación actual del envío', PIN, {anchor: 'bottom', offset: [0, 2]});
+      const here = marker('destination', 'Ubicación actual del envío', PIN(), {anchor: 'bottom'});
+      const hereHandle = markerHandles.find(([type]) => type === 'destination')[1];
+      // Cambiar dirección (data-dir-step del artifact): en el paso 1 («pick») el pin queda fijo en el centro de la zona libre
+      // y el mapa se mueve debajo; al soltar, avisa el punto (antonia:picked) para que la Dirección tome esa calle.
+      // En el paso 2 («placed») el pin queda en el punto elegido. Fuera del cambio («route»), el seguimiento de siempre.
+      const modeOf = () => { const step = el.closest('.af-chg-dir')?.dataset.dirStep; return step === '1' ? 'pick' : step ? 'placed' : 'route'; };
+      let mode = 'route', userMove = false, traveling = false;
+      const framePick = duration => map.easeTo({center: el.__pickAt, zoom: touched ? map.getZoom() : PICK_ZOOM, pitch: touched ? map.getPitch() : PITCH, bearing: touched ? map.getBearing() : BEARING, padding: framing(el), duration: calm.matches ? 0 : duration, easing: t => 1 - Math.pow(1 - t, 3)});
+      const frame = duration => mode === 'route' ? frameRoute(map, el, duration) : framePick(duration);
+      const syncMode = () => {
+        const next = modeOf();
+        if (next === mode) return false;
+        const was = mode;
+        mode = next;
+        // Al volver al seguimiento se olvida el punto elegido: el próximo cambio parte otra vez del destino del envío.
+        el.__pickAt = mode === 'route' ? null : el.__pickAt || route.at(-1);
+        if (was === 'route') touched = false;
+        // En el celular, un dedo mueve el mapa mientras se elige la dirección; en los demás modos, dos dedos (el chat sigue con uno).
+        if (mode === 'pick' && matchMedia('(pointer: coarse)').matches) map.cooperativeGestures.disable(); else map.cooperativeGestures.enable();
+        if (mode === 'placed') hereHandle.setLngLat(el.__pickAt);
+        if (mode === 'route') placeMarkers();
+        return true;
+      };
+      // Mientras la persona mueve el mapa, el pin flota; al soltarlo, se asienta sobre la ubicación.
+      map.on('movestart', event => {
+        if (!event.originalEvent) return;
+        userMove = true; touched = true;
+        here.classList.add('is-lifted');
+        if (mode === 'pick') el.dispatchEvent(new CustomEvent('antonia:pickstart', {bubbles: true}));
+      });
+      map.on('move', () => { if (mode === 'pick') hereHandle.setLngLat(map.getCenter()); });
+      map.on('moveend', () => {
+        here.classList.remove('is-lifted');
+        if (traveling) { traveling = false; if (!userMove && mode !== 'route') framePick(400); }
+        if (!userMove) return;
+        userMove = false;
+        if (mode !== 'pick') return;
+        const center = map.getCenter();
+        el.__pickAt = [center.lng, center.lat];
+        el.dispatchEvent(new CustomEvent('antonia:picked', {bubbles: true, detail: {lng: center.lng, lat: center.lat}}));
+      });
       placeMarkers();
       map.on('style.load', () => drawRoute(map, route, progressOf(el)));
       document.addEventListener('antonia:theme', () => { if (el.isConnected) map.setStyle(styleUrl(), {diff: false}); });
       map.once('load', () => {
         ready = true;
         el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
-        frameRoute(map, el, 1600);
+        syncMode();
+        frame(1600);
         glow = drawGlow(map, () => nearTail(sliceRoute(route, progressOf(el))));
         el.__restartRoute = animateRoute(map, el, glow, () => ripple.animate([{transform: 'scale(.3)', opacity: .7}, {transform: 'scale(1)', opacity: 0}], {duration: 900, easing: 'cubic-bezier(.2, .7, .3, 1)'}));
       });
       map.on('error', () => { el.dataset.mapError = 'true'; });
-      el.addEventListener('antonia:panel', () => { if (!touched && ready) frameRoute(map, el, 600); });
+      el.addEventListener('antonia:panel', () => {
+        if (!ready) return;
+        const changed = syncMode();
+        if (mode === 'route') { if (!touched) frameRoute(map, el, 600); return; }
+        // No se interrumpe a la persona mientras mueve el mapa; si cambia el alto del panel, el pin vuelve a la zona libre.
+        if (!userMove && !traveling) framePick(changed ? 1200 : 500);
+      });
+      // Cambiar ciudad o destinatario: la cámara viaja a la ciudad elegida (el.__pickAt) y el pin queda allá, listo para la dirección.
+      el.addEventListener('antonia:goto', () => {
+        touched = false;
+        if (!ready || !el.__pickAt) return;
+        syncMode();
+        if (mode === 'route') return;
+        if (mode === 'placed') hereHandle.setLngLat(el.__pickAt);
+        map.flyTo({center: el.__pickAt, zoom: PICK_ZOOM, pitch: PITCH, bearing: BEARING, padding: framing(el), duration: calm.matches ? 0 : 2600, curve: 1.5});
+        traveling = !calm.matches;
+      });
       // Cambio de guía: nueva ruta con la misma transición de entrada (vista baja que se abre hasta la ruta completa).
       el.addEventListener('antonia:route', event => {
         const detail = typeof event.detail === 'string' ? {route: event.detail} : event.detail || {};
@@ -247,7 +319,7 @@
       let width = el.clientWidth;
       if ('ResizeObserver' in window) new ResizeObserver(() => {
         map.resize();
-        if (el.clientWidth !== width) { width = el.clientWidth; if (!touched && ready) frameRoute(map, el, 0); }
+        if (el.clientWidth !== width) { width = el.clientWidth; if (ready && (mode !== 'route' || !touched) && !userMove) frame(0); }
       }).observe(el);
     });
   }
@@ -256,20 +328,24 @@
   window.AntoniaPointsMap = {
     create(el, points, onSelect) {
       let map = null, selected = '', markers = new Map(), userMarker = null;
-      const pinHTML = name => `${PIN}<span class="af-point-label">${name.replace(/^Punto Inter\s*/i, '').replace(/^·\s*/, '')}</span>`;
+      const pinHTML = name => PIN(`<span class="af-point-label">${name.replace(/^Punto Inter\s*/i, '').replace(/^·\s*/, '')}</span>`);
       function paint() { markers.forEach((pin, name) => { const on = name === selected; pin.classList.toggle('is-selected', on); pin.setAttribute('aria-pressed', String(on)); }); }
-      // Si un panel flota sobre el mapa (cambio con punto Inter), los puntos se encuadran en el espacio libre a su derecha.
+      // Si un panel flota sobre el mapa (cambio con punto Inter), los puntos se encuadran en el espacio libre: a su derecha o,
+      // cuando ocupa todo el ancho (celular), encima.
       function panelInset() {
         const panel = el.closest('.af-chg-map')?.querySelector('.af-chg-panel');
-        if (!panel) return 0;
-        const box = el.getBoundingClientRect(), pr = panel.getBoundingClientRect();
-        return pr.width && pr.right > box.left ? Math.min(Math.round(pr.right - box.left), Math.round(box.width * .6)) : 0;
+        const box = el.getBoundingClientRect(), pr = panel?.getBoundingClientRect();
+        if (!pr?.width) return {left: 0, bottom: 0};
+        el.style.setProperty('--sheet', `${panel.offsetHeight}px`);
+        if (pr.width >= box.width * .9) return {left: 0, bottom: Math.min(Math.round(box.bottom - pr.top), Math.round(box.height * .6))};
+        return {left: Math.max(0, Math.min(Math.round(pr.right - box.left), Math.round(box.width * .6))), bottom: 0};
       }
       function fitAll(duration) {
         if (!map) return;
         const bounds = points.reduce((b, p) => b.extend(p.at), new maplibregl.LngLatBounds(points[0].at, points[0].at));
         if (userMarker) bounds.extend(userMarker.getLngLat());
-        map.fitBounds(bounds, {padding: {top: 70, right: 70, bottom: 50, left: 50 + panelInset()}, maxZoom: 16, duration: calm.matches ? 0 : duration});
+        const inset = panelInset();
+        map.fitBounds(bounds, {padding: {top: 90, right: 70, bottom: 50 + inset.bottom, left: 50 + inset.left}, maxZoom: 16, duration: calm.matches ? 0 : duration});
       }
       function build() {
         if (map || !window.maplibregl || !el.isConnected || !el.clientWidth) return;
@@ -298,6 +374,7 @@
           pin.type = 'button'; pin.className = 'af-map-pin destination af-point-pin';
           pin.innerHTML = pinHTML(point.name); pin.setAttribute('aria-label', `Elegir ${point.name}`);
           pin.addEventListener('click', event => { event.stopPropagation(); onSelect?.(point.name); });
+          liftOnPress(pin);
           markers.set(point.name, pin);
           new maplibregl.Marker({element: pin, anchor: 'bottom'}).setLngLat(point.at).addTo(map);
         });
@@ -312,7 +389,7 @@
           const changed = name !== selected;
           selected = name || ''; paint();
           const point = points.find(p => p.name === selected);
-          if (map && point && changed) map.easeTo({center: point.at, padding: {top: 0, right: 0, bottom: 0, left: panelInset()}, zoom: Math.max(map.getZoom(), 16), duration: calm.matches ? 0 : 700, easing: t => 1 - Math.pow(1 - t, 3)});
+          if (map && point && changed) map.easeTo({center: point.at, padding: {top: 0, right: 0, ...panelInset()}, zoom: Math.max(map.getZoom(), 16), duration: calm.matches ? 0 : 700, easing: t => 1 - Math.pow(1 - t, 3)});
         }
       };
     }

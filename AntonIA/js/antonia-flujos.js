@@ -8,6 +8,7 @@
   const input = document.querySelector('#message');
   const composerLabel = document.querySelector('#message-label');
   const conv = document.querySelector('#conversation');
+  const interaction = document.querySelector('.interaction');
   const home = document.querySelector('#home');
   if (!form || !input || !conv || !home) return;
   const A = 'assets/flujos/';
@@ -21,11 +22,11 @@
 
   /* ======== Datos del cotizador ======== */
   const SERVICES = [
-    {name: 'Mensajería expresa', days: '1 Dia hábil', base: 18000, kg: 2000},
-    {name: 'Mensajería estándar', days: '2 Días hábiles', base: 12000, kg: 1450},
-    {name: 'Paquete nacional', days: '3 Días hábiles', base: 10500, kg: 1200},
-    {name: 'Carga terrestre', days: '4 Días hábiles', base: 9000, kg: 980},
-    {name: 'Carga económica', days: '6 Días hábiles', base: 7500, kg: 820}
+    {name: 'Mensajería expresa', days: '1 Dia hábil', icon: 'assets/flujos/service-truck-fast.svg', base: 18000, kg: 2000},
+    {name: 'Mensajería estándar', days: '2 Días hábiles', icon: 'assets/flujos/service-truck-time.svg', base: 12000, kg: 1450},
+    {name: 'Paquete nacional', days: '3 Días hábiles', icon: 'assets/flujos/parcel-box.svg', base: 10500, kg: 1200},
+    {name: 'Carga terrestre', days: '4 Días hábiles', icon: 'assets/flujos/service-truck.svg', base: 9000, kg: 980},
+    {name: 'Carga económica', days: '6 Días hábiles', icon: 'assets/flujos/service-wallet.svg', base: 7500, kg: 820}
   ];
 
   /* ======== Cambios de envío · portal de cambios + Matriz Cambios Q2-2026 ======== */
@@ -61,12 +62,12 @@
   const PUNTOS_GEO = [{name: PUNTOS[0], at: [-75.42905, 5.78925]}, {name: PUNTOS[1], at: [-75.42775, 5.78995]}];
   // Campo: [tipo, etiqueta, opciones|placeholder, opcional]. Tipos: in, dd, ta, ro (solo lectura), h (sección), note.
   const FORMS = {
-    dir: {t: 'Edita o ingresa la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva dirección?', cf: 'Confirmar dirección', f: [['ro', 'Ciudad', 'Abejorral'], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: Centro'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
-    ciudad: {t: 'Elige la nueva ciudad y la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva ciudad?', cf: 'Confirmar ciudad', f: [['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: El Poblado'], ['dd', 'Tipo de vivienda', VIVIENDA, 1]]},
+    dir: {t: 'Edita o ingresa la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva dirección?', cf: 'Confirmar dirección', f: [['ro', 'Ciudad', 'Abejorral'], ['in', 'Dirección', 'Ac. 26 #69 A - 51'], ['in', 'Complemento', 'Apto 1235'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
+    ciudad: {t: 'Elige la nueva ciudad y la dirección de entrega', ok: 'Guardar', q: '¿Esta es la nueva ciudad?', cf: 'Confirmar ciudad', f: [['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: El Poblado'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
     reprog: {t: 'Elige la nueva fecha de entrega', ok: 'Reprogramar entrega', q: '¿Reprogramamos tu entrega?', f: [['dd', 'Fecha de entrega', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: dejar en portería', 1]]},
     nuevo: {t: 'Confirma los datos para la nueva visita', ok: 'Solicitar nuevo intento', q: '¿Solicitamos un nuevo intento de entrega?', f: [['ro', 'Dirección de entrega', 'Abejorral · dirección registrada'], ['dd', 'Fecha de la visita', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: timbrar en el apto 302', 1]]},
     dest: {t: 'Datos de quien recibe', ok: 'Guardar', q: '¿Este es el nuevo destinatario?', f: [['in', 'Nombre completo', 'Ej.: Andrés Gómez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Correo electrónico', 'Ej.: andres@correo.com', 0, 'email'], ['h', 'Dirección de entrega'], ['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: Chapinero'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
-    vecino: {t: 'Ingresa los datos del vecino', ok: 'Guardar', q: '¿Entregamos tu envío a este vecino?', f: [['in', 'Nombre completo', 'Ej.: Martha Ruiz'], ['in', 'Número de documento', 'Ej.: 52123456', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Apartamento o casa del vecino', 'Ej.: Torre 1, apto 402']]},
+    vecino: {t: 'Ingresa los datos del vecino', ok: 'Guardar', q: '¿Entregamos tu envío a este vecino?', f: [['in', 'Nombre completo', 'Ej.: Martha Ruiz'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 52123456', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Dirección del vecino', 'Ej.: Calle 50 # 12-30'], ['in', 'Complemento', 'Ej.: Torre 1, apto 402']]},
     punto: {t: 'Elige el punto Inter donde lo recogerás', ok: 'Guardar', q: '¿Recogerás tu envío en este punto?', f: [['ro', 'Ciudad', 'Abejorral'], ['dd', 'Punto Inter', PUNTOS], ['note', 'Horario de atención: lunes a sábado de 8 a.m. a 6 p.m. Presenta tu documento al recogerlo.']]},
     tercero: {t: 'Ingresa los datos de quien recogerá el envío', ok: 'Guardar', q: '¿Autorizas a esta persona?', f: [['in', 'Nombre completo', 'Ej.: Juan Pérez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel']]},
     factura: {t: 'Actualiza los datos de facturación', ok: 'Guardar', q: '¿Actualizamos tu factura electrónica?', f: [['dd', 'Tipo de persona', ['Persona natural', 'Persona jurídica']], ['dd', 'Tipo de documento', TIPOS_DOC], ['in', 'Número de documento o NIT', 'Ej.: 900123456', 0, 'numeric'], ['in', 'Nombre o razón social', 'Ej.: Camila Rodríguez'], ['in', 'Correo electrónico', 'Ej.: camila@correo.com', 0, 'email']]},
@@ -176,6 +177,7 @@
     range.step = v % 1000 === (VMIN % 1000) ? '1000' : 'any';
     range.value = String(v);
     range.style.setProperty('--vs-progress', `${valuePct(v)}%`);
+    range.setAttribute('aria-valuetext', fmt(v));
     form.querySelector('[data-value-output]').textContent = fmt(v);
   }
   // Animación del slider hacia el valor digitado (misma curva suave de las entradas).
@@ -263,12 +265,14 @@
   const quoteArrow = `<img class="af-arrow" src="assets/option-card/quote-arrow.svg" width="20" height="20" alt="hacia">`;
   let chatFeesOpen = false;
   let islandFeesOpen = false;
-  function quoteCardHead(routeLabel, {collapsible = false, collapsed = false, summary = ''} = {}) {
+  function quoteCardHead(routeLabel, {collapsible = false, collapsed = false, summary = '', info = true} = {}) {
     // El cotizador ya no muestra botón para colapsar o expandir la tarjeta.
     const toggle = false && collapsible
       ? `<button type="button" class="af-qcard-toggle" data-toggle-card aria-expanded="${!collapsed}" aria-label="Mostrar u ocultar paso"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`
       : '';
-    return `<div class="af-qcard-head"><span class="af-result-title">Cotización <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span></span><strong>${esc(routeLabel)}</strong><span class="af-qcard-summary">${esc(summary)}</span>${toggle}</div>`;
+    // La selección de ciudades va sin ícono ni tooltip (info: false).
+    const tip = info ? ` <button type="button" class="af-quote-info-trigger" data-quote-info aria-label="Información de la cotización" aria-expanded="false"><img src="assets/summary-info.svg" width="16" height="16" alt=""></button><span class="af-quote-tooltip" role="tooltip" hidden>Esto es una simulación: no te cobramos ni programamos una recogida.</span>` : '';
+    return `<div class="af-qcard-head"><span class="af-result-title">Cotización${tip}</span><strong>${esc(routeLabel)}</strong><span class="af-qcard-summary">${esc(summary)}</span>${toggle}</div>`;
   }
   function cardHTML(kind, interactive = false) {
     const d = S.d, q = S.quote;
@@ -294,42 +298,42 @@
     }
     return h + '</div>';
   }
+  // Selección de ciudades · Figma 4093:89858: dos campos con una flecha en medio, sin contenedor ni encabezado.
+  const routeSep = '<span class="af-route-arrow" aria-hidden="true">➞</span>';
   function routeCard(route) {
-    if (route) return `<div class="af-card af-progress af-quote-card af-route-summary">${quoteCardHead(`${route.o} → ${route.d}`, {collapsible: true, collapsed: true})}</div>`;
+    if (route) return `<div class="af-card af-progress af-quote-card af-route-summary">${quoteCardHead(`${route.o} → ${route.d}`, {collapsible: true, collapsed: true, info: false})}</div>`;
     const city = (key, label) => {
       const value = route?.[key] || routeDraft[key];
-      const content = `<span class="af-route-value${value ? '' : ' af-placeholder'}">${value ? esc(value) : `Ciudad de ${label.toLowerCase()}`}</span><img src="assets/chevron-down.svg" width="16" height="16" alt="">`;
+      const content = `<span class="af-route-value${value ? '' : ' af-placeholder'}">${value ? esc(value) : `Ciudad ${label}`}</span><img src="assets/chevron-down.svg" width="16" height="16" alt="">`;
       return `<button type="button" class="af-route-field af-route-choice" data-route-city="${key}" aria-label="Seleccionar ciudad de ${label.toLowerCase()}" aria-haspopup="listbox" aria-expanded="false">${content}</button>`;
     };
-    const label = routeDraft.o && routeDraft.d ? `${routeDraft.o} → ${routeDraft.d}` : routeDraft.o ? `${routeDraft.o} → Destino` : routeDraft.d ? `Origen → ${routeDraft.d}` : 'Origen → Destino';
-    return `<div class="af-card af-progress af-quote-card af-route-card" data-quote-step="1">${quoteCardHead(label, {collapsible: true})}<div class="af-qcard-body"><div class="af-route-fields">${city('o', 'origen')}${city('d', 'destino')}</div></div></div>`;
+    return `<div class="af-card af-progress af-quote-card af-route-card" data-quote-step="1"><div class="af-qcard-body"><div class="af-route-fields">${city('o', 'Origen')}${routeSep}${city('d', 'Destino')}</div></div></div>`;
+  }
+  // Valor declarado · Figma 4093:89934: monto y barra de $45.000 a $2.000.000. Se confirma con el botón de enviar del input.
+  function valueCardHTML(value, disabled = false) {
+    const v = value != null ? Math.min(VMAX, Math.max(VMIN, value)) : VMIN;
+    return `<div class="af-card af-quote-card af-value-card" data-quote-step="3"><div class="af-vs-field" data-value-form data-value="${v}"><output class="af-vs-out" data-value-output>${fmt(v)}</output><div class="af-vs-track" data-value-track><input type="range" class="af-vs-range" data-value-range min="${VMIN}" max="${VMAX}" step="1000" value="${v}" aria-label="Valor declarado" aria-valuetext="${fmt(v)}" style="--vs-progress:${valuePct(v)}%"${disabled ? ' disabled' : ''}></div><div class="af-vs-limits"><span>${fmt(VMIN)}</span><span>${fmt(VMAX)}</span></div></div></div>`;
   }
   function progressHTML(showControls = false) {
     const d = S.d;
     if (S.step === 2 && d.route) return routeCard(d.route);
     if (S.step === 3 && d.item && !showControls) return `<div class="af-card af-progress af-quote-card"><div class="af-f"><span class="af-lbl">Contenido</span><span class="af-val">${esc(d.item.name)}<span class="af-w">${d.item.weightLabel ? esc(d.item.weightLabel) : `${String(d.item.kg).replace('.', ',')} kg.`}</span></span></div></div>`;
-    if ((S.step === 4 && d.value != null) || showControls) {
-      const routeLabel = d.route ? `${d.route.o} → ${d.route.d}` : 'Origen → Destino';
-      // Valor declarado · Figma 4062:74616: monto protagonista, slider de $45.000 a $2.000.000 y botón de flecha.
-      const v = d.value != null ? Math.min(VMAX, Math.max(VMIN, d.value)) : VMIN;
-      return `<div class="af-card af-progress af-quote-card af-value-card" data-quote-step="3">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el valor declarado.</p><form class="af-value-form af-vs" data-value-form novalidate data-value="${v}"><div class="af-vs-field"><output class="af-vs-out" data-value-output>${fmt(v)}</output><input type="range" class="af-vs-range" data-value-range min="${VMIN}" max="${VMAX}" step="1000" value="${v}" aria-label="Valor declarado" style="--vs-progress:${valuePct(v)}%"><div class="af-vs-limits"><span>${fmt(VMIN)}</span><span>${fmt(VMAX)}</span></div></div><button type="submit" class="af-value-submit" data-value-submit aria-label="Confirmar valor declarado"><img src="${A}value-arrow-right.svg" width="20" height="20" alt=""></button></form><p class="af-value-error" data-value-error hidden></p></div></div>`;
-    }
+    if ((S.step === 4 && d.value != null) || showControls) return valueCardHTML(d.value);
     return '';
   }
   const PARCEL_SIZES = [
     {id: 'documento', label: 'Documentos', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/flujos/parcel-document.svg'},
-    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/flujos/parcel-box.svg'},
+    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/flujos/parcel-bag.svg'},
     {id: 'mediano', label: 'Mediano', weight: '3–10 kg', min: 3, max: 10, dims: [50, 38, 42], icon: 'assets/flujos/parcel-box.svg'},
-    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/flujos/parcel-archive.svg'}
+    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/flujos/parcel-boxes.svg'}
   ];
+  // Tipo y tamaño: sin tarjeta contenedora ni encabezado; cada opción es su propia tarjeta con stroke.
   function parcelHTML() {
-    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
     const rows = PARCEL_SIZES.map(size => {
-      const weight = size.weight.replace(' kg', 'Kg');
       const detail = size.dims ? `${size.dims.join(' × ')} cm` : 'Documentos en general';
-      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><img src="${size.icon}" width="24" height="24" alt=""><span class="af-parcel-row-copy"><span class="af-parcel-row-title"><span>${esc(weight)}</span><b>${esc(size.label)}</b></span><span class="af-parcel-row-detail">${esc(detail)}</span></span></button>`;
+      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><span class="af-parcel-icon"><img src="${size.icon}" width="18" height="18" alt=""></span><span class="af-parcel-info"><b>${esc(size.label)}</b><span>${esc(detail)}</span></span><span class="af-parcel-weight">${esc(size.weight)}</span></button>`;
     }).join('');
-    return `<div class="af-card af-quote-card" data-quote-step="2">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options aria-label="Tamaño del envío">${rows}</div></div></div>`;
+    return `<div class="af-card af-quote-card af-parcel-card" data-quote-step="2"><div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options role="group" aria-label="Tipo y tamaño del envío">${rows}</div></div></div>`;
   }
   function finishParcel(item) {
     S.d.item = item; S.step = 3;
@@ -338,10 +342,10 @@
     agent(ask.value, [], [{t: 'quote-controls'}]);
   }
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
+  // Servicios: la misma distribución de tipo y tamaño, una tarjeta con stroke por opción y el precio en la píldora.
   function servicesHTML() {
-    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
-    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-service-row-copy"><span class="af-service-row-title"><small>${esc(s.days.toLowerCase().replace(/\bdia\b/g, 'día'))}</small><b>${esc(s.name)}</b></span><span class="af-service-row-price">${fmt(price(s, S.d).total)}</span></span></button>`).join('');
-    return `<div class="af-card af-quote-card af-service-card" data-quote-step="4">${quoteCardHead(routeLabel, {collapsible: true})}<div class="af-qcard-body"><p class="af-qcard-sub">¿Con qué servicio quieres enviarla?</p><div class="af-service-list" role="group" aria-label="Servicios disponibles">${rows}</div></div></div>`;
+    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-parcel-icon"><img src="${s.icon}" width="18" height="18" alt=""></span><span class="af-parcel-info"><b>${esc(s.days.toLowerCase().replace(/\bdia\b/g, 'día'))}</b><span>${esc(s.name)}</span></span><span class="af-parcel-weight af-service-row-price">${fmt(price(s, S.d).total)}</span></button>`).join('');
+    return `<div class="af-card af-quote-card af-parcel-card af-service-card" data-quote-step="4"><div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el servicio de tu envío.</p><div class="af-service-list" data-service-options role="group" aria-label="Servicios disponibles">${rows}</div></div></div>`;
   }
   function finalServiceCardsHTML() {
     const pills = SERVICES.slice(0, 4).map((s, i) => {
@@ -354,7 +358,7 @@
   function changesTagHTML(label = 'Cambios', shuffle = false) {
     const icon = shuffle
       ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3h2.5v2.5M13.5 3l-4 4M2.5 13l4-4M11 13h2.5v-2.5M13.5 13l-4-4M2.5 3l4 4"/></svg>'
-      : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.2V3.5a1 1 0 0 1 1-1h4.7a1 1 0 0 1 .7.3l4.3 4.3a1 1 0 0 1 0 1.4l-4.7 4.7a1 1 0 0 1-1.4 0L2.8 8.9a1 1 0 0 1-.3-.7Z"/><circle cx="5.5" cy="5.5" r=".9" fill="currentColor" stroke="none"/></svg>';
+      : '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M6.9618 1.75372C7.74346 1.71288 8.50798 2.01019 9.06215 2.56434L11.7042 5.207C12.7951 6.292 12.7951 8.05394 11.7042 9.13311L9.14361 11.6937C8.05278 12.7787 6.29113 12.7787 5.20611 11.6937L2.56345 9.05108C2.0094 8.49694 1.71784 7.73288 1.75282 6.95131L1.89296 4.03464C1.95129 2.87385 2.87854 1.94642 4.04514 1.89385L6.9618 1.75372ZM10.3627 7.40647C10.1935 7.2373 9.91377 7.2373 9.7446 7.40647L7.41127 9.7398C7.24214 9.90897 7.24211 10.1887 7.41127 10.3579C7.49869 10.4453 7.6093 10.486 7.72002 10.4861C7.83084 10.4861 7.94186 10.4454 8.02935 10.3579L10.3627 8.02455C10.5318 7.8554 10.5318 7.57564 10.3627 7.40647ZM5.67836 3.99363C4.75686 3.99376 3.99853 4.74622 3.99843 5.67356C3.99843 6.60097 4.7568 7.35335 5.67836 7.35349C6.60004 7.35349 7.35886 6.60106 7.35886 5.67356C7.35876 4.74614 6.59997 3.99363 5.67836 3.99363Z"/></svg>';
     return `<span class="af-changes-tag">${icon}${esc(label)}</span>`;
   }
   function cardChevronButton() {
@@ -365,14 +369,71 @@
   }
   function otpCardHTML() {
     const digits = Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('');
-    return `<div class="af-card af-quote-card" data-track-card="otp"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Código de seguridad OTP</p><form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${digits}</div><p class="af-otp-error" role="alert" hidden></p></form></div></div>`;
+    return `<div class="af-card af-quote-card" data-track-card="otp"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Código de seguridad OTP</p><form class="af-otp" data-otp-form><div class="af-otp-digits" role="group" aria-label="Código de verificación de 6 dígitos">${digits}</div><p class="error af-otp-error" role="alert" hidden></p></form></div></div>`;
   }
+  // Cambios · carrusel CAOS (Figma 5278:103746): una tarjeta por cambio que se desliza de lado, con puntos de avance.
   function optsHTML(rest) {
     const ids = cambiosRol().filter(id => !rest || !agotado(id));
-    const roleLabel = rolDe() === 'remitente' ? 'Cambios remitente' : 'Cambios destinatario';
-    const infoRow = `<button type="button" class="af-change-item af-change-info" data-opt="info"><span class="af-change-item-copy"><span class="af-change-item-desc">Remitente, destinatario y datos del envío</span><span class="af-change-item-title"><strong>Ver información completa del envío</strong></span></span></button>`;
-    const rows = ids.map(id => `<button type="button" class="af-change-item" data-opt="${id}"${agotado(id) ? ' disabled' : ''}><span class="af-change-item-copy"><span class="af-change-item-desc">${esc(DESC[id])}</span><span class="af-change-item-title"><strong>${esc(CAMBIOS[id])}</strong></span></span>${COBRA[id] ? '<span class="af-change-cost-inline">Con costo</span>' : ''}</button>`).join('');
-    return `<div class="af-card af-quote-card" data-track-card="opts"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML(roleLabel, true)}${cardChevronButton()}</div><div class="af-qcard-body"><div class="af-changes-list" role="list">${infoRow}${rows}</div></div></div>`;
+    const roleLabel = rolDe() === 'remitente' ? 'Remitente' : 'Destinatario';
+    const card = (id, title, desc, cost, off) => `<button type="button" class="af-change-item af-chg-card" data-opt="${id}"${off ? ' disabled' : ''}><strong>${esc(title)}</strong><span>${esc(desc)}</span>${cost ? '<em>Con costo</em>' : ''}</button>`;
+    const cards = [card('info', 'Información del envío', 'Remitente, destinatario y datos del envío'), ...ids.map(id => card(id, CAMBIOS[id], DESC[id], COBRA[id], agotado(id)))];
+    const dots = cards.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('');
+    return `<div class="af-card af-quote-card af-chg-carousel" data-track-card="opts"><div class="af-chg-head"><strong>¿Qué quieres modificar?</strong>${changesTagHTML(roleLabel, true)}</div><p class="af-chg-ask">${esc(guideInfo(S.tr?.guia).route)}</p><div class="af-chg-row" role="list" aria-label="Cambios disponibles">${cards.join('')}</div><div class="af-chg-dots" aria-hidden="true">${dots}</div></div>`;
+  }
+  /* Puntos de avance líquidos, para todos los carruseles. El punto activo es una gota: su frente sale hacia el punto que sigue,
+     la cola se queda pegada y las une un cuello que se adelgaza hasta que la cola la alcanza. Al pasar, los puntos grises se
+     hinchan y la gota se los traga. Frente y cola son dos resortes, así que un salto largo o un cambio de sentido se funden igual.
+     Devuelve go(i), que lleva la gota al punto i. */
+  const DOT = {gap: 10, r: 2, on: 3, pad: 5, front: 24, back: 11};
+  function liquidDots(host) {
+    const n = host.children.length, NS = 'http://www.w3.org/2000/svg', c = DOT.pad;
+    const W = (n - 1) * DOT.gap + 2 * c, H = 2 * c, make = (name, attrs, parent) => { const node = document.createElementNS(NS, name); for (const key in attrs) node.setAttribute(key, attrs[key]); parent?.append(node); return node; };
+    const svg = make('svg', {class: 'af-liquid-dots', width: W, height: H, viewBox: `0 0 ${W} ${H}`});
+    const rest = Array.from({length: n}, (_, i) => make('circle', {cx: c + i * DOT.gap, cy: c, r: DOT.r}, svg)), drop = make('path', {}, svg);
+    host.replaceChildren(svg);
+    // x: posición en puntos; v: velocidad. Resortes con amortiguación crítica: llegan sin rebotar.
+    const front = {x: 0, v: 0, w: DOT.front}, back = {x: 0, v: 0, w: DOT.back};
+    let target = 0, raf = 0, last = 0;
+    const draw = () => {
+      const a = back.x < front.x ? back : front, b = a === back ? front : back, f = v => v.toFixed(2);
+      const d = (b.x - a.x) * DOT.gap, s = Math.min(1, d / DOT.gap);
+      // La gota conserva su masa: al estirarse, la cola se afina más que el frente.
+      const ra = DOT.on - s * (a === back ? 1.2 : .5), rb = DOT.on - s * (b === back ? 1.2 : .5), neck = Math.min(ra, rb) * (1 - .68 * s);
+      const x1 = c + a.x * DOT.gap, x2 = x1 + d, m = (x1 + x2) / 2;
+      drop.setAttribute('d', `M${f(x1)} ${f(c - ra)}C${f(x1 + d * .3)} ${f(c - ra)} ${f(m - d * .2)} ${f(c - neck)} ${f(m)} ${f(c - neck)}C${f(m + d * .2)} ${f(c - neck)} ${f(x2 - d * .3)} ${f(c - rb)} ${f(x2)} ${f(c - rb)}A${f(rb)} ${f(rb)} 0 0 1 ${f(x2)} ${f(c + rb)}C${f(x2 - d * .3)} ${f(c + rb)} ${f(m + d * .2)} ${f(c + neck)} ${f(m)} ${f(c + neck)}C${f(m - d * .2)} ${f(c + neck)} ${f(x1 + d * .3)} ${f(c + ra)} ${f(x1)} ${f(c + ra)}A${f(ra)} ${f(ra)} 0 0 1 ${f(x1)} ${f(c - ra)}Z`);
+      rest.forEach((dot, i) => {
+        const away = Math.max(a.x - i, i - b.x, 0), inside = Math.max(0, Math.min(i - a.x, b.x - i));
+        dot.setAttribute('r', f((DOT.r + .8 * Math.max(0, 1 - away)) * (1 - Math.min(1, inside / .3))));
+      });
+    };
+    const tick = now => {
+      const dt = Math.min(.034, (now - last) / 1000 || .016); last = now;
+      for (const p of [front, back]) {
+        const gap = p.x - target, k = (p.v + p.w * gap) * dt, decay = Math.exp(-p.w * dt);
+        p.x = target + (gap + k) * decay; p.v = (p.v - p.w * k) * decay;
+      }
+      const done = Math.abs(back.x - target) < .004 && Math.abs(front.x - target) < .004;
+      if (done || !svg.isConnected) { front.x = back.x = target; front.v = back.v = 0; raf = 0; } else raf = requestAnimationFrame(tick);
+      draw();
+    };
+    draw();
+    return i => {
+      if (i === target) return;
+      target = i;
+      if (calm()) { cancelAnimationFrame(raf); raf = 0; front.x = back.x = i; front.v = back.v = 0; return draw(); }
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    };
+  }
+  // Los puntos siguen a la primera tarjeta visible; al final del recorrido se enciende el último.
+  function setupChangeCarousel(row) {
+    const host = row.parentElement.querySelector('.af-chg-dots'), last = host.children.length - 1, go = liquidDots(host);
+    const paint = () => {
+      const step = (row.firstElementChild?.offsetWidth || 152) + 12, end = row.scrollLeft >= row.scrollWidth - row.clientWidth - 2;
+      const at = end && row.scrollWidth > row.clientWidth ? last : Math.min(last, Math.max(0, Math.round(row.scrollLeft / step)));
+      go(at);
+    };
+    row.addEventListener('scroll', paint, {passive: true});
+    host.hidden = row.scrollWidth <= row.clientWidth + 2;
   }
   const campos = id => {
     const f = FORMS[id].f.slice();
@@ -392,7 +453,7 @@
     dir: 'Carrera 50 # 12-30, barrio Centro, casa 2',
     ciudad: 'Calle 10 # 43-20, barrio El Poblado',
     dest: 'Andrés Gómez, 1020304050, 300 000 0000, andres@correo.com, Calle 10 # 43-20, barrio Laureles',
-    vecino: 'Martha Ruiz, 52123456, 300 000 0000, casa 4',
+    vecino: 'Martha Ruiz, 52123456, 300 000 0000, Calle 50 # 12-30, casa 4',
     tercero: 'Juan Pérez, 1020304050, 300 000 0000',
     factura: '1020304050, Camila Rodríguez, camila@correo.com',
     valor: '$25.000',
@@ -409,15 +470,21 @@
     return `<div class="af-bubble-chips" role="group" aria-label="${esc(f[1])}">${opts.map(opt => `<button type="button" class="af-bubble-chip" data-bubble-dd="${fieldIndex}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('')}</div>`;
   }
   function formPrompt(id) {
-    // Los datos a escribir se ven en el artifact del cambio; la burbuja no los repite.
-    return `Escribe aquí los datos y los verás en el resumen del cambio.${COBRA[id] ? ' Este cambio tiene un costo adicional.' : ''}`;
+    // El panel del cambio dice qué dato va; la burbuja solo explica cómo se dan.
+    const costo = COBRA[id] ? ' Este cambio tiene un costo adicional.' : '';
+    if (id === 'dir') return 'Escribe la nueva dirección o mueve el mapa para ubicarla con el pin. Luego te pediré el complemento.';
+    if (id === 'ciudad') return `Elige la nueva ciudad. Luego escribe la dirección o mueve el mapa para ubicarla con el pin.${costo}`;
+    if (id === 'dest') return 'Te pediré los datos de quien recibe y luego su dirección: puedes escribirla o ubicarla en el mapa con el pin.';
+    if (id === 'vecino') return 'Te pediré los datos de tu vecino y luego su dirección: puedes escribirla o ubicarla en el mapa con el pin.';
+    if (id === 'punto') return 'Elige el punto Inter en el mapa o en las opciones de abajo.';
+    return `Te pediré los datos uno a uno. Si necesitas corregir alguno, tócalo en el resumen.${costo}`;
   }
   function formPromptLegacy(id) {
     const t = S.tr;
     const isDest = t?.role !== 'remitente';
     switch (id) {
       case 'dir':
-        return `${isDest ? 'Para cambiar la dirección donde recibirás tu paquete, necesito estos datos:' : 'Para realizar el cambio de tu dirección, necesito que me proporciones los siguientes datos:'}<ul><li>Nueva dirección</li><li>Complemento de dirección${isDest ? ' (opcional)' : ''}</li><li>Barrio</li><li>Tipo de vivienda${isDest ? ' (opcional)' : ''}</li></ul>`;
+        return `${isDest ? 'Para cambiar la dirección donde recibirás tu paquete, necesito estos datos:' : 'Para realizar el cambio de tu dirección, necesito que me proporciones los siguientes datos:'}<ul><li>Nueva dirección</li><li>Complemento de dirección${isDest ? ' (opcional)' : ''}</li><li>Tipo de vivienda${isDest ? ' (opcional)' : ''}</li></ul>`;
       case 'ciudad':
         return `${isDest ? 'Para cambiar la ciudad donde recibirás tu paquete, necesito estos datos:' : 'Para cambiar la ciudad de destino, necesito estos datos:'}<ul><li>Nueva ciudad</li><li>Dirección en la nueva ciudad</li><li>Complemento (opcional)</li><li>Barrio</li><li>Tipo de vivienda</li></ul><p style="margin:6px 0 0">Este cambio tiene un costo adicional.</p>`;
       case 'reprog': {
@@ -431,7 +498,7 @@
       case 'dest':
         return 'Para cambiar el destinatario del envío, necesito los datos de la nueva persona:<ul><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Teléfono de contacto</li><li>Correo electrónico</li><li>Ciudad y dirección de entrega</li></ul>';
       case 'vecino':
-        return `${isDest ? 'Para que un vecino reciba tu paquete, necesito:' : 'Para autorizar a un vecino a recibir el paquete, necesito:'}<ul><li>Nombre completo</li><li>Número de documento</li><li>Celular</li><li>Apartamento o casa</li></ul>`;
+        return `${isDest ? 'Para que un vecino reciba tu paquete, necesito:' : 'Para autorizar a un vecino a recibir el paquete, necesito:'}<ul><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Celular</li><li>Dirección</li><li>Complemento</li></ul>`;
       case 'punto':
         return '¿En qué ciudad y punto Inter quieres recoger tu paquete? El horario indicado es de lunes a sábado, de 8 a.m. a 6 p.m.';
       case 'tercero':
@@ -529,11 +596,14 @@
     if (/^omit/i.test(text.trim())) { tf.filter(x => x.opt && empty(x)).forEach(x => { skip[x.i] = true; }); return {bad}; }
     const parts = text.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
     const allFields = campos(t.form);
+    // Cambiar dirección, paso 1: solo se piden Dirección y Complemento; un complemento como «Casa 2» o «Apartamento 301»
+    // no se toma como tipo de vivienda (solo la opción escrita tal cual).
+    const strictDd = t.form === 'dir' && t.dirStep !== 2;
     const matchDdOption = (part, opts) => {
       const np = norm(part);
       if (!np) return null;
       const exact = opts.find(o => norm(o) === np);
-      if (exact) return exact;
+      if (exact || strictDd) return exact || null;
       if (/^(cc|c\.c\.?|ciudadan[ií]a)$/.test(np)) return opts.find(o => /ciudadan/i.test(o)) || null;
       if (/^(ce|c\.e\.?|extranjer[ií]a)$/.test(np)) return opts.find(o => /extranjer/i.test(o)) || null;
       if (/^(apto|apartamento)$/.test(np)) return opts.find(o => /apartamento/i.test(o)) || null;
@@ -587,7 +657,8 @@
   async function formReply(text) {
     const t = S.tr, id = t.form;
     const V = t.vals || (t.vals = {});
-    if (/^(confirmar|confirmo|listo|modificar|enviar|s[ií]|dale|acepto(\s+y\s+confirmo)?)$/i.test(text.trim())) {
+    const confirmWord = /^(confirmar|confirmo|listo|modificar|enviar|s[ií]|dale|acepto(\s+y\s+confirmo)?)$/i.test(text.trim());
+    if (confirmWord) {
       const missingReq = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim());
       if (!missingReq) {
         V.tyc = true;
@@ -596,7 +667,8 @@
       }
     }
     spin(); await wait(900);
-    const {bad} = fillFromText(text);
+    // Una palabra de confirmación con datos pendientes no se anota como dato: se vuelve a pedir lo que falta.
+    const {bad} = confirmWord ? {bad: new Set()} : fillFromText(text);
     const tf = textFields(id);
     const faltan = tf.filter(x => !x.opt && !String(V[x.i] || '').trim());
     const listasPend = campos(id).map((f, i) => ({f, i})).filter(x => x.f[0] === 'dd' && !x.f[3] && !String(V[x.i] || '').trim());
@@ -611,14 +683,14 @@
     let msg;
     if (missingItems.length) {
       const malos = [...bad].map(k => NOMBRE_DATO[k]).filter(Boolean);
-      const prefix = malos.length ? `Revisa ${esc(listar(malos))}: el valor aparece marcado en el resumen superior. ` : 'Anotado. ';
+      const prefix = malos.length ? `Revisa ${esc(listar(malos))}: lo puedes corregir abajo. ` : 'Anotado. ';
       const firstDd = missingItems.find(m => m.dd);
       const chips = firstDd ? formBubbleChips(id, firstDd.i) : '';
       if (missingItems.length === 1) {
         const art = /^(direcci|ciudad|fecha|franja|raz[oó]n)/i.test(missingItems[0].label) ? 'la' : 'el';
         msg = `${prefix}¿Cuál es ${art} ${low(missingItems[0].label)}?${chips}`;
       } else {
-        msg = `${prefix}Aún faltan algunos datos; te los marqué en el resumen del cambio.`;
+        msg = `${prefix}Aún faltan algunos datos; te los pido abajo, uno a uno.`;
       }
     } else if (!V.tyc) {
       if (/acepto|t[eé]rminos/i.test(text)) {
@@ -626,7 +698,7 @@
         renderQuoteIsland(true);
         return doneChange();
       }
-      msg = 'Listo, ya tengo todos tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).';
+      msg = STEPS_READY;
     } else {
       return doneChange();
     }
@@ -635,7 +707,7 @@
     if (missingItems.length || bad.size) {
       t.submitTried = true;
       renderQuoteIsland();
-      setTimeout(() => { if (S.tr === t && t.form) { markProgramScroll(1200); floatIsland.element.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); } }, 420);
+      setTimeout(() => { if (S.tr === t && t.form) followArtifact(); }, 420);
     }
   }
   const resumen = (id, V) => campos(id).map((f, i) => f[0] === 'ro' ? [f[1], f[2]] : ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? [f[1], V[i]] : null).filter(Boolean);
@@ -721,6 +793,68 @@
       card('Datos del envío', rows([['Tipo de empaque:', 'Paquete pequeño'], ['Peso:', '1 Kg'], ['Servicio:', 'Mensajería'], ['Valor comercial:', '$ 25.000'], ['Valor del servicio:', '$ 16.500'], ['Forma de pago:', 'Al cobro'], ['Dice contener:', 'Bisutería'], ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']]))
     ].join('')}</div>`;
   }
+  // Información completa del envío en el chat · Figma 5278:103849: encabezado con rol y ruta, y tarjetas internas que se
+  // desplazan con una barra de 2 px. «Datos de entrega» tiene la esquina recortada donde se aloja el botón de descarga.
+  const FULL_INFO = [
+    ['Datos de remitente', 12, [['Nombre:', 'Pedro Pascal'], ['Documento:', 'C.C. 10268839494'], ['Ciudad:', 'Bogotá D.C.'], ['Dirección:', 'Cll 72 # 6-36'], ['Teléfono:', '3506328967'], ['Email:', 'pepascal@gmail.com']]],
+    ['Datos de destino', 16, [['Nombre:', 'Camilo Rodríguez Villa'], ['Documento:', 'C.C. 10462553398'], ['Ciudad:', 'Medellín, Antioquía.'], ['Dirección:', 'Cll 45 # 12-01'], ['Teléfono:', '3076328967'], ['Email:', 'camrvilla986@gmail.com']]],
+    ['Datos del envío', 16, [['Tipo de empaque:', 'Paquete pequeño'], ['Peso:', '1 Kg'], ['Servicio:', 'Mensajería'], ['Valor comercial:', '$ 25.000'], ['Valor del servicio:', '$ 16.500'], ['Forma de pago:', 'Al cobro'], ['Dice contener:', 'Bisutería'], ['Observaciones:', 'Sin verificar contenido, paquete viaja bajo responsabilidad del cliente']]]
+  ];
+  function fullInfoCardHTML() {
+    const route = guideInfo(S.tr?.guia).route;
+    const role = rolDe() === 'destinatario' ? 'Destinatario' : 'Remitente';
+    const rows = list => `<div class="af-fi-rows">${list.map(([k, v]) => `<div class="af-fi-row"><img src="${A}fi-bullet.svg" width="5" height="12" alt=""><span class="af-fi-k">${esc(k)}</span><span class="af-fi-v">${esc(v)}</span></div>`).join('')}</div>`;
+    const delivery = `<section class="af-fi-card af-fi-delivery"><svg class="af-fi-shape" aria-hidden="true"><path/></svg><button type="button" class="af-fi-dl" data-download-evidencia aria-label="Descargar evidencia de entrega"><img src="${A}fi-download.svg" width="16" height="16" alt=""></button><h3>Datos de entrega</h3><p class="af-fi-dl-row">Descargar evidencia de entrega</p></section>`;
+    const cards = FULL_INFO.map(([title, gap, list]) => `<section class="af-fi-card" style="--fi-gap: ${gap}px"><h3>${esc(title)}</h3>${rows(list)}</section>`).join('');
+    return `<div class="af-card af-quote-card af-full-info"><div class="af-fi-head"><strong>¿Qué quieres modificar?</strong>${changesTagHTML(role, true)}</div><p class="af-fi-route">${esc(route)}</p><div class="af-fi-scroll">${delivery}${cards}</div></div>`;
+  }
+  // Contorno de «Datos de entrega» (Figma): radio 24 y, arriba a la derecha, una muesca de 48 × 48 que rodea el botón.
+  const fiShapePath = (w, h) => `M24 0H${w - 72}A24 24 0 0 1 ${w - 48} 24A24 24 0 0 0 ${w - 24} 48H${w - 22}A22 22 0 0 1 ${w} 70V${h - 22}A22 22 0 0 1 ${w - 22} ${h}H24A24 24 0 0 1 0 ${h - 24}V24A24 24 0 0 1 24 0Z`;
+  const fiShapeObserver = 'ResizeObserver' in window ? new ResizeObserver(entries => entries.forEach(({target}) => drawFiShape(target))) : null;
+  function drawFiShape(card) {
+    const svg = card.querySelector(':scope > .af-fi-shape'), w = card.offsetWidth, h = card.offsetHeight;
+    if (!svg || w < 100 || h < 72) return;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.querySelector('path').setAttribute('d', fiShapePath(w, h));
+  }
+  /* Avance del envío · CAOS «Tracker live / Barra» (Figma 31169:51589): pista con una estación por paso, tramo recorrido en accent
+     y la posición actual con su pulso. Solo en web; en celular va el historial vertical. Pasar el cursor por una estación (o
+     tocarla) resalta su paso y su hora. */
+  function trackStepsHTML() {
+    const active = trackStepIndex(), last = TRACK_STEPS.length - 1;
+    const stations = TRACK_STEPS.map((step, i) => `<li style="--at: ${i / last}"${i === active ? ' aria-current="step"' : ''}><button type="button" data-track-station="${i}" aria-label="${esc(`${step.title}. ${step.description} ${stepWhen(i)}`)}"></button></li>`).join('');
+    return `<div class="af-trk-steps" data-track-steps><div class="af-trk-steps-bar" style="--at: ${active / last}"><span class="af-trk-steps-fill"></span><ol aria-label="Avance del envío">${stations}</ol><span class="af-trk-steps-knob" aria-hidden="true"></span></div><div class="af-trk-steps-labels" aria-hidden="true">${stepLabelsHTML(active)}</div></div>`;
+  }
+  const stepWhen = i => TRACK_STEPS[i].date || (i > trackStepIndex() ? 'Próximo' : i === trackStepIndex() && i < TRACK_STEPS.length - 1 ? 'Ahora' : 'Completado');
+  function stepLabelsHTML(selected) {
+    const last = TRACK_STEPS.length - 1, active = trackStepIndex();
+    return TRACK_STEPS.map((step, i) => {
+      const at = i / last, when = i === selected ? stepWhen(i) : stepWhen(i).split('·').pop().trim();
+      return `<div class="af-trk-step ${at <= .5 ? 'is-left' : 'is-right'}${i === 0 ? ' is-first' : i === last ? ' is-last' : ''}${i === selected ? ' is-selected' : i > active ? ' is-next' : ''}" style="--at: ${at}"><b>${esc(step.title)}</b><span>${esc(when)}</span></div>`;
+    }).join('');
+  }
+  /* Historial vertical · celular: origen, estado actual (con pulso) y destino, con la descripción y la fecha de cada paso;
+     el chevron despliega los demás. En web lo reemplaza el avance horizontal. */
+  function trackHistoryHTML() {
+    const active = trackStepIndex(), last = TRACK_STEPS.length - 1, open = Boolean(S.tr.histOpen);
+    const stops = TRACK_STEPS.map((step, i) => {
+      const cls = i < active ? 'is-done' : i === active ? 'is-now' : 'is-next', when = i > active ? 'Próximo' : step.date || '';
+      const extra = i !== 0 && i !== active && i !== last ? ' is-extra' : '';
+      // «Entregado» muestra solo su título (sin descripción ni fecha/«Próximo»).
+      const info = i === last ? '' : `<span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}`;
+      return `<li class="${cls}${i === last ? ' is-to' : ''}${extra}"${i === active ? ' aria-current="step"' : ''}><b>${esc(step.title)}</b>${info}</li>`;
+    }).join('');
+    return `<div class="af-trk-history-wrap${open ? ' is-open' : ''}"><button type="button" class="af-trk-history-toggle" data-history-toggle aria-expanded="${open}" aria-label="${open ? 'Contraer' : 'Expandir'} el historial"><img src="${A}acc-chevron-${open ? 'up' : 'down'}.svg" width="16" height="16" alt=""></button><ol class="af-trk-stops af-trk-history" aria-label="Historial del envío">${stops}</ol></div>`;
+  }
+  // Muestra las etiquetas de otra estación; sin índice, vuelve al paso actual.
+  function showTrackStep(root, index = trackStepIndex()) {
+    if (!root || Number(root.dataset.step ?? trackStepIndex()) === index) return;
+    root.dataset.step = index;
+    root.querySelectorAll('[data-track-station]').forEach(button => button.classList.toggle('is-selected', Number(button.dataset.trackStation) === index && index !== trackStepIndex()));
+    const labels = root.querySelector('.af-trk-steps-labels');
+    labels.innerHTML = stepLabelsHTML(index);
+    if (!calm()) labels.querySelector('.is-selected')?.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 280, easing: 'cubic-bezier(.33, 1, .68, 1)'});
+  }
   function trackHTML(isIsland = false) {
     const t = S.tr;
     // Sin pestañas: el panel muestra solo el historial (con scroll); el mapa queda de fondo.
@@ -735,28 +869,19 @@
     const tabIndex = tabs.findIndex(([k]) => k === t.tab);
     // Estructura publicada: el mapa es el contenedor y la información flota encima en un panel (hoja inferior en móvil).
     // Los chips de guías van por fuera del artifact, encima de la tarjeta del mapa.
-    let h = `${guideChipsHTML(t.guia)}<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${head}`;
+    // El detalle entra recogido (estado, ruta y barra) y la persona lo despliega, en celular y web.
+    if (t.sheetClosed == null) t.sheetClosed = true;
+    // Tracker live (Figma 5188:98629): estado y ruta con el botón para desplegar, y la barra con la posición del envío.
+    const step = trackStepIndex(), now = TRACK_STEPS[step], at = Math.round(step / (TRACK_STEPS.length - 1) * 1000) / 1000;
+    const live = `<div class="af-trk-live"><div class="af-trk-live-head"><div class="af-trk-live-copy"><span>${esc(now.title)}</span><strong>${esc(guideInfo(t.guia).route.replace(/\s*→\s*/, '  ➞  '))}</strong></div><button type="button" class="af-trk-live-toggle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"><img src="${A}live-chevron-up.svg" width="16" height="16" alt=""></button></div><div class="af-trk-live-bar" style="--p: ${at}" role="img" aria-label="Avance del envío: ${esc(now.title)}"><span class="af-trk-live-fill"></span><i></i><i></i><span class="af-trk-live-knob"></span></div></div>`;
+    let h = `${guideChipsHTML(t.guia)}<div class="af-trk af-trk-map${isIsland ? ' af-trk-island' : ''}" data-view="${t.tab}"${t.sheetClosed ? ' data-sheet="closed"' : ''}>${mapHTML(false)}<section class="af-trk-panel" aria-label="Detalle del envío"><button type="button" class="af-trk-handle" data-trk-handle aria-expanded="${!t.sheetClosed}" aria-label="Mostrar u ocultar el detalle del envío"></button>${live}${head}`;
     h += `<div class="af-tab-panel" data-panel="${t.tab}">`;
     if (t.tab === 'mapa') {
       const now = TRACK_STEPS[trackStepIndex()];
       const [fromCity = 'Medellín', toCity = 'Abejorral'] = guideInfo(t.guia).route.split('→').map(part => part.trim());
       h += `<ol class="af-trk-stops"><li class="is-from"><b>${esc(fromCity)}</b><span>Origen</span></li><li class="is-now"><b>${esc(now.title)}</b><span>${esc(now.date || now.description)}</span></li><li class="is-to"><b>${esc(toCity)}</b><span>Destino</span></li></ol>`;
     } else if (t.tab === 'historial') {
-      const activeStep = trackStepIndex();
-      // Mismo tracking que la pestaña Mapa (puntos unidos por línea punteada y pulso en el estado actual),
-      // con la información de cada paso: título, descripción y fecha (o «Próximo»).
-      const stops = TRACK_STEPS.map((step, index) => {
-        const cls = index < activeStep ? 'is-done' : index === activeStep ? 'is-now' : 'is-next';
-        const last = index === TRACK_STEPS.length - 1 ? ' is-to' : '';
-        const when = index > activeStep ? 'Próximo' : (step.date || '');
-        // Colapsado: solo origen, estado actual y destino (si ya se entregó, origen y destino).
-        const extra = index !== 0 && index !== activeStep && index !== TRACK_STEPS.length - 1 ? ' is-extra' : '';
-        // «Entregado» muestra solo su título (sin descripción ni fecha/«Próximo»).
-        const info = last ? '' : `<span>${esc(step.description)}</span>${when ? `<small>${esc(when)}</small>` : ''}`;
-        return `<li class="${cls}${last}${extra}"${index === activeStep ? ' aria-current="step"' : ''}><b>${esc(step.title)}</b>${info}</li>`;
-      }).join('');
-      const histOpen = Boolean(t.histOpen);
-      h += `<div class="af-trk-scroll"><div class="af-trk-history-wrap${histOpen ? ' is-open' : ''}"><button type="button" class="af-trk-history-toggle" data-history-toggle aria-expanded="${histOpen}" aria-label="${histOpen ? 'Contraer' : 'Expandir'} el historial"><img src="${A}acc-chevron-${histOpen ? 'up' : 'down'}.svg" width="16" height="16" alt=""></button><ol class="af-trk-stops af-trk-history" aria-label="Historial del envío">${stops}</ol></div></div>`;
+      h += trackStepsHTML() + trackHistoryHTML();
     } else {
       const unlocked = Boolean(t.verMasVerified || t.auth === 'ok');
       if (!unlocked) {
@@ -772,7 +897,7 @@
   }
   function itemHTML(v) {
     switch (v.t) {
-      case 'full-info': return `<div class="af-card af-quote-card af-full-info"><div class="af-qcard-head"><strong>Guía ${esc(S.tr?.guia || '')}</strong>${changesTagHTML('Información del envío')}</div><div class="af-qcard-body">${fullInfoHTML()}</div></div>`;
+      case 'full-info': return fullInfoCardHTML();
       case 'agent': return v.html ? `<div class="af-agent"><div class="af-txt">${v.html}</div></div>` : '';
       case 'card': return progressHTML();
       case 'route-empty': return routeCard(null);
@@ -822,8 +947,954 @@
   cityThumb.addEventListener('pointerup', () => { cityDrag = null; });
   cityThumb.addEventListener('lostpointercapture', () => { cityDrag = null; });
   cityTrack.addEventListener('pointerdown', e => { if (e.target === cityTrack) cityList.scrollTop = (e.clientY - cityTrack.getBoundingClientRect().top - cityThumb.offsetHeight / 2) / Math.max(1, cityTrack.clientHeight - cityThumb.offsetHeight) * (cityList.scrollHeight - cityList.clientHeight); });
+  const findCities = text => { const search = norm(text.trim()); return cityOptions.filter(city => norm(`${city.name}, ${city.department}`).includes(search)); };
+  const cityLabel = city => `${city.name}, ${city.department}`;
+  const cityValue = city => cityCounts[norm(city.name)] > 1 ? cityLabel(city) : city.name;
+
+  /* ======== Origen y destino en móvil · Figma 4093:89858 ========
+     La tarjeta ocupa el lugar del input del chat (así no hay dos inputs), sube con el teclado y la lista de ciudades
+     se despliega hacia arriba. Al completar la ruta vuelve a la conversación y regresa el input. */
+  const routeMobile = matchMedia('(max-width: 760px)');
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let routeDock = null;
+  // Al tocar una ciudad queda encendida, como las tarjetas de envío y mensajería, y la lista espera este tiempo para que se vea.
+  const PICKED_MS = 280;
+  function lightCity(option) {
+    option.parentElement.querySelectorAll('.af-city-option').forEach(other => other.setAttribute('aria-selected', String(other === option)));
+    option.classList.add('is-picked');
+  }
+  // Teclado del celular: se reconoce porque el alto visible baja frente al mayor alto visto en esa orientación.
+  const viewportNow = () => window.visualViewport?.height ?? innerHeight;
+  let fullViewport = viewportNow(), fullWidth = innerWidth, viewportMoved = 0;
+  window.visualViewport?.addEventListener('resize', () => {
+    viewportMoved = performance.now();
+    // Solo un giro de pantalla reinicia la referencia; los cambios pequeños de ancho no.
+    if (Math.abs(innerWidth - fullWidth) > 80) { fullWidth = innerWidth; fullViewport = viewportNow(); }
+    fullViewport = Math.max(fullViewport, viewportNow());
+  });
+  // También se mide al cargar y justo antes de que suba el teclado, por si la primera medida llegó incompleta.
+  for (const type of ['load', 'pointerdown', 'focusin']) window.addEventListener(type, () => { fullViewport = Math.max(fullViewport, viewportNow()); }, {capture: true, passive: true});
+  const keyboardOpen = () => fullViewport - viewportNow() > 120;
+  // Solo iOS real: Safari no abre el teclado sin un toque de la persona.
+  const isIOS = CSS.supports('-webkit-touch-callout', 'none');
+  // Espera a que el teclado esté abierto y quieto (el input ya llegó a su lugar). Sin teclado sigue tras un margen,
+  // salvo en iOS: ahí el input espera el toque de la persona.
+  async function keyboardSettled(alive) {
+    const started = performance.now();
+    // Ya abierto y quieto: la transformación empieza de una vez.
+    if (keyboardOpen() && started - viewportMoved > 220) return alive();
+    let height = viewportNow(), still = performance.now();
+    while (alive()) {
+      await wait(40);
+      const now = viewportNow();
+      if (Math.abs(now - height) > 1) { height = now; still = performance.now(); }
+      if (keyboardOpen() && performance.now() - still > 220) return true;
+      if (!isIOS && performance.now() - started > 1100 && performance.now() - still > 220) return true;
+    }
+    return false;
+  }
+  // ¿La respuesta a este mensaje será pedir origen y destino? Entonces el teclado no se cierra al enviar.
+  function willAskRoute(text) {
+    const t = S.tr;
+    if (!routeMobile.matches || (t && (t.form || t.auth === 'role' || t.auth === 'otp' || (t.picking && findCambio(text))))) return false;
+    if (/\d{6,}|\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text) || (t?.guia && /modific|cambi/i.test(text)) || trackingIntent(text)) return false;
+    if (S.step !== 1 && !/cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text)) return false;
+    return !(S.step < 5 && S.d.route) && !parseRoute(text);
+  }
+  // El borde accent viaja del campo que se deja al que se activa (js/otp-morph.js).
+  const passAccent = (row, from, to, menu) => {
+    if (from === to) return;
+    window.AntoniaOtp?.pass(row, from === 'o' ? 0 : 1, to === 'o' ? 0 : 1);
+    if (menu) dipMenu(menu, row);
+  };
+  // Mientras el accent viaja (640 ms, lo mismo que la transición líquida), la lista se recoge hacia los campos en la
+  // primera mitad y vuelve a salir en la segunda, ya con las ciudades del campo que sigue.
+  const PASS_MS = 640;
+  function dipMenu(menu, row) {
+    if (calm() || menu.hidden || !menu.animate) return;
+    const below = menu.getBoundingClientRect().top >= row.getBoundingClientRect().bottom;
+    const shut = below ? 'inset(0 0 100% 0 round 12px)' : 'inset(100% 0 0 0 round 12px)', open = 'inset(0 0 0 0 round 12px)', shift = below ? '-16px' : '16px';
+    menu.getAnimations?.().forEach(animation => { if (animation.id === 'af-dip') animation.cancel(); });
+    menu.animate([
+      {opacity: 1, transform: 'none', clipPath: open, easing: 'cubic-bezier(.4, 0, .6, 1)'},
+      {opacity: 0, transform: `translateY(${shift})`, clipPath: shut, offset: .5, easing: 'cubic-bezier(.32, .72, 0, 1)'},
+      {opacity: 1, transform: 'none', clipPath: open}
+    ], {duration: PASS_MS, id: 'af-dip'});
+  }
+  function mountRouteDock(block) {
+    const source = block.querySelector('.af-route-card'), host = document.querySelector('.interaction');
+    // Con la voz activa el input se queda: ahí están sus controles.
+    if (!source || !host || document.querySelector('#message-field.is-dictating')) return false;
+    const marker = document.createComment('origen y destino');
+    source.replaceWith(marker);
+    const field = (key, label) => `<label class="af-route-field af-route-choice" data-dock-field="${key}"><input class="af-route-value" type="text" role="combobox" placeholder="Ciudad ${label}" aria-label="Ciudad de ${label.toLowerCase()}" aria-expanded="false" aria-controls="af-route-dock-list" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${key === 'o' ? 'next' : 'done'}" data-dock-city="${key}"><img src="assets/chevron-down.svg" width="16" height="16" alt=""></label>`;
+    const el = document.createElement('div');
+    el.className = 'af-route-dock';
+    el.innerHTML = `<div class="af-route-menu" hidden><div class="af-city-list" id="af-route-dock-list" role="listbox" aria-label="Ciudades"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-card af-quote-card af-route-card"><div class="af-route-fields">${field('o', 'Origen')}${routeSep}${field('d', 'Destino')}</div></div>`;
+    const $ = selector => el.querySelector(selector);
+    const menu = $('.af-route-menu'), list = $('.af-city-list'), track = $('.af-city-scroll'), thumb = $('.af-city-thumb'), card = $('.af-route-card');
+    const inputs = {o: $('[data-dock-city="o"]'), d: $('[data-dock-city="d"]')};
+    const me = {el, marker, block, key: null, ready: false};
+    let closing = null, active = -1;
+    // «Bogotá a Medellín» escrito en un solo campo: las dos ciudades de una vez.
+    const wholeRoute = text => {
+      const both = /\s(a|hasta|hacia|para)\s|[-→]/i.test(text) ? parseRoute(text) : null;
+      return both && [both.o, both.d].every(name => cityNames.some(city => norm(city) === norm(name))) ? both : null;
+    };
+    const setActive = at => {
+      const options = [...list.querySelectorAll('button')];
+      active = options.length ? Math.max(-1, Math.min(options.length - 1, at)) : -1;
+      options.forEach((option, i) => option.classList.toggle('is-active', i === active));
+      options[active]?.scrollIntoView({block: 'nearest'});
+    };
+
+    const syncThumb = () => {
+      const range = list.scrollHeight - list.clientHeight;
+      track.hidden = range <= 0;
+      thumb.style.transform = `translateY(${range > 0 ? list.scrollTop / range * Math.max(0, track.clientHeight - thumb.offsetHeight) : 0}px)`;
+    };
+    const render = (text = '') => {
+      if (me.holding) return;
+      const both = wholeRoute(text);
+      const options = (both ? [both] : findCities(text)).map(city => {
+        const option = document.createElement('button');
+        option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(routeDraft[me.key] === cityValue(city)));
+        if (both) { option.textContent = `${both.o} → ${both.d}`; option.dataset.route = ''; return option; }
+        option.textContent = cityLabel(city); option.dataset.city = cityValue(city);
+        return option;
+      });
+      if (!options.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; options.push(empty); }
+      list.replaceChildren(...options);
+      list.scrollTop = 0;
+      setActive(-1); syncThumb();
+    };
+    // La lista usa hasta cinco filas, o el alto libre bajo el mensaje si el teclado deja menos.
+    const fitMenu = () => {
+      if (menu.hidden) return;
+      const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+      // El mensaje del agente queda a la vista entre el header y la lista.
+      const said = block.querySelector('.af-agent') || block, box = said.getBoundingClientRect();
+      menu.style.maxHeight = `${Math.max(126, Math.min(274, Math.round(card.getBoundingClientRect().top - top - box.height - 58)))}px`;
+      syncThumb();
+    };
+    const openMenu = (text = '') => {
+      const entering = menu.hidden || closing;
+      closing?.cancel(); closing = null;
+      menu.hidden = false; me.open = true;
+      render(text); fitMenu();
+      followArtifact(700, entering);
+      requestAnimationFrame(() => { if (routeDock === me) { syncChatSpacing(); fitMenu(); } });
+      if (!entering || calm()) return;
+      // Se despliega hacia arriba desde la tarjeta y sus filas entran en cascada, de la más cercana a la más lejana.
+      menu.animate([{opacity: 0, transform: 'translateY(24px)', clipPath: 'inset(100% 0 0 0 round 12px)'}, {opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}], {duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      const rows = [...list.children].slice(0, 6);
+      rows.forEach((row, i) => row.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 460, delay: 80 + (rows.length - 1 - i) * 34, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
+    };
+    const closeMenu = () => {
+      me.key = null;
+      if (me.open) { me.open = false; followArtifact(700, true); }
+      el.querySelectorAll('.is-open').forEach(node => node.classList.remove('is-open'));
+      Object.values(inputs).forEach(node => node.setAttribute('aria-expanded', 'false'));
+      if (menu.hidden || closing) return;
+      if (calm()) { menu.hidden = true; return; }
+      closing = menu.animate([{opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}, {opacity: 0, transform: 'translateY(16px)', clipPath: 'inset(100% 0 0 0 round 12px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'});
+      const own = closing;
+      own.onfinish = () => { if (closing !== own) return; menu.hidden = true; closing = null; own.cancel(); };
+    };
+    const finish = route => { unmountRouteDock(); userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route); };
+    const pick = option => {
+      if (S.busy || !me.key || me.holding) return;
+      const key = me.key, value = option.dataset.city;
+      lightCity(option);
+      if (option.dataset.route != null) {
+        const route = wholeRoute(inputs[key].value);
+        if (!route) return;
+        Object.assign(routeDraft, route); inputs.o.value = route.o; inputs.d.value = route.d;
+        me.holding = setTimeout(() => { if (routeDock === me) finish(route); }, calm() ? 0 : PICKED_MS);
+        return;
+      }
+      routeDraft[key] = value;
+      inputs[key].value = value;
+      updateComposerLabel();
+      // Con el origen listo sigue el destino, sin cerrar el teclado.
+      const next = !routeDraft.o ? 'o' : !routeDraft.d ? 'd' : null;
+      // El foco pasa en el mismo toque (el teclado no se cierra); solo la lista espera.
+      me.holding = setTimeout(() => {
+        me.holding = 0;
+        if (routeDock !== me) return;
+        if (next) { render(); return; }
+        finish({...routeDraft});
+      }, calm() ? 0 : PICKED_MS);
+      if (next) { paintVivo(); inputs[next].focus({preventScroll: true}); }
+    };
+
+    list.addEventListener('scroll', syncThumb, {passive: true});
+    // Tocar una opción no le quita el foco al campo: el teclado no parpadea.
+    menu.addEventListener('mousedown', event => event.preventDefault());
+    list.addEventListener('click', event => { const option = event.target.closest('button'); if (option) pick(option); });
+    // typed: lo que la persona alcanzó a escribir mientras el input se transformaba.
+    const activate = (key, typed = '') => {
+      const before = me.key;
+      me.key = key;
+      for (const [name, node] of Object.entries(inputs)) {
+        node.closest('.af-route-field').classList.toggle('is-open', name === key);
+        node.setAttribute('aria-expanded', String(name === key));
+        if (name !== key || !typed) node.value = routeDraft[name];
+      }
+      if (before && before !== key) passAccent($('.af-route-fields'), before, key, menu);
+      if (!typed) inputs[key].select();
+      openMenu(typed);
+    };
+    el.addEventListener('focusin', event => {
+      const key = event.target.dataset.dockCity;
+      if (me.ready && key && me.key !== key) activate(key);
+    });
+    el.addEventListener('input', event => {
+      if (!me.ready || !event.target.dataset.dockCity) return;
+      // Si ya se está escribiendo la ciudad que falta, la lista responde de una vez.
+      if (me.holding && !(routeDraft.o && routeDraft.d)) { clearTimeout(me.holding); me.holding = 0; }
+      render(event.target.value);
+    });
+    el.addEventListener('keydown', event => {
+      if (!event.target.dataset.dockCity) return;
+      if (event.key === 'Escape') { event.target.blur(); return; }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActive(event.key === 'ArrowDown' ? active + 1 : Math.max(0, active - 1)); return; }
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      const options = list.querySelectorAll('button'), text = event.target.value.trim(), option = options[active] || (text ? options[0] : null);
+      if (option) return pick(option);
+      // Una frase que no es ciudad («mejor quiero rastrear mi envío») sigue siendo un mensaje para el agente.
+      if (!S.busy && text.split(/\s+/).length > 1) { unmountRouteDock(false); putInput(text); form.requestSubmit(); }
+    });
+    el.addEventListener('focusout', () => setTimeout(() => {
+      if (routeDock !== me || el.contains(document.activeElement) || !document.hasFocus()) return;
+      for (const [name, node] of Object.entries(inputs)) node.value = routeDraft[name];
+      closeMenu();
+    }, 0));
+    me.fit = fitMenu;
+
+    inputs.o.value = routeDraft.o; inputs.d.value = routeDraft.d;
+    routeDock = me;
+    const alive = () => routeDock === me;
+    // El input pasa a ser la tarjeta: crece desde su alto con el mismo borde activo y su campo se divide en dos.
+    const transform = async () => {
+      const from = document.querySelector('#message-field').offsetHeight, first = inputs[routeDraft.o ? 'd' : 'o'], typed = input.value;
+      host.append(el);
+      if (typed) { first.value = typed; input.value = ''; input.dispatchEvent(new Event('input', {bubbles: true})); }
+      // El foco pasa antes de ocultar el input: así el teclado no se cierra.
+      first.focus({preventScroll: true});
+      home.classList.add('is-route-entry');
+      if (!calm()) {
+        const to = card.offsetHeight, ease = 'cubic-bezier(.32, .72, 0, 1)';
+        card.style.overflow = 'hidden';
+        card.animate([{height: `${from}px`, borderRadius: '24px', boxShadow: 'inset 0 0 0 1px #7e4fff'}, {height: `${to}px`, borderRadius: '12px', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0)'}], {duration: 240, easing: ease}).onfinish = () => { card.style.overflow = ''; };
+        $('.af-route-fields').animate([{opacity: 0}, {opacity: 1}], {duration: 180, delay: 40, easing: 'ease-out', fill: 'backwards'});
+      }
+      await window.AntoniaOtp?.route($('.af-route-fields'));
+      if (!alive()) return;
+      me.ready = true;
+      if (!home.classList.contains('is-chat')) return;
+      const active = document.activeElement?.dataset?.dockCity;
+      if (active) activate(active, inputs[active].value === routeDraft[active] ? '' : inputs[active].value);
+      else first.focus({preventScroll: true});
+    };
+    // Web: sin teclado en pantalla, el input se transforma en cuanto el mensaje entró.
+    if (!routeMobile.matches) { wait(calm() ? 0 : 260).then(() => { if (alive()) transform(); }); return true; }
+    // Primero el teclado, con el input en su lugar; después la transformación.
+    if (!isIOS && !keyboardOpen()) input.focus({preventScroll: true});
+    keyboardSettled(alive).then(open => { if (open && alive()) transform(); });
+    return true;
+  }
+  // Devuelve la tarjeta a la conversación y el input del chat a su lugar.
+  function unmountRouteDock(animate = true) {
+    if (!routeDock) return;
+    const {el, marker} = routeDock;
+    const shown = el.isConnected;
+    routeDock = null;
+    home.classList.remove('is-route-entry');
+    if (marker.isConnected) {
+      const holder = document.createElement('div'); holder.innerHTML = routeCard(null);
+      const card = holder.firstElementChild;
+      marker.replaceWith(card);
+      if (animate) rise([card]);
+    }
+    if (!shown) return; // Todavía no reemplazaba al input.
+    if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
+    el.inert = true; el.classList.add('is-leaving');
+    el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+    rise([form], 120);
+  }
+  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => {
+    syncChatSpacing(); routeDock?.fit(); fieldDock?.fit();
+    // Cambios con mapa: al abrir o cerrar el teclado, el mapa toma el alto que queda libre (en iPhone solo avisa este evento).
+    if (trackPanelH && fieldDock) fitTrackIsland();
+    if (artifactHeld) followArtifact(500);
+  }));
+  window.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); fieldDock?.fit(); }));
+  /* ======== Valor declarado sobre el input · Figma 4093:89934 ========
+     La barra va encima del input del chat y ambos muestran el mismo valor: lo que se digita mueve la barra y, al soltar
+     la barra, la cifra se digita en el input. Al avanzar, la tarjeta queda como registro en la conversación. */
+  const composerField = document.querySelector('#message-field');
+  let valueDock = null, valueWriting = null, valueTypingTimer = 0, otpDock = null;
+  const dictating = () => composerField.classList.contains('is-dictating');
+  const emitInput = () => input.dispatchEvent(new Event('input', {bubbles: true}));
+  // El input espera uno o varios números de guía: al rastrear un envío o al agregar guías con el «+».
+  function guideEntry() {
+    const t = S.tr;
+    if (t?.form || t?.auth === 'role' || t?.auth === 'otp' || t?.picking) return false;
+    return !!(S.addingGuides || (t?.await && !t.guia));
+  }
+  // Teclado numérico en los pasos que solo piden cifras (valor declarado y guías); en los demás, el normal.
+  // numericSoon lo sostiene desde el toque hasta que llega la respuesta que abre ese paso.
+  let numericSoon = false;
+  function syncKeyboard() {
+    const chat = home.classList.contains('is-chat'), mode = chat && (valueDock || otpDock || numericSoon || guideEntry()) ? 'numeric' : '';
+    home.classList.toggle('is-value-entry', chat && !!valueDock);
+    if (input.inputMode === mode) return;
+    if (mode) input.inputMode = mode; else input.removeAttribute('inputmode');
+  }
+  function settleKeyboard() { numericSoon = false; syncKeyboard(); }
+  function focusValueInput() {
+    if (dictating()) return;
+    numericSoon = true; syncKeyboard();
+    input.focus({preventScroll: true});
+  }
+  function putInput(text) {
+    input.value = text;
+    emitInput();
+    if (document.activeElement === input) input.setSelectionRange(text.length, text.length);
+  }
+  // Si algo interrumpe el digitado, la cifra queda completa: nunca se envía ni se edita a medias.
+  function finishValueWriting() {
+    if (!valueWriting) return;
+    clearTimeout(valueWriting.timer);
+    putInput(valueWriting.text);
+    valueWriting = null;
+  }
+  // Borra solo lo que cambia y digita el resto, carácter por carácter.
+  function writeValue(v) {
+    if (valueWriting) clearTimeout(valueWriting.timer);
+    const text = fmt(v), me = valueWriting = {text, timer: 0};
+    if (calm()) return finishValueWriting();
+    const tick = () => {
+      if (valueWriting !== me) return;
+      const now = input.value;
+      if (now === text) { valueWriting = null; return; }
+      const typing = text.startsWith(now);
+      putInput(typing ? text.slice(0, now.length + 1) : now.slice(0, -1));
+      me.timer = setTimeout(tick, typing ? 55 : 28);
+    };
+    tick();
+  }
+  function mountValueDock(block) {
+    const source = block.querySelector('.af-value-card'), host = document.querySelector('.interaction');
+    if (!source || !host) return;
+    // Sin barra a la vista: el paso se resuelve escribiendo la cifra en el input. La tarjeta queda fuera de la página
+    // y solo conserva el valor para el formato y la validación.
+    const marker = null;
+    source.remove();
+    const el = document.createElement('div');
+    el.className = 'af-value-dock';
+    el.append(source);
+    const box = el.querySelector('[data-value-form]'), track = el.querySelector('[data-value-track]'), range = el.querySelector('[data-value-range]');
+    valueDock = {el, box, marker};
+    const set = v => { box._anim = (box._anim || 0) + 1; setValueSlider(box, v); };
+    const snap = v => VMIN + Math.round((Math.min(VMAX, Math.max(VMIN, v)) - VMIN) / 1000) * 1000;
+    // El arrastre se maneja en el riel, sin quitarle el foco al input: así el teclado no se cierra.
+    let drag = null;
+    const follow = event => {
+      const rect = track.getBoundingClientRect(), thumb = 16;
+      set(snap(VMIN + (event.clientX - rect.left - thumb / 2) / (rect.width - thumb) * (VMAX - VMIN)));
+    };
+    track.addEventListener('mousedown', event => event.preventDefault());
+    track.addEventListener('pointerdown', event => {
+      if (S.busy || event.button) return;
+      if (valueWriting) { clearTimeout(valueWriting.timer); valueWriting = null; }
+      clearTimeout(valueTypingTimer);
+      drag = event.pointerId; track.setPointerCapture(drag); track.classList.add('is-dragging');
+      follow(event);
+    });
+    track.addEventListener('pointermove', event => { if (event.pointerId === drag) follow(event); });
+    const drop = event => {
+      if (event.pointerId !== drag) return;
+      drag = null; track.classList.remove('is-dragging');
+      if (valueDock?.el === el && !S.busy) writeValue(Number(box.dataset.value));
+    };
+    track.addEventListener('pointerup', drop);
+    track.addEventListener('pointercancel', drop);
+    // Con las flechas del teclado también avanza de $1.000 en $1.000.
+    range.addEventListener('input', () => { const v = Number(range.value); range.step = '1000'; set(snap(v)); });
+    range.addEventListener('change', () => { if (!S.busy) writeValue(Number(box.dataset.value)); });
+    syncKeyboard();
+    if (!dictating()) input.focus({preventScroll: true});
+  }
+  // Al avanzar, la tarjeta vuelve a la conversación con el valor elegido y la barra se despide.
+  function unmountValueDock(animate = true) {
+    if (!valueDock) return;
+    const {el} = valueDock;
+    clearTimeout(valueTypingTimer);
+    if (valueWriting) { clearTimeout(valueWriting.timer); valueWriting = null; putInput(''); }
+    valueDock = null;
+    syncKeyboard();
+    if (!el.isConnected || !animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
+    el.inert = true;
+    el.style.bottom = `${el.parentElement.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom}px`;
+    el.classList.add('is-leaving');
+    el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+  }
+  /* ======== Datos de los cambios sobre el input ========
+     Igual que origen y destino en el cotizador: el input del chat se transforma en el dato que sigue, uno a la vez.
+     Los datos escritos traen su teclado y su formato; los que se eligen despliegan su lista sobre el input.
+     Cada dato pasa al resumen del cambio, sin burbujas; al tocarlo en el resumen, el input vuelve a él. */
+  let fieldDock = null;
+  // Focus del input de los cambios: el morado recorre el borde del input (js/otp-morph.js). Sin ese módulo, se enciende de una vez.
+  const lightField = field => { if (window.AntoniaOtp?.light) window.AntoniaOtp.light(field); else field.classList.add('is-lit'); };
+  const unlightField = field => { if (window.AntoniaOtp?.unlight) window.AntoniaOtp.unlight(field); else field.classList.remove('is-lit'); };
+  const FIELD_ERROR = {
+    phone: 'El celular debe tener 10 dígitos y empezar por 3.', email: 'Escribe un correo completo, como andres@correo.com.',
+    doc: 'El documento debe tener entre 5 y 11 dígitos.', passport: 'El pasaporte debe tener entre 5 y 15 letras o números.',
+    money: 'Escribe un valor de al menos $100.'
+  };
+  // Cambios que piden una dirección: llevan el mapa del envío de fondo y el pin sirve para elegirla.
+  const picksAddress = id => ['dir', 'ciudad', 'dest', 'vecino'].includes(id);
+  // El mapa solo se ve mientras se pide la dirección. Los cambios que empiezan por los datos de una persona (vecino y destinatario)
+  // muestran una tarjeta sin mapa hasta llegar a la dirección, y la recuperan en los términos.
+  const mapShown = () => {
+    const id = S.tr?.form;
+    if (!['dest', 'vecino'].includes(id)) return true;
+    const x = S.tr.sent ? CONFIRM : fieldDock?.x || nextDockField() || CONFIRM;
+    return !x.confirm && x.i >= pinIndex();
+  };
+  const isCityField = f => f[0] === 'dd' && /^ciudad$/i.test(f[1]);
+  // Índice del dato que se elige con el pin (−1 si el cambio no lo tiene).
+  const pinIndex = (id = S.tr?.form) => picksAddress(id) ? campos(id).findIndex(f => f[0] === 'in' && /^direcci/i.test(f[1])) : -1;
+  // ¿El cambio empieza por un dato escrito? Entonces el teclado se abre desde el toque. La dirección no: taparía el mapa.
+  const startsTyping = id => {
+    const at = campos(id).findIndex(f => ['in', 'dd', 'ta'].includes(f[0])), f = campos(id)[at];
+    return !!f && (f[0] !== 'dd' || isCityField(f)) && at !== pinIndex(id);
+  };
+  const articulo = label => /^(direcci|ciudad|fecha|franja)/i.test(label) ? 'la' : /^(indicaciones|observaciones)/i.test(label) ? 'las' : 'el';
+  // Texto corto de cada chip; el panel muestra el dato completo.
+  const chipLabel = value => value.replace(/^Portería inteligente$/, 'Portería').replace(/^Punto Inter .*· /, '')
+    .replace(/^(\p{L}{3})\p{L}* (\d{1,2}) de (\p{L}{3})\p{L}*$/u, '$1 $2 $3');
+  // Datos que pide el cambio, en orden. Las listas cortas se eligen en chips dentro del input; las ciudades, en lista con buscador.
+  function dockFields() {
+    const t = S.tr;
+    if (!t?.form) return [];
+    const all = campos(t.form), passport = all.some((f, i) => /^tipo de documento/i.test(f[1]) && /pasaporte/i.test(t.vals?.[i] || ''));
+    return all.map((f, i) => {
+      const kind = f[0] === 'dd' ? 'list' : kindOf(f[1]);
+      return {f, i, opt: !!f[3], list: f[0] === 'dd', city: isCityField(f), chips: f[0] === 'dd' && !isCityField(f), kind: kind === 'doc' && passport ? 'passport' : kind};
+    }).filter(x => ['in', 'dd', 'ta'].includes(x.f[0]));
+  }
+  const fieldValue = i => String(S.tr?.vals?.[i] || '').trim();
+  const nextDockField = () => dockFields().find(x => S.tr.errors?.[x.i] || (!fieldValue(x.i) && !S.tr.skip?.[x.i]));
+  // Figma 5329:12758: con los datos completos, el input se vuelve términos y «Modificar envío».
+  const CONFIRM = {i: -1, confirm: true, kind: 'tyc', f: ['tyc', 'Términos y condiciones']};
+  // Guarda el dato y devuelve el error, si lo hay.
+  function saveField(x, raw) {
+    const t = S.tr, v = raw.trim();
+    t.vals = t.vals || {}; t.skip = t.skip || {}; t.errors = t.errors || {};
+    if (!v) {
+      if (!x.opt) return `Escribe ${articulo(x.f[1])} ${low(x.f[1])} para continuar.`;
+      delete t.vals[x.i]; t.skip[x.i] = true;
+    } else {
+      const ok = x.kind === 'passport' ? /^[a-z0-9]{5,15}$/i.test(v) : !VALID[x.kind] || VALID[x.kind](v);
+      if (!ok) return FIELD_ERROR[x.kind];
+      t.vals[x.i] = x.kind === 'passport' ? v.toUpperCase() : normaliza(x.kind, v);
+      delete t.skip[x.i];
+    }
+    delete t.errors[x.i];
+    return '';
+  }
+  // Pone en el input el dato que sigue (o el que se quiere corregir). Sin datos pendientes, los términos.
+  function syncFieldDock({edit = -1, focus = true} = {}) {
+    let x = S.tr?.form && !dictating() ? dockFields().find(y => y.i === edit) || nextDockField() : null;
+    if (!x && S.tr?.form && !dictating()) x = CONFIRM;
+    if (!x) return unmountFieldDock();
+    const entering = !fieldDock;
+    if (entering) mountFieldDock();
+    fieldDock.show(x, {focus, entering, force: edit >= 0});
+  }
+  // Lo escrito sin enviar también cuenta al confirmar. Devuelve false si el dato tiene un error.
+  function flushFieldDraft() {
+    const me = fieldDock;
+    if (!me || me.x.confirm || me.x.list || !me.input.value.trim()) return true;
+    const error = saveField(me.x, me.input.value);
+    if (error) { me.fail(error); return false; }
+    return true;
+  }
+  function mountFieldDock() {
+    const el = document.createElement('form');
+    el.className = 'af-field-dock is-plain'; el.noValidate = true;
+    el.innerHTML = `<div class="af-field-menu" hidden><div class="af-city-list" id="af-field-list" role="listbox"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-field-box"><div class="af-field-copy"><label for="af-field-input" aria-live="polite"></label><input id="af-field-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="af-field-error"></div><div class="af-field-opts" role="group" hidden></div><button type="button" class="af-field-skip" hidden>Omitir</button><button type="submit" class="af-field-send" aria-label="Guardar dato" hidden><img src="assets/send.svg" width="16" height="16" alt=""></button></div><p class="af-field-error" id="af-field-error" role="alert" hidden></p><div class="af-field-confirm" hidden><div class="af-field-terms"><label class="af-island-tyc af-field-tyc"><input type="checkbox"><span>Acepto términos y condiciones</span></label><button type="button" class="af-field-cancel">Cancelar</button></div><button type="submit" class="af-field-cta"><span>Modificar envío</span></button></div>`;
+    const $ = selector => el.querySelector(selector);
+    const box = $('.af-field-box'), copy = $('.af-field-copy'), label = $('label'), field = $('input'), skip = $('.af-field-skip'), send = $('.af-field-send'), errorEl = $('.af-field-error');
+    const optsEl = $('.af-field-opts'), confirmEl = $('.af-field-confirm'), tycLabel = $('.af-field-tyc'), tycInput = tycLabel.querySelector('input'), cancel = $('.af-field-cancel'), cta = $('.af-field-cta');
+    const menu = $('.af-field-menu'), list = $('.af-city-list'), track = $('.af-city-scroll'), thumb = $('.af-city-thumb');
+    const me = fieldDock = {el, menu, input: field, x: null, vals: null, picking: 0, seq: 0};
+    const alive = () => fieldDock === me;
+    let closing = null, active = -1;
+
+    const syncThumb = () => {
+      const range = list.scrollHeight - list.clientHeight;
+      track.hidden = range <= 0;
+      thumb.style.transform = `translateY(${range > 0 ? list.scrollTop / range * Math.max(0, track.clientHeight - thumb.offsetHeight) : 0}px)`;
+    };
+    const setActive = at => {
+      const options = [...list.querySelectorAll('[data-value]')];
+      active = options.length ? Math.max(-1, Math.min(options.length - 1, at)) : -1;
+      options.forEach((option, i) => option.classList.toggle('is-active', i === active));
+      if (active < 0) { field.removeAttribute('aria-activedescendant'); return; }
+      field.setAttribute('aria-activedescendant', options[active].id);
+      options[active].scrollIntoView({block: 'nearest'});
+    };
+    const render = (text = '') => {
+      const {x} = me, search = norm(text.trim()), current = fieldValue(x.i);
+      // Primero la ciudad escrita tal cual, luego la palabra completa y las que empiezan igual: «cali» muestra Santiago de Cali antes que California.
+      const rank = city => { const name = norm(city.name); return name === search ? 0 : name.split(/[\s,]+/).includes(search) ? 1 : name.startsWith(search) ? 2 : 3; };
+      const rows = (search ? findCities(text).sort((a, b) => rank(a) - rank(b)) : findCities(text)).map(city => [cityValue(city), cityLabel(city)]);
+      const options = rows.map(([value, name], i) => {
+        const option = document.createElement('button');
+        option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1; option.id = `af-field-option-${i}`;
+        option.setAttribute('role', 'option'); option.setAttribute('aria-selected', String(value === current));
+        option.dataset.value = value; option.textContent = name;
+        return option;
+      });
+      if (!options.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; options.push(empty); }
+      list.replaceChildren(...options);
+      list.scrollTop = 0;
+      setActive(-1); syncThumb();
+    };
+    me.fit = () => {
+      if (!optsEl.hidden && optsEl.clientWidth !== me.optsW) layoutOpts();
+      if (menu.hidden) return;
+      const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+      menu.style.maxHeight = `${Math.max(126, Math.min(274, Math.round(box.getBoundingClientRect().top - top - 26)))}px`;
+      syncThumb();
+    };
+    const openMenu = (text = '') => {
+      if (!me.x?.city) return;
+      const entering = menu.hidden || closing;
+      closing?.cancel(); closing = null;
+      menu.hidden = false;
+      box.classList.add('is-open'); field.setAttribute('aria-expanded', 'true');
+      render(text); me.fit();
+      if (!entering || calm()) return;
+      menu.animate([{opacity: 0, transform: 'translateY(24px)', clipPath: 'inset(100% 0 0 0 round 12px)'}, {opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}], {duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+    };
+    const closeMenu = () => {
+      box.classList.remove('is-open'); field.setAttribute('aria-expanded', 'false'); setActive(-1);
+      if (menu.hidden || closing) return;
+      if (calm()) { menu.hidden = true; return; }
+      const own = closing = menu.animate([{opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)'}, {opacity: 0, transform: 'translateY(16px)', clipPath: 'inset(100% 0 0 0 round 12px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'});
+      own.onfinish = () => { if (closing !== own) return; menu.hidden = true; closing = null; own.cancel(); };
+    };
+    // La tarjeta del mapa cede el espacio del aviso (y lo recupera al quitarlo) para que no se monten.
+    const refit = () => requestAnimationFrame(() => {
+      if (!alive() || [...box.getAnimations(), ...confirmEl.getAnimations()].some(a => a.effect.getKeyframes().some(k => 'height' in k))) return;
+      syncChatSpacing();
+      if (trackPanelH) fitTrackIsland();
+      followArtifact(500);
+    });
+    const setError = (text = '') => {
+      if (errorEl.hidden === !!text) refit();
+      box.classList.toggle('is-error', !!text);
+      if (text) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');
+      errorEl.hidden = !text;
+      const icon = document.querySelector('#message-error img')?.cloneNode(), span = document.createElement('span');
+      span.textContent = text;
+      errorEl.replaceChildren(...(text ? [icon, span].filter(Boolean) : []));
+    };
+    const shake = target => { if (!calm()) target.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(-3px)'}, {transform: 'translateX(0)'}], {duration: 380, easing: 'cubic-bezier(.32, .72, 0, 1)'}); };
+    me.fail = text => {
+      setError(text);
+      if (!copy.hidden && !box.hidden) field.focus({preventScroll: true});
+      shake(me.x?.confirm ? confirmEl : box);
+    };
+    // Sin aceptar los términos: el checkbox se marca en rojo y aparece el aviso sobre él.
+    me.needTyc = () => {
+      tycLabel.classList.add('is-missing');
+      me.fail('Acepta los términos para confirmar el cambio.');
+    };
+    // Como el input del chat (Figma 5328:12263): enviar siempre a la vista al escribir. En chips no va: tocar uno ya lo envía.
+    // «Omitir», solo en los opcionales vacíos.
+    const syncActions = () => {
+      send.hidden = !!(me.x.confirm || me.x.chips);
+      skip.hidden = !me.x.opt || !!field.value.trim();
+    };
+    // La dirección que marca el pin llega al input; al enviarla queda confirmada.
+    me.fill = text => { field.value = text; setError(); syncActions(); };
+    // Un punto tocado en el mapa vale igual que tocar su chip.
+    me.pickOpt = value => pickOpt(value);
+    /* Listas cortas · Figma 5329:12667: los chips van dentro del mismo input.
+       Fluyen en filas según el ancho. Cada fila nace del input con el corte líquido:
+       una píldora que se corta entre chip y chip. Tocar un chip lo elige y pasa al dato que sigue. */
+    const OPT_SHAPE = {gap: 4, neck: 10, stroke: .5, line: [93, 95, 103], beam: 140, sweep: 220, cut: 340, rest: 60, glow: true};
+    const optRows = () => [...optsEl.querySelectorAll('.af-field-opts-row')];
+    const optShape = row => {
+      const chips = [...row.children].filter(node => node.matches('button'));
+      return {...OPT_SHAPE, n: chips.length, r: chips[0].offsetHeight / 2, at: chips.slice(0, -1).map(chip => chip.offsetLeft + chip.offsetWidth + OPT_SHAPE.gap / 2)};
+    };
+    // Las filas se arman con lo que cabe en el ancho del input; se rehacen si el ancho cambia.
+    function layoutOpts() {
+      const chips = [...optsEl.querySelectorAll('[data-choice]')], focused = chips.find(chip => chip === document.activeElement);
+      optsEl.classList.remove('is-rows');
+      optsEl.replaceChildren(...chips);
+      const rows = [];
+      chips.forEach(chip => {
+        const last = rows.at(-1);
+        if (last && Math.abs(last.top - chip.offsetTop) < 4) last.chips.push(chip); else rows.push({top: chip.offsetTop, chips: [chip]});
+      });
+      optsEl.replaceChildren(...rows.map(({chips: group}) => { const row = document.createElement('div'); row.className = 'af-field-opts-row'; row.append(...group); return row; }));
+      optsEl.classList.add('is-rows');
+      focused?.focus({preventScroll: true});
+      me.optsW = optsEl.clientWidth;
+    }
+    const showOpts = (x, animate) => {
+      const current = fieldValue(x.i);
+      optsEl.inert = false;
+      optsEl.setAttribute('aria-label', x.f[1]);
+      optsEl.replaceChildren(...x.f[2].map(value => {
+        const chip = document.createElement('button'), span = document.createElement('span');
+        chip.type = 'button'; chip.className = 'af-field-opt'; chip.dataset.choice = value;
+        chip.setAttribute('aria-pressed', String(value === current));
+        span.textContent = chipLabel(value);
+        chip.append(span);
+        return chip;
+      }));
+      layoutOpts();
+      if (!animate || calm()) return;
+      optRows().forEach((row, r) => {
+        row.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: r * 90, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'});
+        window.AntoniaOtp?.split(row, {...optShape(row), beam: OPT_SHAPE.beam + r * 90}, 'pointerdown', cuts => {
+          [...row.children].filter(node => node.matches('button')).forEach((chip, i) => chip.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 300, delay: (cuts[Math.max(0, i - 1)] || 120) + 40, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
+        });
+      });
+    };
+    // Al elegir, el chip queda encendido un momento y luego todos se vuelven a unir con el mismo cuello líquido.
+    const joinOpts = async () => {
+      const rows = optRows();
+      if (calm() || !window.AntoniaOtp || !rows.length) return;
+      optsEl.inert = true;
+      if (me.hold) await wait(me.hold);
+      me.hold = 0;
+      if (rows.every(row => row.isConnected)) {
+        rows.forEach(row => row.querySelectorAll('.af-field-opt > span').forEach(span => span.animate([{opacity: 1, filter: 'blur(0)'}, {opacity: 0, filter: 'blur(6px)'}], {duration: 220, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'})));
+        await Promise.all(rows.map(row => window.AntoniaOtp.split(row, {...optShape(row), beam: 60, sweep: 160, cut: 300, rest: 20, join: true}, null)));
+      }
+      optsEl.inert = false;
+    };
+    // Todo pasa dentro del toque: si sigue un dato escrito, el teclado se abre mientras los chips se unen.
+    function pickOpt(value) {
+      if (S.busy || optsEl.inert || !me.x?.chips) return;
+      optsEl.querySelectorAll('[data-choice]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.choice === value)));
+      if (S.tr?.form === 'punto') pointsMap?.setSelected(value);
+      me.hold = 220;
+      saveField(me.x, value);
+      advance();
+    }
+    optsEl.addEventListener('click', event => {
+      const chip = event.target.closest('[data-choice]');
+      if (chip) pickOpt(chip.dataset.choice);
+    });
+    // Teclado físico: las flechas recorren los chips; Enter o espacio eligen.
+    optsEl.addEventListener('keydown', event => {
+      const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key], chips = [...optsEl.querySelectorAll('[data-choice]')];
+      if (!step || !chips.length) return;
+      event.preventDefault();
+      chips[(chips.indexOf(document.activeElement) + step + chips.length) % chips.length].focus({preventScroll: true});
+    });
+    // La pieza del input pasa de un alto a otro y la tarjeta del mapa toma su alto final a la par.
+    function growDock(node, from, duration, extra = [{}, {}]) {
+      const to = node.offsetHeight, timing = {duration, easing: 'cubic-bezier(.32, .72, 0, 1)'};
+      const cardFrom = trackPanelH, card = cardFrom && fitTrackIsland();
+      if (card && trackPanelH !== cardFrom && !card.matches('.is-nomap, .is-switching')) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
+      node.animate([{height: `${from}px`, ...extra[0]}, {height: `${to}px`, ...extra[1]}], timing);
+    }
+    // Términos y «Modificar envío» (Figma 5329:12758). Desde cualquier dato, la caja del input se convierte en el botón:
+    // baja de alto, se llena de blanco y el texto aparece; los términos suben por encima.
+    const showConfirm = fromH => {
+      box.hidden = true; confirmEl.hidden = false;
+      const lit = box.classList.contains('is-lit');
+      unlightField(box);
+      cancel.hidden = S.tr?.form === 'dir';
+      tycInput.checked = !!S.tr?.vals?.tyc;
+      tycLabel.classList.toggle('is-missing', !!S.tr?.submitTried && !tycInput.checked);
+      if (!fromH || calm()) return;
+      growDock(confirmEl, fromH, 460);
+      const grow = Math.max(0, fromH - cta.offsetHeight);
+      cta.animate([{width: `${confirmEl.clientWidth}px`, height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {width: `${cta.offsetWidth}px`, height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      cta.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 320, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+      tycLabel.parentElement.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 200, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+    };
+    tycInput.addEventListener('change', () => {
+      const t = S.tr;
+      if (!t?.form) return;
+      (t.vals || (t.vals = {})).tyc = tycInput.checked;
+      tycLabel.classList.remove('is-missing');
+      setError();
+    });
+    cancel.addEventListener('click', () => { if (!S.busy) cancelChangeForm(); });
+    // Cambia el input al dato x. Primero el foco (dentro del toque, para que el teclado se abra), luego la transformación:
+    // los chips se unen, la caja crece o se recoge y el dato nuevo entra; el focus pasa por el borde en cada cambio.
+    me.show = (x, {focus, entering, force}) => {
+      const t = S.tr;
+      // El mismo dato conserva lo que la persona lleva escrito.
+      if (!force && me.vals === t.vals && me.x?.i === x.i && me.x.kind === x.kind) return;
+      clearTimeout(me.picking); me.picking = 0;
+      const seq = ++me.seq, current = () => alive() && me.seq === seq;
+      const fromH = box.hidden ? 0 : box.offsetHeight, fromCta = !confirmEl.hidden, ctaH = confirmEl.offsetHeight, ctaW = cta.offsetWidth, leaving = !optsEl.hidden && !optsEl.inert;
+      const typing = el.contains(document.activeElement), typed = !x.confirm && !x.chips;
+      me.x = x; me.vals = t.vals;
+      // Con mapa: mientras se piden la dirección y sus detalles, el pin elige el punto; en los demás datos queda fijo.
+      const pin = pinIndex();
+      if (pin >= 0) { travelToCity(); setDirStep(typed && x.i >= pin && !t.noPin ? 1 : 2); }
+      const name = x.f[1];
+      if (typed) {
+        const [, , , , mode] = x.f;
+        label.textContent = `${name}${x.opt ? ' (opcional)' : ''}`;
+        field.value = fieldValue(x.i);
+        field.placeholder = x.city ? 'Escribe o elige la ciudad' : `Escribe ${articulo(name)} ${low(name)}`;
+        field.inputMode = x.kind === 'passport' || !mode ? 'text' : mode;
+        field.autocapitalize = x.kind === 'name' ? 'words' : ['email', 'passport'].includes(x.kind) ? 'none' : 'sentences';
+        field.maxLength = x.f[0] === 'ta' ? 160 : 120;
+        field.enterKeyHint = 'next';
+        if (x.city) { field.setAttribute('role', 'combobox'); field.setAttribute('aria-controls', 'af-field-list'); field.setAttribute('aria-autocomplete', 'list'); list.setAttribute('aria-label', name); }
+        else for (const attr of ['role', 'aria-controls', 'aria-autocomplete', 'aria-expanded', 'aria-activedescendant']) field.removeAttribute(attr);
+        // Mientras los chips se unen, el campo espera detrás de ellos, ya con el foco.
+        copy.hidden = false; copy.classList.toggle('is-behind', leaving);
+        if (!leaving) { box.hidden = false; optsEl.hidden = true; }
+        // En celular, la dirección no abre el teclado sola: taparía el mapa.
+        if (focus && (force || !routeMobile.matches || x.i !== pin)) { field.focus({preventScroll: true}); if (field.value) field.select(); }
+        else if (routeMobile.matches && x.i === pin) field.blur();
+      } else { field.value = ''; field.blur(); }
+      if (!x.city) closeMenu();
+      setError();
+      const settle = () => requestAnimationFrame(() => {
+        const run = () => {
+          if (!current()) return;
+          syncChatSpacing(); me.fit();
+          if (trackPanelH) fitTrackIsland();
+          followArtifact(500);
+        };
+        // Se mide con la caja ya en su alto final (crece o se recoge entre texto, chips y términos).
+        const growing = [...box.getAnimations(), ...confirmEl.getAnimations()];
+        if (growing.length) Promise.all(growing.map(animation => animation.finished.catch(() => {}))).then(run); else run();
+      });
+      const enter = () => {
+        if (!current()) return;
+        copy.classList.remove('is-behind');
+        if (x.confirm) {
+          optsEl.hidden = true; box.classList.remove('is-opts');
+          syncActions(); showConfirm(fromH);
+          return settle();
+        }
+        confirmEl.hidden = true; box.hidden = false;
+        copy.hidden = !!x.chips; optsEl.hidden = !x.chips;
+        box.classList.toggle('is-opts', !!x.chips);
+        // Antes de armar los chips: enviar ya no ocupa lugar y las filas usan todo el ancho.
+        syncActions();
+        setError(t.errors?.[x.i] ? FIELD_ERROR[x.kind] || t.errors[x.i] : '');
+        if (entering) {
+          const from = composerField.offsetHeight;
+          // Si el input del chat ya se encendió al elegir el cambio, este llega encendido.
+          const wasLit = composerField.classList.contains('is-lit');
+          home.classList.add('is-field-entry');
+          unlightField(composerField);
+          if (wasLit) box.classList.add('is-lit');
+          if (x.chips) showOpts(x, true);
+          if (from && !calm()) box.animate([{height: `${from}px`}, {height: `${box.offsetHeight}px`}], {duration: x.chips ? 420 : 240, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+        } else if (x.chips) showOpts(x, true);
+        if (typed && !calm()) copy.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: entering ? 60 : 0, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+        if (x.chips && typing && !routeMobile.matches) (optsEl.querySelector('[aria-pressed="true"]') || optsEl.querySelector('button')).focus({preventScroll: true});
+        if (!entering && !calm()) {
+          // Desde los términos, el botón blanco vuelve a ser el input.
+          const start = fromH || (fromCta ? ctaH : 0);
+          if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1)) growDock(box, start, 420, fromCta ? [{width: `${ctaW}px`, backgroundColor: '#fefefe'}, {width: `${box.offsetWidth}px`, backgroundColor: '#0c0c0d'}] : undefined);
+        }
+        // La lista de ciudades se abre sola.
+        if (x.city) openMenu();
+        // Mientras pide un dato (también en los chips), la caja se ve con el focus: es el input activo.
+        lightField(box);
+        settle();
+      };
+      refreshSteps();
+      if (leaving) joinOpts().then(enter); else enter();
+      followArtifact(1400);
+    };
+    const advance = () => {
+      const from = me.x;
+      if (from.city) dropPinnedAddress();
+      updateComposerLabel(); syncFieldDock();
+      if (alive() && me.x === from) refreshSteps();
+    };
+    // La ciudad queda encendida un momento antes de pasar al dato que sigue.
+    const choose = value => {
+      me.picking = setTimeout(() => {
+        me.picking = 0;
+        if (!alive() || S.tr?.vals !== me.vals) return;
+        saveField(me.x, value);
+        advance();
+      }, calm() ? 0 : PICKED_MS);
+    };
+    const pick = option => {
+      if (S.busy || me.picking) return;
+      lightCity(option);
+      field.value = option.dataset.value;
+      choose(option.dataset.value);
+    };
+
+    el.addEventListener('submit', event => {
+      event.preventDefault(); event.stopPropagation();
+      if (S.busy || !me.x) return;
+      if (me.x.confirm) return submitChange();
+      if (me.x.chips) return;
+      const text = field.value;
+      if (/^cancelar(\s+cambio)?$/i.test(text.trim())) return cancelChangeForm();
+      if (me.x.city) {
+        if (menu.hidden) openMenu(text);
+        const options = list.querySelectorAll('[data-value]'), option = options[active] || (text.trim() ? options[0] : null);
+        return option ? pick(option) : me.fail(text.trim() ? 'No encontramos esa ciudad. Revisa cómo está escrita.' : 'Elige la ciudad para continuar.');
+      }
+      // Varios datos pegados en un solo mensaje se reparten en sus campos.
+      const parts = text.split(/[,;]+/).map(part => part.trim()).filter(Boolean);
+      if (['name', 'email'].includes(me.x.kind) && parts.length > 1 && parts.some(part => ![null, me.x.kind].includes(detectKind(part)))) { fillFromText(text); return advance(); }
+      const error = saveField(me.x, text);
+      if (error) return me.fail(error);
+      advance();
+    });
+    skip.addEventListener('mousedown', event => event.preventDefault());
+    skip.addEventListener('click', () => {
+      if (S.busy || me.picking) return;
+      saveField(me.x, '');
+      advance();
+    });
+    // Tocar enviar o una opción no le quita el foco al campo: el teclado no parpadea.
+    send.addEventListener('mousedown', event => event.preventDefault());
+    menu.addEventListener('mousedown', event => event.preventDefault());
+    list.addEventListener('scroll', syncThumb, {passive: true});
+    list.addEventListener('click', event => { const option = event.target.closest('[data-value]'); if (option) pick(option); });
+    box.addEventListener('click', event => {
+      if (event.target.closest('button') || copy.hidden) return;
+      field.focus({preventScroll: true});
+      if (me.x?.city && (menu.hidden || closing)) { field.select(); openMenu(); }
+    });
+    field.addEventListener('input', event => {
+      setError();
+      if (me.x.city) openMenu(field.value); else if (!event.isComposing) formatField(field, me.x.kind);
+      syncActions();
+    });
+    field.addEventListener('keydown', event => {
+      if (!me.x.city || event.isComposing) return;
+      if (event.key === 'Escape') { event.preventDefault(); field.value = fieldValue(me.x.i); closeMenu(); return; }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      if (menu.hidden || closing) openMenu();
+      setActive(event.key === 'ArrowDown' ? active + 1 : Math.max(0, active - 1));
+    });
+    // Tocar fuera cierra la lista y conserva el valor guardado.
+    me.outside = event => {
+      if (el.contains(event.target) || !me.x?.city || menu.hidden || me.picking) return;
+      field.value = fieldValue(me.x.i); closeMenu();
+    };
+    document.addEventListener('pointerdown', me.outside, true);
+    document.querySelector('.interaction').append(el);
+  }
+  // Formato mientras se escribe, sin mover el cursor de su lugar.
+  function formatField(field, kind) {
+    if (!['phone', 'doc', 'passport', 'money'].includes(kind)) return;
+    const raw = field.value, junk = kind === 'passport' ? /[^a-z0-9]/gi : /\D/g;
+    let clean = raw.replace(junk, '');
+    if (kind === 'phone') clean = (clean.length > 10 ? clean.replace(/^57(?=3)/, '') : clean).slice(0, 10);
+    if (kind === 'doc') clean = clean.slice(0, 11);
+    if (kind === 'passport') clean = clean.toUpperCase().slice(0, 15);
+    const text = kind === 'phone' ? [clean.slice(0, 3), clean.slice(3, 6), clean.slice(6)].filter(Boolean).join(' ')
+      : kind === 'money' ? (clean ? fmt(Number(clean.slice(0, 9))) : '') : clean;
+    if (text === raw) return;
+    let after = raw.slice(field.selectionStart).replace(junk, '').length, at = text.length;
+    while (after && at > 0) { at--; if (/[a-z0-9]/i.test(text[at])) after--; }
+    field.value = text;
+    field.setSelectionRange(at, at);
+  }
+  // Al enviar o cancelar el cambio vuelve el input del chat.
+  function unmountFieldDock(animate = true) {
+    if (!fieldDock) return;
+    const {el, outside, picking} = fieldDock;
+    clearTimeout(picking);
+    document.removeEventListener('pointerdown', outside, true);
+    fieldDock = null;
+    home.classList.remove('is-field-entry');
+    if (!animate || calm() || !home.classList.contains('is-chat')) el.remove();
+    else {
+      el.inert = true; el.classList.add('is-leaving');
+      el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+      // Nunca se ven dos inputs: el del chat entra cuando este ya salió.
+      rise([form], 260);
+    }
+    if (animate && !routeMobile.matches && !input.disabled) input.focus({preventScroll: true});
+  }
+  // ¿El mensaje elige un cambio que empezará a pedir datos? El teclado sigue abierto para el primero.
+  function keepsChangeKeyboard(text) {
+    const t = S.tr, id = routeMobile.matches && t?.picking && !t.form && t.auth === 'ok' ? findCambio(text) : null;
+    return !!id && !!FORMS[id] && startsTyping(id) && cambiosRol().includes(id) && !agotado(id);
+  }
+  // El teclado sigue abierto si el valor enviado está fuera del rango o si el paso que sigue es este.
+  function keepsValueKeyboard(text) {
+    const value = parseValue(text);
+    if (valueDock) return !value || value.v < VMIN || value.v > VMAX;
+    if (!routeMobile.matches || S.step !== 2 || value || S.d.value != null || !parseItem(text)) return false;
+    numericSoon = true; syncKeyboard();
+    return true;
+  }
+  // ¿La respuesta pedirá un número de guía (no venía o está incompleto)? El teclado sigue abierto y pasa a numérico.
+  function keepsGuideKeyboard(text) {
+    const t = S.tr, {guias, g} = guideNumbers(text);
+    if (!routeMobile.matches || valueDock || S.step === 3 || t?.form || t?.auth === 'role' || t?.auth === 'otp') return false;
+    if (g.length === 13 || guias.length > 1 || (t?.picking && findCambio(text)) || (t?.guia && /modific|cambi/i.test(text))) return false;
+    if (!g && /\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text)) return false;
+    if (!trackingIntent(text) && !g) return false;
+    if (!trackingIntent(text) && !t?.await && !/^[\s#\d.-]+$/.test(text)) return false;
+    numericSoon = true; syncKeyboard();
+    return true;
+  }
+  // Tras «remitente» o «destinatario» viene el código: el teclado numérico queda abierto para digitarlo.
+  function keepsOtpKeyboard(text) {
+    if (!routeMobile.matches || S.tr?.auth !== 'role' || !/remit|destinat/i.test(text)) return false;
+    numericSoon = true; syncKeyboard();
+    return true;
+  }
+  window.AntoniaKeepKeyboard = text => keepsOtpKeyboard(text) || willAskRoute(text) || keepsValueKeyboard(text) || keepsChangeKeyboard(text) || keepsGuideKeyboard(text);
+  // Editar mientras se digita solo: primero se completa la cifra.
+  input.addEventListener('beforeinput', finishValueWriting);
+  // La cifra que escribe la persona toma el mismo formato ($420.158) y conserva el cursor.
+  form.addEventListener('input', event => {
+    if (event.target !== input || !valueDock || valueWriting || event.isComposing) return;
+    const raw = input.value;
+    if (!/^[\s$.\d]*$/.test(raw)) return;
+    const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, ''), text = digits ? fmt(Number(digits.slice(0, 12))) : '';
+    if (text === raw) return;
+    let after = raw.slice(input.selectionStart).replace(/\D/g, '').length, at = text.length;
+    while (after && at > 0) { at--; if (/\d/.test(text[at])) after--; }
+    input.value = text;
+    input.setSelectionRange(at, at);
+  }, true);
+  // Varias guías: el teclado numérico no trae coma, así que cada 13 dígitos se separa sola la siguiente.
+  form.addEventListener('input', event => {
+    if (event.target !== input || !guideEntry() || valueDock || event.isComposing) return;
+    const raw = input.value;
+    if (!/^[\d\s,]*\d{14}[\d\s,]*$/.test(raw)) return;
+    const text = raw.split(/[\s,]+/).filter(Boolean).flatMap(group => group.match(/\d{1,13}/g)).join(', ');
+    let after = raw.slice(input.selectionStart).replace(/\D/g, '').length, at = text.length;
+    while (after && at > 0) { at--; if (/\d/.test(text[at])) after--; }
+    input.value = text;
+    input.setSelectionRange(at, at);
+  }, true);
   function positionCityPopup() {
-    if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('top'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); return; }
+    if (cityLayer.hidden || matchMedia('(max-width: 600px)').matches) { cityPopup.style.removeProperty('left'); cityPopup.style.removeProperty('top'); cityPopup.style.removeProperty('bottom'); cityPopup.style.removeProperty('width'); cityPopup.style.removeProperty('max-height'); return; }
+    cityPopup.style.removeProperty('max-height');
     const card = cityTrigger?.closest('.af-route-card');
     if (card) {
       const rect = card.getBoundingClientRect();
@@ -832,11 +1903,13 @@
       cityPopup.style.width = `${width}px`;
       cityPopup.style.left = `${Math.max(16, rect.left)}px`;
       if (spaceBelow >= 160) {
-        cityPopup.style.top = `${rect.bottom + 8}px`;
+        cityPopup.style.top = `${rect.bottom + 10}px`;
         cityPopup.style.bottom = 'auto';
+        // Cinco ciudades de 48 px, sin tapar el input.
+        cityPopup.style.maxHeight = `${Math.max(160, Math.min(289, Math.round(form.getBoundingClientRect().top - rect.bottom - 16)))}px`;
       } else {
         cityPopup.style.top = 'auto';
-        cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 8)}px`;
+        cityPopup.style.bottom = `${Math.max(16, innerHeight - rect.top + 10)}px`;
       }
       return;
     }
@@ -852,6 +1925,7 @@
     if (restoreFocus && cityTrigger?.isConnected) cityTrigger.focus({preventScroll: true});
     cityTrigger = null;
   }
+  let cityPicking = 0;
   function renderCities() {
     const search = norm((matchMedia('(max-width: 600px)').matches ? citySearch.value : input.value).trim());
     const matches = cityOptions.filter(city => norm(`${city.name}, ${city.department}`).includes(search));
@@ -862,7 +1936,7 @@
       const selectedCity = cityCounts[norm(city.name)] > 1 ? label : city.name;
       option.setAttribute('aria-selected', String(routeDraft[cityTrigger.dataset.routeCity] === selectedCity));
       option.textContent = label;
-      option.addEventListener('click', () => {
+      const choose = () => {
         if (!cityTrigger) return closeCityPicker();
         const card = cityTrigger.closest('.af-progress'), key = cityTrigger.dataset.routeCity;
         const editingEarlier = S.step > 1;
@@ -885,7 +1959,15 @@
           userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route, card);
         } else {
           paintVivo();
+          // Falta una ciudad: su lista se abre sola y el accent viaja hasta ese campo.
+          const next = !document.querySelector('#message-field.is-dictating') && card?.querySelector(`[data-route-city="${key === 'o' ? 'd' : 'o'}"]`);
+          if (next) { openCityPicker(next); passAccent(next.closest('.af-route-fields'), key, next.dataset.routeCity, cityPopup); }
         }
+      };
+      option.addEventListener('click', () => {
+        if (cityPicking) return;
+        lightCity(option);
+        cityPicking = setTimeout(() => { cityPicking = 0; choose(); }, calm() ? 0 : PICKED_MS);
       });
       cityList.append(option);
     });
@@ -897,7 +1979,10 @@
     if (S.step !== 1 && trigger.closest('.af-quote-card')?.classList.contains('is-collapsed')) return;
     if (composerLabel) composerLabel.textContent = `Busca la ciudad de ${trigger.dataset.routeCity === 'o' ? 'origen' : 'destino'}`;
     if (cityTrigger === trigger && !cityLayer.hidden) return closeCityPicker(true);
+    const before = cityTrigger;
     closeCityPicker(); cityTrigger = trigger; cityTrigger.setAttribute('aria-expanded', 'true');
+    const row = trigger.closest('.af-route-fields');
+    if (row && before && row.contains(before)) passAccent(row, before.dataset.routeCity, trigger.dataset.routeCity, cityPopup);
     citySearch.value = ''; cityLayer.hidden = false; renderCities(); positionCityPopup();
     if (matchMedia('(max-width: 600px)').matches) citySearch.focus({preventScroll: true});
     else input.focus({preventScroll: true});
@@ -957,16 +2042,11 @@
     });
     paintVivo();
   }
-  function syncOtpComposer() {
-    const isOtpMobile = window.matchMedia('(max-width: 760px)').matches && S.tr?.auth === 'otp';
-    home.classList.toggle('is-otp-entry', isOtpMobile);
-  }
-
   function updateComposerLabel() {
-    syncOtpComposer();
     if (!composerLabel) return;
     const t = S.tr;
-    let prompt = 'Cuéntame qué necesitas';
+    const base = matchMedia('(max-width: 760px)').matches ? '¿En qué te ayudamos?' : 'Cuéntame qué necesitas';
+    let prompt = base;
     if (t?.form) {
       const fields = textFields(t.form);
       const invalid = fields.find(({i}) => t.errors?.[i]);
@@ -974,26 +2054,25 @@
       prompt = invalid ? `Corrige ${low(invalid.f[1])}` : missing ? `Escribe ${low(missing.f[1])}` : (t.vals?.tyc ? 'Revisa y confirma el cambio' : 'Acepta los términos en el artifact');
     } else if (t?.auth === 'role') prompt = '¿Eres remitente o destinatario?';
     // El OTP se ingresa exclusivamente en las casillas del componente dentro del chat.
-    else if (t?.auth === 'otp') prompt = 'Cuéntame qué necesitas';
+    else if (t?.auth === 'otp') prompt = base;
     else if (t?.picking) prompt = '¿Qué cambio quieres realizar?';
     else if (S.addingGuides) prompt = 'Ingresa tu número de guía(s) adicionales a consultar';
     else if (t?.await) prompt = 'Escribe el número de guía';
     else if (S.step === 1) prompt = routeDraft.o ? 'Elige o escribe la ciudad de destino' : 'Escribe origen y destino';
     else if (S.step === 2) prompt = '¿Qué vas a enviar? Indica peso y medidas';
-    else if (S.step === 3) prompt = 'Indica el valor declarado';
+    else if (S.step === 3) prompt = 'Escribe el valor declarado';
     else if (S.step === 4) prompt = 'Elige un servicio de envío';
-    composerLabel.textContent = prompt;
+    if (composerLabel.textContent !== prompt) {
+      composerLabel.textContent = prompt;
+      // El input avisa que ahora pide otra cosa: el texto nuevo entra subiendo, como en los datos de los cambios.
+      if (home.classList.contains('is-chat') && !input.value && !calm()) composerLabel.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.33, 1, .68, 1)'});
+    }
     input?.setAttribute('aria-label', prompt);
+    syncKeyboard();
   }
   let programScrollUntil = 0;
   function markProgramScroll(ms = 1200) {
     programScrollUntil = Math.max(programScrollUntil, performance.now() + ms);
-  }
-  function scrollConvTo(top) {
-    const target = Math.max(0, top);
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    markProgramScroll(1200);
-    conv.scrollTo({top: target, behavior});
   }
   function reveal() { conv.hidden = false; home.classList.add('is-chat'); }
   // Burbuja de usuario con el mismo marcado del home (para acciones con botones).
@@ -1002,7 +2081,7 @@
     message.className = 'message-user';
     const p = document.createElement('p'); p.textContent = text;
     message.append(p); conv.append(message); reveal();
-    scrollConvTo(conv.scrollHeight);
+    followArtifact(900, true);
   }
   let spinEl = null;
   function spin(text = 'Revisando tu solicitud') {
@@ -1012,7 +2091,7 @@
     spinEl.className = 'af-spin';
     spinEl.innerHTML = `<img src="${A}spinner-sm.svg" width="16" height="16" alt=""><span>${esc(text)}</span>`;
     conv.append(spinEl); reveal();
-    scrollConvTo(conv.scrollHeight);
+    followArtifact(900, true);
   }
   // Las tarjetas interactivas de turnos anteriores quedan como registro.
   function freeze() {
@@ -1020,7 +2099,7 @@
     conv.querySelectorAll('.af-turn .af-frm').forEach(f => f.querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = true; }));
   }
   function agentMessage(html) {
-    updateComposerLabel();
+    settleKeyboard(); updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     const block = document.createElement('div');
     block.className = 'af-turn';
@@ -1028,33 +2107,104 @@
     markProgramScroll(1200);
     conv.append(block); reveal();
     S.busy = false;
+    syncFieldDock();
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
-      const top = conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      scrollConvTo(top);
+      followArtifact(1400, true);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
+  const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : form).getBoundingClientRect().top;
   let trackPanelH = null;
+  // Lo último de la conversación (mensaje, tarjeta o artifact) siempre queda a 24 px del input, en todos los pasos. Mientras el
+  // input o el contenido cambian de alto, la conversación los acompaña cuadro a cuadro; lo nuevo llega suave.
+  // Si la persona se desplaza, se respeta hasta el próximo paso o hasta que vuelva al final.
+  const ARTIFACT_GAP = 24;
+  let following = false, artifactHeld = false, followEnd = 0, followFresh = false, easeFrom = 0, easeAt = 0, topExtra = 0;
+  const artifactEl = () => { const el = floatIsland.element; return el && !el.hidden && el.isConnected && conv.contains(el) && el.offsetHeight ? el : null; };
+  // Mientras un cambio pide sus datos manda su artifact; en lo demás, lo último que se ve en el chat.
+  const followEl = () => (fieldDock && artifactEl()) || [...conv.children].reverse().find(el => el.offsetHeight) || null;
+  // Con la lista de ciudades del cotizador abierta, la distancia se cuenta desde la lista.
+  const contentLimit = () => {
+    const menu = routeDock?.open && routeDock.el.isConnected ? routeDock.el.querySelector('.af-route-menu') : null;
+    return composerTopY() - (menu ? 10 + menu.offsetHeight : 0);
+  };
+  // Se mide por posición de layout, no visual: las animaciones de entrada (transform) no cuentan.
+  function artifactOffset(el) {
+    // offsetTop no descuenta lo desplazado de la conversación cuando su referencia está fuera de ella (o es ella misma).
+    const host = el.offsetParent, inside = host !== conv && conv.contains(host);
+    const top = host.getBoundingClientRect().top + host.clientTop + el.offsetTop - (inside ? 0 : conv.scrollTop);
+    return top + el.offsetHeight - (contentLimit() - ARTIFACT_GAP);
+  }
+  // El final del recorrido coincide con los 24 px: al desplazarse hasta abajo, la distancia es la misma.
+  function setBottomSpace() {
+    const next = `${Math.max(ARTIFACT_GAP, Math.ceil(conv.getBoundingClientRect().bottom - contentLimit() + ARTIFACT_GAP))}px`;
+    if (conv.style.getPropertyValue('--chat-bottom-space') !== next) conv.style.setProperty('--chat-bottom-space', next);
+  }
+  const atChatEnd = () => conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 2;
+  // fresh: llegó contenido nuevo; se acomoda suave en vez de saltar.
+  function followArtifact(ms = 1200, fresh = false) {
+    if (!followEl()) return;
+    if (fresh || !artifactHeld) followFresh = true;
+    artifactHeld = true;
+    followEnd = Math.max(followEnd, performance.now() + ms);
+    if (following) return;
+    following = true;
+    let seen = null;
+    const tick = () => {
+      const el = followEl(), now = performance.now();
+      if (!artifactHeld || !el || !home.classList.contains('is-chat')) { following = false; return; }
+      if (el !== seen) { seen = el; artifactSize?.disconnect(); artifactSize?.observe(el); }
+      setBottomSpace();
+      const off = artifactOffset(el), first = conv.children.length < 2 && !topExtra && !conv.scrollTop;
+      if (followFresh) { followFresh = false; easeFrom = calm() || first ? 0 : off; easeAt = now; }
+      // Mientras el mapa se abre o se recoge, la distancia al input no cambia ni un cuadro.
+      if (el.querySelector('.is-switching')) easeFrom = 0;
+      const move = off - easeFrom * (1 - Math.min(1, (now - easeAt) / 460)) ** 3;
+      if (Math.abs(move) > .5) {
+        // Con poca conversación no hay nada que desplazar: el aire va arriba y el contenido baja hasta el input.
+        const at = conv.scrollTop - topExtra + move;
+        const extra = Math.max(0, Math.round(-at));
+        if (extra !== topExtra) { topExtra = extra; conv.style.setProperty('--chat-top-extra', `${extra}px`); }
+        markProgramScroll(200);
+        conv.scrollTo({top: Math.max(0, at), behavior: 'instant'});
+      }
+      if (now < followEnd) requestAnimationFrame(tick); else following = false;
+    };
+    requestAnimationFrame(tick);
+  }
+  // Una tarjeta puede crecer sola (por ejemplo, al abrir el detalle del precio): también conserva la distancia.
+  const artifactSize = 'ResizeObserver' in window ? new ResizeObserver(() => { if (artifactHeld && !following) followArtifact(500); }) : null;
+  for (const type of ['wheel', 'touchmove']) conv.addEventListener(type, event => {
+    if (event.target.closest?.('.af-map, .af-points-map, .af-dir-panel') || (type === 'wheel' && Math.abs(event.deltaX) > Math.abs(event.deltaY))) return;
+    artifactHeld = false; followEnd = 0;
+  }, {passive: true});
+  // De vuelta al final de la conversación, la distancia se vuelve a mantener sola.
+  for (const type of ['scroll', 'touchend']) conv.addEventListener(type, () => { if (!artifactHeld && atChatEnd()) artifactHeld = true; }, {passive: true});
   // Sigue tu envío ocupa el ancho del input y todo el alto libre entre el header y el input, en cualquier pantalla.
+  // Sin mapa a la vista, la tarjeta mide lo que ocupan sus datos; el mapa conserva su alto para abrirse sin recargar.
+  function sizeTrack(trk) {
+    trk.style.setProperty('--map-h', `${trackPanelH}px`);
+    trk.style.height = trk.classList.contains('is-nomap') ? 'auto' : `${trackPanelH}px`;
+  }
   function fitTrackIsland() {
     const trk = floatIsland.element.hidden || !floatIsland.element.isConnected ? null : floatIsland.element.querySelector('.af-trk-map');
     if (!trk) return null;
     const composerEl = document.querySelector('#composer');
-    const composerTop = composerEl?.getBoundingClientRect().top ?? innerHeight;
+    const composerTop = composerTopY();
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
-    // Los chips flotan sobre el mapa: la tarjeta ocupa todo el alto disponible.
-    trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 32));
-    trk.style.height = `${trackPanelH}px`;
+    // La tarjeta ocupa todo el alto disponible: 10 px bajo el header, 24 px sobre el input y 1 px de borde a cada lado.
+    trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 12 - ARTIFACT_GAP));
+    sizeTrack(trk);
     const width = composerEl?.querySelector('.composer-row')?.getBoundingClientRect().width;
-    if (width) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
+    if (width > 0) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
     return trk;
   }
 
 
   function agent(html, pre = [], extra = []) {
+    unmountRouteDock(); unmountValueDock(); unmountOtpDock();
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     freeze();
@@ -1066,14 +2216,32 @@
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     markProgramScroll(1200);
     conv.append(block); reveal();
+    const docked = mountRouteDock(block) || mountOtpDock(block);
+    mountValueDock(block);
+    settleKeyboard();
+    syncFieldDock();
+    // Valor declarado y número de guía se escriben en el input del chat: el focus recorre su borde al pedirlos.
+    if (!fieldDock && !docked && (valueDock || guideEntry()) && !dictating()) lightField(composerField); else unlightField(composerField);
+    // Al pedir la guía, el input queda activo para digitarla; si hay una lista de envíos para elegir, no se tapa con el teclado.
+    if (guideEntry() && !dictating() && !extra.some(item => item.t === 'guide-cards' || item.t === 'guide-list')) input.focus({preventScroll: true});
     riseTurn(block);
-    // Paso del valor declarado: el input del chat queda activo para digitar la cifra.
-    if (block.querySelector('.af-value-card [data-value-range]')) requestAnimationFrame(() => input.focus({preventScroll: true}));
     // Código OTP: el primer dígito queda activo para digitar de una vez.
     const otpFirst = block.querySelector('[data-otp-digit]:not(:disabled)');
     if (otpFirst) requestAnimationFrame(() => setTimeout(() => { if (otpFirst.isConnected && !otpFirst.disabled) otpFirst.focus({preventScroll: true}); }, 0));
+    // En móvil, el campo se divide en las casillas (js/otp-morph.js).
+    if (otpFirst) window.AntoniaOtp?.split(otpFirst.form);
+    // Escritorio: sin teclado que cuide, el input queda activo para seguir escribiendo (el OTP conserva su propio foco).
+    if (!routeMobile.matches && !otpFirst && !docked && !fieldDock && !dictating() && !input.disabled) requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !active.isConnected || active.disabled || conv.contains(active)) input.focus({preventScroll: true});
+    });
+    // Lo mismo con las ciudades: un solo campo se divide en origen y destino.
+    const routeFields = !docked && block.querySelector('.af-route-card .af-route-fields');
+    if (routeFields) window.AntoniaOtp?.route(routeFields);
     block.querySelectorAll('[data-quote-range]').forEach(el => el.style.setProperty('--quote-progress', `${100 * (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))}%`));
     block.querySelectorAll('.af-car').forEach(setupCarousel);
+    block.querySelectorAll('.af-chg-row').forEach(setupChangeCarousel);
+    block.querySelectorAll('.af-fi-delivery').forEach(card => { drawFiShape(card); fiShapeObserver?.observe(card); });
     watchAccFrames(block);
     syncVivo(block);
     // Un artifact recién abierto va debajo del mensaje del agente que lo presenta; luego se queda en su lugar.
@@ -1081,22 +2249,17 @@
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
-      // Con el seguimiento, la tarjeta llena el espacio entre header y input; se alinea justo debajo del header.
-      const trkCard = fitTrackIsland() && block.nextElementSibling === floatIsland.element ? floatIsland.element : null;
-      const top = trkCard
-        ? conv.scrollTop + trkCard.getBoundingClientRect().top - conv.getBoundingClientRect().top - ((siteHeader?.getBoundingClientRect().bottom || 0) + 16)
-        : conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      scrollConvTo(top);
+      fitTrackIsland();
+      followArtifact(1400, true);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   function setupCarousel(car) {
-    const wrap = car.closest('.af-carw'), dots = [...wrap.querySelectorAll('.af-dots i')], label = wrap.querySelector('.af-pager span');
+    const wrap = car.closest('.af-carw'), go = liquidDots(wrap.querySelector('.af-dots')), label = wrap.querySelector('.af-pager span');
     const paint = () => {
       const mid = car.scrollLeft + car.clientWidth / 2; let best = 0, bd = 1e9;
       [...car.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
-      dots.forEach((d, i) => { d.className = i === best ? 'on' : ''; });
+      go(best);
       label.textContent = `${best + 1} de ${car.children.length}`;
       if (!car.classList.contains('af-choices')) [...car.children].forEach((c, i) => { c.style.opacity = i === best ? 1 : .55; });
     };
@@ -1134,7 +2297,7 @@
   const ask = {
     route: '¡Claro! Dime la ciudad de origen y destino para empezar la cotización.',
     item: 'Cuéntame más sobre tu envío: ¿qué tipo de paquete es y cuánto pesa aproximadamente?',
-    value: 'Perfecto. ¿Cuánto vale lo que envías? Ese será el valor declarado, el monto por el que quedará asegurado tu envío.',
+    value: '¿Cuánto vale lo que envías? Ese será el monto por el que quedará asegurado. Escríbelo en el chat.',
     svc: '¿Con qué servicio quieres enviarlo?'
   };
   function trackingIntent(text) {
@@ -1143,6 +2306,15 @@
     if (/\b(cotiz\w*|enviar|mandar|despachar|precio|tarifa|costo|cuesta|vale|costar)\b/.test(words)) return false;
     const shipment = /\b(envio|paquete|pedido|guia)\b/.test(words);
     return /\bguia\b/.test(words) || /\b(envio|paquete|pedido)\s+(no|numero|num|nro)\b/.test(words) || (shipment && /\b(consult\w*|revis\w*|buscar|ver|saber|estado|estatus|status|donde|paradero|novedad\w*|llego|llegara|entregado|entrega|va|esta|paso|ocurrio|demora|retraso|perdido)\b/.test(words)) || /\bmi\s+(envio|paquete|pedido)\b/.test(words);
+  }
+  function guideNumbers(text) {
+    // Varias guías separadas por coma (o punto y coma, salto de línea, «y»): se detectan todas, sin repetidas y en orden.
+    const guideTokens = text.split(/[,;\n|]+|\s+(?:y|e)\s+/i)
+      .map(part => (part.match(/\d(?:[ .-]?\d){8,14}/) || [''])[0].replace(/\D/g, ''))
+      .filter(digits => digits.length >= 9 && digits.length <= 15);
+    const guias = [...new Set(guideTokens.length ? guideTokens : (text.match(/\b\d{13}\b/g) || []))];
+    const g = guias[0] || (text.match(/\b\d(?:[ .-]*\d){5,}\b/) || [''])[0].replace(/\D/g, '');
+    return {guias, g};
   }
   async function handle(text) {
     if (S.busy) { await wait(300); return handle(text); }
@@ -1154,12 +2326,7 @@
     if (t && (t.auth === 'role' || t.auth === 'otp')) return otpStep(text);
     if (t && t.picking) { const id = findCambio(text); if (id) return chooseOpt(id, false); }
     if (t && t.guia && /modific|cambi/i.test(text)) return modify(false);
-    // Varias guías separadas por coma (o punto y coma, salto de línea, «y»): se detectan todas, sin repetidas y en orden.
-    const guideTokens = text.split(/[,;\n|]+|\s+(?:y|e)\s+/i)
-      .map(part => (part.match(/\d(?:[ .-]?\d){8,14}/) || [''])[0].replace(/\D/g, ''))
-      .filter(digits => digits.length >= 9 && digits.length <= 15);
-    const guias = [...new Set(guideTokens.length ? guideTokens : (text.match(/\b\d{13}\b/g) || []))];
-    const g = guias[0] || (text.match(/\b\d(?:[ .-]*\d){5,}\b/) || [''])[0].replace(/\D/g, '');
+    const {guias, g} = guideNumbers(text);
     // Guías adicionales desde el chip «+»: se suman a la consulta y el artifact se actualiza en su lugar.
     if (S.addingGuides) {
       S.addingGuides = false;
@@ -1184,7 +2351,8 @@
     if (/cambi|modific|reprogram|devolver|devoluci|redirig|autoriz/i.test(text) && g.length === 13 && S.step !== 3) {
       const want = findCambio(text), verified = t && t.guia === g && t.auth === 'ok';
       const cleanedText = text.replace(/\b\d{13}\b/g, '').replace(/\b(quiero|necesito|deseo|por favor|cambiar|modificar|el|la|los|las|de|mi|gu[ií]a|env[ií]o|direcci[oó]n|ciudad|destinatario|entrega)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-      const extraDetails = cleanedText.length >= 6 && /[,;]|\d|#/.test(cleanedText) ? text : '';
+      // «Cambiar ciudad de la guía 300…, Pereira, Calle 10»: la frase que pide el cambio no es un dato.
+      const extraDetails = cleanedText.length >= 6 && /[,;]|\d|#/.test(cleanedText) ? text.replace(/^[^,;:]*\b\d{13}\s*[,;:]\s*(?=\S)/, '') : '';
       S.step = 0;
       S.tr = {guia: g, tab: 'mapa', want, wantText: extraDetails, auth: verified ? 'ok' : undefined, role: verified ? t.role : undefined, hechos: verified ? t.hechos : undefined, addr: verified ? t.addr : undefined};
       if (verified && want) { S.tr.want = null; S.tr.wantText = null; return chooseOpt(want, false, extraDetails); }
@@ -1212,8 +2380,12 @@
       return agent('Listo. Elige tu guía a seguir.', [], [{t: 'guide-cards'}]);
     }
     const bareReference = /^[\s#\d.-]+$/.test(text) && g.length >= 6;
-    if (trackingIntent(text) || ((g.length === 13 || bareReference) && S.step !== 3) || (t && t.await && g)) {
+    if (trackingIntent(text) || ((g.length === 13 || bareReference) && S.step !== 3) || (t && t.await && (g || /^[\s#\d.-]*\d[\s#\d.-]*$/.test(text)))) {
       spin(); await wait(1300);
+      // Quien estaba cotizando y pide rastrear deja la cotización en pausa: lo que escriba ahora es su guía, no el valor declarado.
+      if (S.step > 0 && S.step < 5 && g.length !== 13) { quoteSavedStep = S.step; S.step = 0; }
+      const short = !g && t?.await ? text.replace(/\D/g, '') : '';
+      if (short) return agent(`La guía <b>${esc(short)}</b> está incompleta. Revisa que tenga 13 dígitos y escríbela de nuevo.`);
       if (!g) { S.tr = {await: true}; return agent('Claro. Para seguir tu envío dame el número de guía.'); }
       if (g.length !== 13) { S.tr = {await: true}; return agent(`No encontré la guía <b>${esc(g)}</b>. Revisa que tenga 13 dígitos y escríbela de nuevo.`); }
       if (!S.guideSet?.includes(g)) S.guideSet = [g];
@@ -1254,13 +2426,13 @@
     const cod = parseCodDirective(text);
     if (route && S.step === 1) {
       const emptyRoute = [...conv.querySelectorAll('.af-progress.af-quote-card')].reverse().find(el => el.querySelector('[data-route-city]'));
-      if (emptyRoute) return completeRoute(route, emptyRoute);
+      if (emptyRoute || routeDock) return completeRoute(route);
     }
     if (route) S.d.route = route;
     if (item) S.d.item = item;
     if (value && (value.v < 45000 || value.v > 2000000)) {
       S.step = 3;
-      return [...conv.querySelectorAll('.af-value-card')].at(-1) ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
+      return valueDock ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
     }
     if (value) S.d.value = value.v;
     if (cod != null) S.d.cod = cod;
@@ -1279,23 +2451,16 @@
     conv.querySelectorAll('[data-parcel-options] button').forEach(button => { button.disabled = true; });
     if (S.d.value == null) {
       S.step = 3;
-      return [...conv.querySelectorAll('.af-value-card')].at(-1)
+      return valueDock
         ? agentMessage('Indica el valor declarado en pesos (entre $45.000 y $2.000.000).')
         : agent(ask.value, [], [{t: 'quote-controls'}]);
     }
     if (S.d.value < 45000 || S.d.value > 2000000) {
       S.step = 3;
-      return [...conv.querySelectorAll('.af-value-card')].at(-1) ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
+      return valueDock ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
     }
     if (S.d.serviceIndex == null) {
       S.step = 4;
-      // Si la tarjeta del slider está a la vista, el slider se ajusta al valor digitado y luego se avanza.
-      const valueForm = [...conv.querySelectorAll('.af-value-card [data-value-form]')].at(-1);
-      if (valueForm && !valueForm.querySelector('[data-value-range]').disabled) {
-        S.busy = true;
-        valueForm.querySelector('[data-value-error]')?.setAttribute('hidden', '');
-        return animateValueSlider(valueForm, S.d.value).then(() => wait(250)).then(() => agent(ask.svc, [], [{t: 'services'}]));
-      }
       return agent(ask.svc, [], [{t: 'services'}]);
     }
     // Todo en un mensaje (ruta, peso, valor y servicio): el «Revisando…» de handle sigue activo, así que se libera antes de cotizar.
@@ -1355,8 +2520,15 @@
       return agent('Esta es la información completa de tu envío. ¿Quieres hacer algún cambio?', [], [{t: 'full-info'}, {t: 'opts'}]);
     }
     if (bubble) userBubble(CAMBIOS[id]);
+    // El input toma el focus desde el toque, mientras llega el cambio. Si empieza por un dato escrito, el teclado se abre ya:
+    // en iPhone solo se puede abrir dentro del toque.
+    if (FORMS[id] && permEstado(id) && cambiosRol().includes(id) && !agotado(id)) {
+      lightField(composerField);
+      if (bubble && routeMobile.matches && startsTyping(id)) input.focus({preventScroll: true});
+    }
     spin(); await wait(1100);
     applyOpt(id, initialText);
+    unlightField(composerField);
   }
   function applyOpt(id, initialText = '') {
     const t = S.tr; t.picking = false;
@@ -1365,18 +2537,62 @@
     if (!cambiosRol().includes(id)) { t.picking = true; return agent(`Como ${rolDe()} no puedes solicitar «${esc(CAMBIOS[id])}». Estos son los cambios disponibles para ti:`, [], more); }
     if (agotado(id)) { t.picking = true; const n = VECES[rolDe()][id]; return agent(`Ya usaste ${n === 1 ? 'la única vez' : 'las ' + n + ' veces'} que puedes solicitar «${esc(CAMBIOS[id])}» en esta guía.`, [], more); }
     if (id === 'pago' && !COBRO) { t.picking = true; return agent('Este envío no tiene cobro. No hay ningún valor pendiente por pagar en esta guía.', [], [{t: 'opts'}]); }
-    t.form = id; t.vals = {}; t.skip = {}; t.errors = {};
+    t.form = id; t.vals = {}; t.skip = {}; t.errors = {}; t.dirStep = 1; t.sent = false; t.submitTried = false; t.mapCity = ''; t.pinned = ''; t.noPin = false;
     if (initialText) fillFromText(initialText);
-    const V = t.vals;
-    const missingReq = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim());
-    // El artifact del cambio aparece desde el inicio y muestra qué datos debe escribir la persona.
+    const next = nextDockField(), pin = pinIndex();
+    t.dirStep = next && !next.chips && pin >= 0 && next.i >= pin ? 1 : 2;
+    // El artifact del cambio aparece desde el inicio con lo que se pide primero.
     quoteIslandOpen = true;
     paintIsland();
-    if (initialText && !missingReq) {
-      agent('Anoté tus datos en el resumen superior. Acepta los términos y presiona <b>«Modificar envío»</b> (o escribe <b>«confirmar»</b>).');
-      return;
-    }
+    // Con datos en el primer mensaje, se sigue por el que falta o, si están todos, por los términos.
+    if (!next) return agent(STEPS_READY);
+    if (Object.values(t.vals).some(Boolean)) return agent(`Anoté tus datos. Ahora ${low(stepAsk())}.`);
     agent(formPrompt(id));
+  }
+  /* ======== Código OTP en el input ========
+     El input del chat se divide en las seis casillas con el corte líquido; al verificar se vuelven a unir, muestran «Verificado»
+     y regresa el input. La tarjeta del chat solo se usa si la voz está activa: ahí el input conserva sus controles. */
+  const otpForms = () => [...home.querySelectorAll('[data-otp-form]')];
+  function mountOtpDock(block) {
+    const source = block.querySelector('[data-track-card="otp"]');
+    if (!source || dictating()) return false;
+    const el = document.createElement('div');
+    el.className = 'af-otp-dock';
+    el.append(source.querySelector('[data-otp-form]'));
+    source.remove();
+    const me = otpDock = {el};
+    // Primero entra el mensaje; después el input se transforma.
+    wait(calm() ? 0 : 260).then(() => {
+      if (otpDock !== me) return;
+      interaction.append(el);
+      // El foco pasa antes de ocultar el input: así el teclado no se cierra.
+      el.querySelector('[data-otp-digit]').focus({preventScroll: true});
+      home.classList.add('is-otp-dock');
+      window.AntoniaOtp?.split(el.firstElementChild);
+      syncChatSpacing();
+    });
+    return true;
+  }
+  function unmountOtpDock(animate = true) {
+    if (!otpDock) return;
+    const {el} = otpDock;
+    otpDock = null;
+    home.classList.remove('is-otp-dock');
+    if (!el.isConnected) return;
+    if (!animate || calm() || !home.classList.contains('is-chat')) return el.remove();
+    el.inert = true; el.classList.add('is-leaving');
+    el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+    rise([form], 200);
+  }
+  // Mismo aviso del input del chat: ícono, texto y borde de error. Sin texto, se limpia.
+  function otpAlert(form, text = '') {
+    const error = form.querySelector('.af-otp-error');
+    form.classList.toggle('is-error', !!text);
+    form.querySelectorAll('[data-otp-digit]').forEach(input => { if (text) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); });
+    error.hidden = !text;
+    const icon = document.querySelector('#message-error img')?.cloneNode();
+    const copy = document.createElement('span'); copy.textContent = text;
+    error.replaceChildren(...(text ? [icon, copy].filter(Boolean) : []));
   }
   async function otpStep(text) {
     const t = S.tr;
@@ -1393,12 +2609,19 @@
     }
     const code = (text.match(/\d[\d\s]{4,}\d/) || [''])[0].replace(/\s/g, '');
     if (code === '123456') {
-      conv.querySelectorAll('[data-otp-form]').forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
+      otpForms().forEach(form => form.querySelectorAll('input, button').forEach(el => { el.disabled = true; }));
+      const form = otpForms().at(-1);
+      if (form && window.AntoniaOtp) {
+        S.busy = true;
+        await window.AntoniaOtp.merge(form);
+        S.busy = false;
+        if (S.tr !== t || t.auth !== 'otp') return;
+      }
       conv.querySelectorAll('[data-track-card="otp"]').forEach(card => collapseTrackingCard(card, 'Verificado'));
       t.auth = 'ok';
       if (t.want === 'vermas') {
         t.want = null; t.wantText = null;
-        t.verMasVerified = true; t.tab = 'vermas';
+        t.verMasVerified = true; t.tab = 'vermas'; t.sheetClosed = false;
         quoteIslandOpen = true; quoteAutoOpened = true;
         paintIsland(); renderQuoteIsland(true);
         const chatCard = [...conv.querySelectorAll('.af-trk:not(.af-trk-island)')].at(-1);
@@ -1417,23 +2640,38 @@
       return showOpts();
     }
     t.tries--;
-    const otp = [...conv.querySelectorAll('[data-otp-form]')].at(-1);
+    const otp = otpForms().at(-1);
     if (!otp) { S.busy = false; return; }
-    const digits = [...otp.querySelectorAll('[data-otp-digit]')], error = otp.querySelector('.af-otp-error');
+    const digits = [...otp.querySelectorAll('[data-otp-digit]')];
     S.busy = true;
-    otp.classList.add('is-error');
-    digits.forEach(input => { input.disabled = true; input.setAttribute('aria-invalid', 'true'); });
-    error.hidden = false;
-    error.textContent = t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`;
-    if (t.tries <= 0) { t.auth = 'none'; S.busy = false; syncOtpComposer(); return; }
+    digits.forEach(input => { input.disabled = true; });
+    otpAlert(otp, t.tries <= 0 ? 'Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.' : `${code.length === 6 ? 'El código no coincide.' : 'El código tiene 6 dígitos.'} Te ${t.tries === 1 ? 'queda 1 intento' : 'quedan ' + t.tries + ' intentos'}.`);
+    if (t.tries <= 0) {
+      t.auth = 'none'; S.busy = false;
+      // Sin intentos, las casillas dan paso otra vez al input y el aviso queda en la conversación.
+      if (otpDock) { await wait(900); if (S.tr !== t) return; unmountOtpDock(); agentMessage('Superaste el número de intentos. Vuelve a intentarlo más tarde o llámanos al 601 123456.'); if (!routeMobile.matches) input.focus({preventScroll: true}); }
+      return;
+    }
     await wait(1500);
     if (S.tr !== t || t.auth !== 'otp') { S.busy = false; return; }
-    digits.forEach(input => { input.value = ''; input.disabled = false; input.removeAttribute('aria-invalid'); });
-    otp.classList.remove('is-error'); error.hidden = true;
+    digits.forEach(input => { input.value = ''; input.disabled = false; });
+    // El aviso se queda hasta que la persona vuelva a digitar, como en el input del chat.
     S.busy = false; digits[0].focus({preventScroll: true});
   }
 
-  window.matchMedia('(max-width: 760px)').addEventListener?.('change', syncOtpComposer);
+  // «Modificar envío», desde el input (Figma 5329:12758).
+  function submitChange() {
+    if (!S.tr?.form || S.busy || !flushFieldDraft()) return;
+    const t = S.tr, id = t.form, V = t.vals || (t.vals = {});
+    const hasMissing = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()) || Object.values(t.errors || {}).some(Boolean);
+    if (hasMissing || !V.tyc) {
+      t.submitTried = true;
+      // El input vuelve al dato que falta o marca los términos, con su aviso.
+      if (!hasMissing && fieldDock?.x.confirm) fieldDock.needTyc(); else syncFieldDock();
+      return;
+    }
+    doneChange();
+  }
   function cancelChangeForm(bubble = true) {
     const t = S.tr;
     if (!t?.form) return;
@@ -1447,13 +2685,15 @@
     const t = S.tr, id = t.form, V = t.vals, F = FORMS[id];
     const H = t.hechos || (t.hechos = {}); H[id] = (H[id] || 0) + 1;
     const val = l => { const i = F.f.findIndex(f => f[1] === l); return i < 0 ? '' : String(V[i] || '').trim(); };
-    if (id === 'dir') t.addr = [val('Dirección'), val('Complemento de la dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', Abejorral';
+    if (id === 'dir') t.addr = [val('Dirección'), val('Complemento')].filter(Boolean).join(', ') + ', Abejorral';
+    t.sent = true;
     if (id === 'ciudad') t.addr = [val('Dirección'), val('Barrio') && 'Barrio ' + val('Barrio')].filter(Boolean).join(', ') + ', ' + val('Ciudad');
     // El artifact del cambio queda fijo en el chat y el seguimiento no se vuelve a abrir debajo.
     renderQuoteIsland();
     retireIsland();
     quoteIslandOpen = false;
     t.form = null; t.vals = null; t.errors = null; t.changeDone = true; t.submitTried = false;
+    unmountFieldDock();
     const rest = cambiosRol().filter(x => !agotado(x));
     t.picking = rest.length > 0;
     spin(); await wait(1200);
@@ -1492,12 +2732,12 @@
     if (el.hidden || !el.isConnected || !home.classList.contains('is-chat')) { artifactInView = null; return; }
     const r = el.getBoundingClientRect();
     const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
-    const bottom = document.querySelector('#composer')?.getBoundingClientRect().top ?? innerHeight;
+    const bottom = composerTopY();
     const inView = r.bottom > top + 24 && r.top < bottom - 24;
     if (artifactInView === true && !inView && performance.now() > programScrollUntil) pulseArtifactButton();
     artifactInView = inView;
   }
-  window.addEventListener('resize', () => { if (trackPanelH) fitTrackIsland(); }, {passive: true});
+  window.addEventListener('resize', () => { if (trackPanelH) fitTrackIsland(); if (artifactHeld) followArtifact(500); }, {passive: true});
   conv.addEventListener('scroll', () => { cancelAnimationFrame(artifactViewRaf); artifactViewRaf = requestAnimationFrame(checkArtifactView); }, {passive: true});
   const floatIsland = window.AntoniaFloatIsland.create({parent: conv, width: 560, label: 'Cotización de envío'});
   const quoteIsland = floatIsland.content;
@@ -1548,8 +2788,7 @@
     if (wait > 0) { dockEvalTimer = setTimeout(evalIslandDock, wait + 40); return; }
     const r = islandSlot.getBoundingClientRect();
     const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
-    const composerEl = document.querySelector('#composer');
-    const bottom = (islandDocked ? composerDock : composerEl)?.getBoundingClientRect().top ?? innerHeight;
+    const bottom = islandDocked ? composerDock.getBoundingClientRect().top : composerTopY();
     const visible = r.bottom > top + 24 && r.top < bottom - 24;
     if (!visible && !islandDocked) dockIsland();
     else if (visible && islandDocked) undockIsland();
@@ -1621,9 +2860,9 @@
     if (S.step >= 5 && S.quote) {
       const p = S.quote.p;
       const chevron = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-      // Resultado de cotización · Figma 4265:65493 (artifact final).
+      // Resultado de cotización · Figma 5171:47292, desglose abierto 5175:184.
       const chevronImg = `<img src="${A}quote-chevron.svg" width="24" height="24" alt="">`;
-      body = `${finalServiceCardsHTML()}<div class="af-island-final af-qr"><div class="af-qr-rows"><div class="af-qr-row"><span>Tipo de envío</span><b>${esc(S.quote.svc.name)}</b></div><div class="af-qr-row"><span>Contenido</span><b>${esc(d.item.name)}<span class="af-qr-weight">${esc(d.item.weightLabel || `${d.item.kg} kg.`)}</span></b></div><div class="af-qr-row"><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><label class="af-qr-cod af-toggle-row"><b>Pago en casa</b><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label><div class="af-island-fees af-qr-fees${islandFeesOpen ? ' is-open' : ''}" id="af-qr-fees"><div class="af-qr-fees-inner"><div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div></div><div class="af-qr-total"><span>Costo aproximado</span><span class="af-qr-total-end"><button type="button" class="af-qr-fees-toggle" data-toggle-fees="island" aria-controls="af-qr-fees" aria-expanded="${islandFeesOpen}" aria-label="${islandFeesOpen ? 'Ocultar' : 'Ver'} desglose de costos">${chevronImg}</button><b>${fmt(p.total)}</b></span></div></div>`;
+      body = `${finalServiceCardsHTML()}<div class="af-island-final af-qr"><div class="af-qr-rows"><div class="af-qr-row"><span>Tipo de envío</span><b>${esc(S.quote.svc.name)}</b></div><div class="af-qr-row"><span>Contenido</span><b>${esc(d.item.name)} · ${esc(low(d.item.weightLabel || `${d.item.kg} kg`))}</b></div><div class="af-qr-row"><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div><label class="af-qr-cod af-toggle-row"><b>Pago en casa</b><input type="checkbox" role="switch" aria-label="Pago en casa" data-artifact-cod ${d.cod ? 'checked' : ''}></label><div class="af-island-fees af-qr-fees${islandFeesOpen ? ' is-open' : ''}" id="af-qr-fees"><div class="af-qr-fees-inner"><div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}</div></div><div class="af-qr-total"><span>Costo aproximado</span><span class="af-qr-total-end"><button type="button" class="af-qr-fees-toggle" data-toggle-fees="island" aria-controls="af-qr-fees" aria-expanded="${islandFeesOpen}" aria-label="${islandFeesOpen ? 'Ocultar' : 'Ver'} desglose de costos">${chevronImg}</button><b>${fmt(p.total)}</b></span></div></div>`;
     } else if (d.item && d.value != null) {
       body = `<div class="af-island-service-summary"><div><span>Contenido</span><div><b>${esc(d.item.name)}</b><strong>${esc(d.item.weightLabel || '')}</strong></div></div><div><span>Valor declarado</span><b>${fmt(d.value)}</b></div></div>`;
     } else if (d.item) {
@@ -1631,7 +2870,6 @@
     }
     return head + body;
   }
-  // Aviso dentro del artifact (no en el chat) cuando se intenta confirmar con datos pendientes.
   // Mapa de puntos Inter dentro del artifact: se crea una vez y se conserva entre actualizaciones del resumen.
   let pointsMap = null;
   function mountPointsMap() {
@@ -1645,57 +2883,180 @@
       el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Mapa de puntos Inter cercanos');
       pointsMap = window.AntoniaPointsMap.create(el, PUNTOS_GEO, name => {
         if (!S.tr?.form || S.busy) return;
-        S.tr.vals = S.tr.vals || {};
-        S.tr.vals[idx] = name;
+        pointsMap.setSelected(name);
+        // Si el input está pidiendo el punto, tocar el pin lo elige; si ya va en los términos, se corrige solo.
+        if (fieldDock?.x.i === idx) return fieldDock.pickOpt(name);
+        (S.tr.vals = S.tr.vals || {})[idx] = name;
         if (S.tr.errors) delete S.tr.errors[idx];
-        renderQuoteIsland(true);
+        refreshSteps();
       });
     }
     const slot = quoteIsland.querySelector('[data-points-slot]');
     if (slot) { slot.replaceWith(pointsMap.el); pointsMap.mount(); }
     pointsMap.setSelected(String(t.vals?.[idx] || ''));
   }
-  function changeAlertHTML() {
-    const t = S.tr, id = t.form, V = t.vals || {};
-    if (!t.submitTried) return '';
-    const faltan = campos(id).filter((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()).map(f => low(f[1]));
-    const errados = Object.values(t.errors || {}).some(Boolean);
-    const text = faltan.length ? `Para continuar falta ${esc(listar(faltan))}.${errados ? ' Revisa también los datos marcados en rojo.' : ''}`
-      : errados ? 'Revisa los datos marcados en rojo para continuar.'
-      : !V.tyc ? 'Acepta los términos y condiciones para confirmar el cambio.' : '';
-    return text ? `<div class="af-island-change-alert" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><span>${text}</span></div>` : '';
-  }
+  const editAttrs = (i, label, shown) => ` data-edit-field="${i}" role="button" tabindex="0" aria-label="${esc(`${label}: ${shown}. Editar`)}"`;
+  // Todos los cambios van paso a paso (Figma 5328:12263 → 5329:12758): el panel suma cada dato que se da en el input y cierra
+  // con lo que se pide ahora; el input pide un dato a la vez y termina en los términos. Con ubicación, el panel flota sobre el mapa.
+  const changeTitle = id => id === 'tercero' ? 'Autorizar entrega en punto Interrapidísimo' : CAMBIOS[id] || FORMS[id].t;
   function changeArtifactHTML() {
-    const t = S.tr, id = t.form, F = FORMS[id], V = t.vals || (t.vals = {}), skip = t.skip || (t.skip = {}), errors = t.errors || (t.errors = {});
-    const title = id === 'tercero' ? 'Autorizar entrega en punto Interrapidísimo' : (CAMBIOS[id] || F.t);
-    // Con punto Inter, el mapa ocupa todo el artifact (como «Sigue tu envío») y la info del cambio va en el panel glass.
-    const withMap = campos(id).some(f => f[0] === 'dd' && /punto inter/i.test(f[1]));
-    const fieldsHtml = campos(id).map((f, i) => {
-      const type = f[0], label = f[1];
-      if (type === 'note' || type === 'h') return '';
-      if (type === 'dd') {
-        const opts = f[2] || [];
-        const cur = String(V[i] || '');
-        const chips = opts.map(opt => `<button type="button" class="af-island-dd-chip" data-island-dd="${i}" data-dd-val="${esc(opt)}" aria-pressed="${cur === opt}">${esc(opt)}</button>`).join('');
-        const ddMissing = t.submitTried && !f[3] && !cur;
-        const pointsSlot = /punto inter/i.test(label) && !withMap ? '<div class="af-points-slot" data-points-slot></div>' : '';
-        return `<div class="af-island-field${ddMissing ? ' is-missing' : ''}"><span class="af-island-field-lbl">${esc(label)}</span>${pointsSlot}<div class="af-island-field-chips" role="group" aria-label="${esc(label)}">${chips}</div>${ddMissing ? `<span class="af-island-field-val is-error">Elige ${esc(low(label))}</span>` : ''}</div>`;
-      }
-      const err = errors[i];
-      const val = type === 'ro' ? f[2] : (skip[i] ? 'Omitido' : String(V[i] || '').trim());
-      const emptyPrompt = f[3] ? 'Opcional' : (/nombre/i.test(label) ? 'Confirma tu nombre' : /celular/i.test(label) ? 'Confirma tu número de celular' : /documento|nit/i.test(label) ? 'Confirma tu número de documento' : /correo/i.test(label) ? 'Confirma tu correo electrónico' : /direcci/i.test(label) ? 'Confirma tu dirección' : `Confirma tu ${low(label)}`);
-      // Faltantes: en gris mientras se llenan; en rojo solo después de intentar «Modificar envío».
-      const missing = !val && !f[3] && type !== 'ro';
-      const flagged = Boolean(err) || (missing && t.submitTried);
-      const cls = flagged ? 'af-island-field-val is-error' : val ? 'af-island-field-val' : 'af-island-field-val is-empty';
-      // Estado inicial · Figma 3938:62122: los datos vacíos se ven como «—»; el rojo solo aparece al confirmar con datos faltantes o errados.
-      const shown = err || val || (flagged ? `Falta ${low(label)}` : f[3] ? 'Opcional' : '—');
-      return `<div class="af-island-field${flagged ? ' is-missing' : ''}"><span class="af-island-field-lbl">${esc(label)}</span><span class="${cls}">${esc(shown)}</span></div>`;
-    }).join('');
-    const body = `<p class="af-island-change-title">${esc(title)}</p><div class="af-island-change-fields">${fieldsHtml}</div><label class="af-island-tyc${t.submitTried && !V.tyc ? ' is-missing' : ''}"><input type="checkbox" data-island-tyc ${V.tyc ? 'checked' : ''}><span>Acepto términos y condiciones</span></label>${changeAlertHTML()}<div class="af-island-change-actions"><button type="button" class="af-island-change-submit" data-island-submit-change>Modificar envío</button><button type="button" class="af-island-change-cancel" data-island-cancel-change>Cancelar cambio</button></div>`;
-    if (withMap) return `<div class="af-trk af-trk-map af-trk-island af-chg-map" data-island-change="${esc(id)}"><div class="af-points-slot" data-points-slot></div><section class="af-trk-panel af-chg-panel" aria-label="${esc(title)}"><div class="af-island-change">${body}</div></section></div>`;
-    return `<div class="af-island-change" data-island-change="${esc(id)}">${body}</div>`;
+    const t = S.tr, id = t.form, step = t.dirStep === 1 ? 1 : 2, title = esc(changeTitle(id));
+    t.vals = t.vals || {}; t.skip = t.skip || {}; t.errors = t.errors || {};
+    const body = cls => `<div class="af-island-change af-dir${cls}" data-island-change="${esc(id)}">${stepsBodyHTML()}</div>`;
+    const map = picksAddress(id) ? mapHTML(false) : id === 'punto' ? '<div class="af-points-slot" data-points-slot></div>' : '';
+    if (!map) return body(' af-chg-steps');
+    return `<div class="af-trk af-trk-map af-trk-island af-chg-map af-chg-steps${picksAddress(id) ? ` af-chg-dir${mapShown() ? '' : ' is-nomap'}" data-dir-step="${step}` : ''}">${map}<section class="af-trk-panel af-chg-panel af-dir-panel" aria-label="${title}">${body('')}</section></div>`;
   }
+  function stepsBodyHTML() {
+    const t = S.tr, id = t.form, F = campos(id), V = t.vals || {}, isCity = f => f[0] === 'ro' && /^ciudad$/i.test(f[1]);
+    // Arriba, dónde se entrega hoy; en los cambios sin ubicación, la guía.
+    const place = F.find(isCity)?.[2] || (picksAddress(id) ? guideInfo(t.guia)?.route?.split('→').pop().trim() : '') || `Guía ${t.guia}`;
+    const rows = F.map((f, i) => {
+      if (f[0] === 'ro') return isCity(f) ? '' : `<div class="af-dir-box"><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val">${esc(f[2])}</span></div>`;
+      return ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? stepBoxHTML(i) : '';
+    }).join('');
+    const ask = t.sent ? '' : stepAsk();
+    return `<div class="af-dir-head"><span>${esc(place)}</span><strong>${esc(changeTitle(id))}</strong></div>${rows}${ask ? `<p class="af-dir-ask">${esc(ask)}</p>` : ''}`;
+  }
+  function stepBoxHTML(i) {
+    const f = campos(S.tr.form)[i], val = String(S.tr.vals?.[i] || '').trim();
+    return `<div class="af-dir-box" data-dir-box="${i}"${editAttrs(i, f[1], val)}><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val${f[0] === 'ta' ? ' is-text' : ''}">${esc(val)}</span></div>`;
+  }
+  // Lo que se pide ahora: el dato que muestra el input o, sin input, el que falta.
+  function stepAsk() {
+    const x = fieldDock?.x || nextDockField() || CONFIRM;
+    if (x.confirm) return 'Acepta términos y condiciones';
+    const name = x.f[1];
+    if (/^retener hasta$/i.test(name)) return 'Selecciona hasta cuándo lo guardamos';
+    if (x.city) return 'Elige la ciudad';
+    if (x.i === pinIndex()) return `${S.tr.noPin ? 'Digita' : 'Elige'} la ${low(name)}`;
+    if (/^complemento$/i.test(name)) return 'Digita el complemento de la dirección';
+    return `${x.chips ? 'Selecciona' : 'Digita'} ${articulo(name)} ${low(name)}${x.opt ? ' (opcional)' : ''}`;
+  }
+  const STEPS_READY = 'Ya tengo todos los datos. Acepta los términos y presiona <b>«Modificar envío»</b>.';
+  // Paso del mapa (data-dir-step): 1 = el pin elige la dirección; 2 = el pin queda fijo. El panel no se vuelve a pintar.
+  function setDirStep(step) {
+    const t = S.tr;
+    if (t.dirStep === step) return;
+    t.dirStep = step; t.submitTried = false;
+    const root = quoteIsland.querySelector('.af-chg-dir');
+    if (root) root.dataset.dirStep = String(step);
+  }
+  // El panel se actualiza en sitio, sin tocar el mapa: los datos nuevos entran suaves, la instrucción cambia y el alto se anima.
+  function refreshSteps() {
+    const root = quoteIsland.querySelector('.af-chg-steps');
+    if (!root || !S.tr?.form) return;
+    const body = root.matches('.af-dir') ? root : root.querySelector('.af-dir'), panel = root.querySelector('.af-dir-panel') || root;
+    const before = new Map([...body.querySelectorAll('[data-dir-box]')].map(box => [box.dataset.dirBox, box.querySelector('.af-dir-val').textContent]));
+    const askBefore = body.querySelector('.af-dir-ask')?.textContent || '';
+    const picking = body.querySelector('[data-dir-box].is-picking')?.dataset.dirBox;
+    const html = stepsBodyHTML();
+    // El mapa se abre al pedir la dirección y se recoge al terminarla: la tarjeta crece o se encoge en el mismo lugar.
+    const toggles = root.matches('.af-chg-dir') && root.classList.contains('is-nomap') === mapShown(), cardFrom = toggles ? root.offsetHeight : 0;
+    if (toggles) {
+      root.getAnimations().forEach(animation => animation.cancel());
+      root.classList.toggle('is-nomap', !mapShown());
+      if (trackPanelH) sizeTrack(root);
+    }
+    if (body.innerHTML !== html) {
+      const from = toggles ? 0 : panel.offsetHeight;
+      body.innerHTML = html;
+      if (picking != null) body.querySelector(`[data-dir-box="${picking}"]`)?.classList.add('is-picking');
+      if (!calm()) {
+        const enter = (node, delay = 0) => node.animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+        body.querySelectorAll('[data-dir-box]').forEach(box => {
+          const old = before.get(box.dataset.dirBox), value = box.querySelector('.af-dir-val');
+          if (old == null) enter(box, 60); else if (old !== value.textContent) enter(value);
+        });
+        const ask = body.querySelector('.af-dir-ask');
+        if (ask && ask.textContent !== askBefore) enter(ask, 120);
+      }
+      // El mapa encuadra el pin con el alto final del panel (y cambia de paso si hace falta): se avisa antes de animarlo.
+      root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+      animateTrackPanel(panel, from);
+    } else root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    if (toggles && !calm()) {
+      const opening = !root.classList.contains('is-nomap');
+      root.classList.add('is-switching');
+      const grow = root.animate([{height: `${cardFrom}px`, offset: 0}, ...(opening ? [] : [{height: `${root.offsetHeight}px`}])], {duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      grow.onfinish = grow.oncancel = () => root.classList.remove('is-switching');
+    }
+    // Con muchos datos, el panel se desliza hasta lo que se pide ahora.
+    const toEnd = () => { if (panel !== root) panel.scrollTop = panel.scrollHeight; };
+    toEnd(); setTimeout(toEnd, 400);
+    updateComposerLabel();
+  }
+  // Con datos por encima de lo visible, el borde superior del panel se desvanece en vez de cortarlos.
+  quoteIsland.addEventListener('scroll', event => {
+    if (event.target.matches?.('.af-dir-panel')) event.target.classList.toggle('is-scrolled', event.target.scrollTop > 2);
+  }, {capture: true, passive: true});
+  // Cambiar ciudad o destinatario: el mapa viaja a la ciudad elegida para ubicar allá la dirección con el pin.
+  // La ubicación sale de assets/municipios-coordenadas.js. Si la ciudad no está en la lista, la dirección se escribe sin pin.
+  function cityAt(value) {
+    const list = window.AntoniaMunicipios || [], name = norm(value);
+    const city = list.find(item => cityValue(item) === value || cityLabel(item) === value) || list.find(item => norm(item.name).split(/[\s,]+/).includes(name));
+    return window.AntoniaMunicipiosAt?.[city?.code] || null;
+  }
+  function travelToCity() {
+    const t = S.tr, field = dockFields().find(x => x.city), value = field && fieldValue(field.i);
+    if (!value || t.mapCity === value) return;
+    t.mapCity = value;
+    const at = cityAt(value), map = quoteIsland.querySelector('.af-chg-dir .af-map');
+    t.noPin = !at;
+    if (at && map) { map.__pickAt = at; map.dispatchEvent(new Event('antonia:goto')); }
+  }
+  // Si la ciudad cambia, la calle que se tomó del pin ya no sirve: se vuelve a pedir. La escrita se conserva.
+  function dropPinnedAddress() {
+    const t = S.tr, i = pinIndex(), city = dockFields().find(x => x.city);
+    if (i >= 0 && t.pinned && t.vals[i] === t.pinned && t.mapCity && t.mapCity !== fieldValue(city.i)) { delete t.vals[i]; t.pinned = ''; }
+  }
+  // Dirección del punto al que apunta el pin: la calle real sale de OpenStreetMap (Photon; solo viajan las coordenadas del mapa)
+  // y la placa se calcula con el formato colombiano «#49 A - 12». Sin respuesta, se arma una dirección de ejemplo.
+  const geoCache = new Map();
+  function placa(lng, lat) {
+    const seed = Math.abs(Math.round(lng * 1e5) * 31 + Math.round(lat * 1e5) * 17);
+    return `#${20 + seed % 60}${['', '', ' A', ' B'][(seed >> 3) % 4]} - ${2 + (seed >> 5) % 97}`;
+  }
+  async function reverseAddress(lng, lat) {
+    const key = `${lng.toFixed(5)},${lat.toFixed(5)}`;
+    if (geoCache.has(key)) return geoCache.get(key);
+    let street = '', number = '';
+    try {
+      const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 3500);
+      const response = await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lng.toFixed(6)}&limit=1`, {signal: abort.signal});
+      clearTimeout(timer);
+      const place = (await response.json())?.features?.[0]?.properties || {};
+      street = (place.osm_key === 'highway' ? place.name : place.street) || '';
+      number = place.housenumber || '';
+    } catch {}
+    const seed = Math.abs(Math.round(lat * 1e4));
+    const address = `${street || `Calle ${30 + seed % 40}`} ${number ? '#' + String(number).replace(/^#\s*/, '').replace(/\s*-\s*/, ' - ') : placa(lng, lat)}`;
+    geoCache.set(key, address);
+    return address;
+  }
+  let pickSeq = 0;
+  quoteIsland.addEventListener('antonia:pickstart', () => {
+    const i = pinIndex();
+    if (i < 0) return;
+    pickSeq++;
+    quoteIsland.querySelector(`[data-dir-box="${i}"]`)?.classList.add('is-picking');
+    if (fieldDock?.x.i === i) fieldDock.el.classList.add('is-picking');
+  });
+  quoteIsland.addEventListener('antonia:picked', async event => {
+    const t = S.tr, id = t?.form, i = pinIndex();
+    if (i < 0 || !event.detail) return;
+    const seq = ++pickSeq;
+    const address = normaliza('addr', await reverseAddress(event.detail.lng, event.detail.lat));
+    if (seq !== pickSeq || S.tr !== t || t.form !== id) return;
+    quoteIsland.querySelector(`[data-dir-box="${i}"]`)?.classList.remove('is-picking');
+    fieldDock?.el.classList.remove('is-picking');
+    t.pinned = address;
+    // Si el input está pidiendo la dirección, la calle del pin aparece ahí para enviarla; si ya va en otro dato, se corrige sola.
+    if (fieldDock?.x.i === i) return fieldDock.fill(address);
+    (t.vals || (t.vals = {}))[i] = address;
+    if (t.errors) delete t.errors[i];
+    refreshSteps();
+  });
   let keptMapWrap = null;
   // Cambio de pestaña publicado: el mapa se conserva y solo cambia el panel, que anima su altura (380 ms, curva de sheet de iOS).
   function animateTrackPanel(panel, from) {
@@ -1720,8 +3081,9 @@
     tabsEl.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === tab)));
     panel.querySelectorAll(':scope > .af-tab-panel, :scope > .af-cta').forEach(el => el.remove());
     panel.append(...[...freshPanel.children].filter(el => el.matches('.af-tab-panel, .af-cta')));
-    animateTrackPanel(panel, from);
+    // El mapa se reencuadra con el alto final del panel: se avisa antes de animarlo.
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    animateTrackPanel(panel, from);
     if (isIsland) floatIsland.remember(markup);
   }
   const trackChipsOf = root => root?.parentElement?.querySelector(':scope > .af-guide-chips') || null;
@@ -1730,7 +3092,7 @@
   function switchTrackGuide(root, guia) {
     if (!root || !S.tr || !guia) return;
     const panel = root.querySelector(':scope > .af-trk-panel'), from = panel?.offsetHeight;
-    S.tr = {guia, tab: S.tr.tab || 'mapa'};
+    S.tr = {guia, tab: S.tr.tab || 'mapa', sheetClosed: S.tr.sheetClosed};
     applyGuideState(guia);
     const markup = trackIslandHTML();
     const tmp = document.createElement('div');
@@ -1810,31 +3172,50 @@
     button.setAttribute('aria-label', `${S.tr.histOpen ? 'Contraer' : 'Expandir'} el historial`);
     button.querySelector('img').src = `${A}acc-chevron-${S.tr.histOpen ? 'up' : 'down'}.svg`;
     const to = list.offsetHeight;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && list.animate) {
+    if (!calm() && list.animate) {
       list.animate([{height: `${from}px`}, {height: `${to}px`}], {duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)'});
       if (S.tr.histOpen) list.querySelectorAll('li.is-extra').forEach((li, i) => li.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 60 + i * 40, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'}));
     }
     floatIsland.remember(trackIslandHTML());
   }
+  // Zona de agarre de la hoja: el botón y todo el encabezado la despliegan o la recogen, en celular y web.
+  let sheetSwiped = false, sheetDrag = null;
+  function sheetGrip(target) {
+    const grip = target.closest('[data-trk-handle], .af-trk-head, .af-trk-live');
+    return grip ? [...grip.closest('.af-trk-panel')?.querySelectorAll('[data-trk-handle]') || []].find(handle => handle.offsetHeight) || null : null;
+  }
+  quoteIsland.addEventListener('pointerdown', event => {
+    const handle = sheetGrip(event.target);
+    sheetSwiped = false;
+    sheetDrag = handle && S.tr?.guia ? {handle, y: event.clientY} : null;
+  });
+  // Deslizar hacia arriba despliega y hacia abajo recoge.
+  window.addEventListener('pointerup', event => {
+    const drag = sheetDrag; sheetDrag = null;
+    if (!drag || !drag.handle.isConnected) return;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dy) < 24) return;
+    sheetSwiped = true;
+    setTimeout(() => { sheetSwiped = false; }, 60);
+    if (dy < 0 === !!S.tr?.sheetClosed) toggleTrackSheet(drag.handle.closest('.af-trk'));
+  });
+  window.addEventListener('pointercancel', () => { sheetDrag = null; });
   function toggleTrackSheet(root) {
     const t = S.tr, panel = root?.querySelector(':scope > .af-trk-panel');
     if (!t || !panel) return;
     const from = panel.offsetHeight;
     t.sheetClosed = !t.sheetClosed;
     if (t.sheetClosed) root.dataset.sheet = 'closed'; else delete root.dataset.sheet;
-    panel.querySelector('[data-trk-handle]')?.setAttribute('aria-expanded', String(!t.sheetClosed));
-    animateTrackPanel(panel, from);
+    panel.querySelectorAll('[data-trk-handle]').forEach(handle => handle.setAttribute('aria-expanded', String(!t.sheetClosed)));
+    // El mapa se reencuadra con el alto final del panel: se avisa antes de animarlo.
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    animateTrackPanel(panel, from);
     if (root.classList.contains('af-trk-island')) floatIsland.remember(trackIslandHTML());
   }
 
   function trackIslandHTML() {
     const t = S.tr;
-    if (t.form) {
-      const roleLabel = t.role ? `<span class="af-island-role-chip">${t.role === 'remitente' ? 'Remitente' : 'Destinatario'}</span>` : '';
-      // Artifact de cambio · Figma 3938:60511: solo título, datos a confirmar (sin inputs), chips, términos y acciones.
-      return changeArtifactHTML();
-    }
+    if (t.form) return changeArtifactHTML();
     // Mientras se elige rol o cambio, el seguimiento se queda completo en su lugar; el artifact de cambios aparece con el formulario.
     if (t.modifying && !t.form) return trackHTML(true);
     if (t.modifying) {
@@ -1855,7 +3236,7 @@
     const cards = [...block.children].filter(el => !el.matches('.af-agent, .af-trk, .af-guide-cards, .af-guide-list') && !el.querySelector('.af-trk'));
     rise(cards, 120);
     // Dentro de cada tarjeta, sus piezas también entran en cascada.
-    cards.forEach(card => rise([...card.querySelectorAll(':scope > .af-qcard-body > *:not([hidden]):not(.af-vs), :scope > .af-qcard-body > .af-vs > *')], 260));
+    cards.forEach(card => rise([...card.querySelectorAll(':scope > .af-qcard-body > *:not([hidden]):not([data-parcel-options]):not([data-service-options]), [data-parcel-options] > *, [data-service-options] > *')], 260));
   }
   // En el artifact solo entra lo nuevo: las piezas que ya estaban (mismo tipo) se actualizan sin animar.
   let islandKeys = new Set();
@@ -1869,13 +3250,28 @@
     if (quoteIsland.querySelector('.af-qr')) return;
     rise(fresh.flatMap(el => el.matches('.af-island-change') ? [...el.children] : [el]));
   }
+  // Chips del resultado: el elegido queda completo a la vista dentro de la fila deslizable.
+  function showActiveChip(smooth = false) {
+    const row = quoteIsland.querySelector('.af-svc-cards'), chip = row?.querySelector('[aria-pressed="true"]');
+    if (!chip || row.scrollWidth <= row.clientWidth) return;
+    const box = row.getBoundingClientRect(), at = chip.getBoundingClientRect(), pad = 48;
+    const move = at.left < box.left + pad ? at.left - box.left - pad : at.right > box.right - pad ? at.right - box.right + pad : 0;
+    if (move) row.scrollBy({left: move, behavior: smooth && !calm() ? 'smooth' : 'auto'});
+  }
   function renderQuoteIsland(animate = true) {
     if (!quoteIslandOpen) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
+      // Los cambios con dirección usan el mismo mapa del seguimiento: el nodo se traslada (no se vuelve a crear) y solo se reencuadra.
+      const oldWrap = floatIsland.element.querySelector('.af-trk-map:not(.af-chg-map) .af-map-wrap, .af-chg-dir .af-map-wrap');
       floatIsland.setContent(trackIslandHTML());
+      const newWrap = floatIsland.element.querySelector('.af-chg-dir .af-map-wrap');
+      if (oldWrap && newWrap && oldWrap !== newWrap && oldWrap.querySelector('.af-map[data-ready]')) {
+        newWrap.replaceWith(oldWrap);
+        requestAnimationFrame(() => oldWrap.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel')));
+      }
       riseIsland();
       mountPointsMap();
-      if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) trkEl.style.height = `${trackPanelH}px`; }
+      if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) sizeTrack(trkEl); }
       else if (floatIsland.element.querySelector('.af-chg-map')) requestAnimationFrame(fitTrackIsland);
       updateDockTitle();
       return;
@@ -1885,6 +3281,7 @@
     floatIsland.setContent(quoteIslandHTML());
     riseIsland();
     updateDockTitle();
+    requestAnimationFrame(() => showActiveChip());
     const range = quoteIsland.querySelector('[data-island-value]');
     if (range) range.style.setProperty('--quote-progress', `${100 * (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
   }
@@ -1925,6 +3322,7 @@
       S.quote = {svc, p: price(svc, S.d)};
       // Igual que el toggle: solo cambian el chip activo, el servicio y el precio, sin repintar la tarjeta.
       quoteIsland.querySelectorAll('[data-svc-card]').forEach(chip => chip.setAttribute('aria-pressed', String(chip === svcCard)));
+      showActiveChip(true);
       updateQuotePrices();
       return;
     }
@@ -1942,8 +3340,12 @@
     if (dropChip && S.tr?.guia) { dropTrackGuide(trackRootFromChip(dropChip), dropChip.dataset.dropGuia); return; }
     const historyToggle = event.target.closest('[data-history-toggle]');
     if (historyToggle && S.tr?.guia) { toggleTrackHistory(historyToggle.closest('.af-trk-history-wrap')); return; }
-    const sheetHandle = event.target.closest('[data-trk-handle]');
-    if (sheetHandle && S.tr?.guia) { toggleTrackSheet(sheetHandle.closest('.af-trk')); return; }
+    const station = event.target.closest('[data-track-station]');
+    if (station && S.tr?.guia) { showTrackStep(station.closest('[data-track-steps]'), Number(station.dataset.trackStation)); return; }
+    // En la hoja inferior se despliega y se recoge desde la barrita o desde el encabezado.
+    const sheetHandle = sheetGrip(event.target);
+    if (sheetHandle && S.tr?.guia) {
+      if (sheetSwiped) { sheetSwiped = false; return; } toggleTrackSheet(sheetHandle.closest('.af-trk')); return; }
     const tab = event.target.closest('[data-tab]');
     if (tab && S.tr?.guia) {
       const root = tab.closest('.af-trk');
@@ -1972,34 +3374,9 @@
       renderQuoteIsland(true);
       return;
     }
-    const islandDd = event.target.closest('[data-island-dd]');
-    if (islandDd && S.tr?.form && !S.busy) {
-      const idx = Number(islandDd.dataset.islandDd);
-      const val = islandDd.dataset.ddVal;
-      S.tr.vals = S.tr.vals || {};
-      S.tr.vals[idx] = val;
-      if (S.tr.errors) delete S.tr.errors[idx];
-      renderQuoteIsland(true);
-      return;
-    }
-    if (event.target.closest('[data-island-cancel-change]') && S.tr?.form && !S.busy) {
-      cancelChangeForm();
-      return;
-    }
-    if (event.target.closest('[data-island-submit-change]') && S.tr?.form && !S.busy) {
-      const t = S.tr, id = t.form, V = t.vals || (t.vals = {});
-      const hasMissing = campos(id).some((f, i) => ['in', 'dd', 'ta'].includes(f[0]) && !f[3] && !String(V[i] || '').trim()) || Object.values(t.errors || {}).some(Boolean);
-      if (hasMissing || !V.tyc) {
-        // Feedback en el mismo artifact: faltantes en rojo y aviso, sin mensajes nuevos ni mover el chat.
-        t.submitTried = true;
-        renderQuoteIsland();
-        const card = floatIsland.element.querySelector('.af-island-change');
-        if (card?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) card.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(-3px)'}, {transform: 'translateX(0)'}], {duration: 380, easing: 'cubic-bezier(.32, .72, 0, 1)'});
-        return;
-      }
-      doneChange();
-      return;
-    }
+    // Tocar un dato del resumen lo trae al input para corregirlo.
+    const editRow = event.target.closest('[data-edit-field]');
+    if (editRow && S.tr?.form && !S.busy) { syncFieldDock({edit: Number(editRow.dataset.editField)}); return; }
     const cityButton = event.target.closest('[data-island-city]');
     if (cityButton) { islandCityKey = islandCityKey === cityButton.dataset.islandCity ? null : cityButton.dataset.islandCity; islandCityQuery = ''; renderQuoteIsland(); quoteIsland.querySelector('[data-island-city-search]')?.focus(); return; }
     if (event.target.closest('[data-island-swap]')) { [routeDraft.o, routeDraft.d] = [routeDraft.d, routeDraft.o]; renderQuoteIsland(); return; }
@@ -2010,6 +3387,18 @@
     if (event.target.closest('[data-island-continue]') && S.step === 3) { confirmQuoteDetails(Number(quoteIsland.querySelector('[data-island-value]').value)); return; }
     const service = event.target.closest('[data-island-service]');
     if (service && S.step === 4) choose(Number(service.dataset.islandService), false);
+  });
+  // Con cursor o teclado, la estación se consulta al pasar por ella y al salir vuelve el paso actual.
+  for (const type of ['pointerover', 'focusin']) quoteIsland.addEventListener(type, event => {
+    const station = event.pointerType !== 'touch' && event.target.closest?.('[data-track-station]');
+    if (station) showTrackStep(station.closest('[data-track-steps]'), Number(station.dataset.trackStation));
+  });
+  for (const type of ['pointerout', 'focusout']) quoteIsland.addEventListener(type, event => {
+    const root = event.pointerType !== 'touch' && event.target.closest?.('[data-track-steps]');
+    if (root && !root.contains(event.relatedTarget)) showTrackStep(root);
+  });
+  quoteIsland.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-edit-field]')) { event.preventDefault(); event.target.click(); }
   });
   quoteIsland.addEventListener('input', event => {
     if (event.target.matches('[data-island-city-search]')) { islandCityQuery = event.target.value; quoteIsland.querySelector('.af-island-city-list').innerHTML = islandCityOptions(); }
@@ -2024,7 +3413,6 @@
       updateQuotePrices();
       return;
     }
-    if (event.target.matches('[data-island-tyc]') && S.tr?.form) { S.tr.vals = S.tr.vals || {}; S.tr.vals.tyc = event.target.checked; if (S.tr.submitTried) renderQuoteIsland(); }
   });
 
   const pinEl = document.createElement('button');
@@ -2117,8 +3505,7 @@
   function scrollIslandIntoView() {
     requestAnimationFrame(() => {
       if (floatIsland.element.hidden) return;
-      markProgramScroll(1200);
-      floatIsland.element.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+      followArtifact();
     });
   }
   // Cada artifact terminado se conserva en el chat: cuando llega otro, el anterior queda fijo en su lugar.
@@ -2197,7 +3584,7 @@
     // El header ya no se modifica en ningún momento (sin modo «proceso»); los artifacts se eligen desde el botón del input.
     const showProcessHeader = false;
     siteHeader.classList.toggle('is-process', showProcessHeader);
-    floatIsland.setWidth(trackActive ? (S.tr?.form && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
+    floatIsland.setWidth(trackActive ? (S.tr?.form && S.tr.form !== 'dir' && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : (quoteActive && S.step >= 5 && S.quote ? 620 : 560));
     floatIsland.setLabel(trackActive ? (S.tr?.form ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
     floatIsland.setOpen(islandShouldOpen);
     // Cotización y cambios viven en el input: barra mínima que se despliega y se cierra.
@@ -2305,6 +3692,7 @@
     placePin();
   }
   function sinVivo() {
+    unmountRouteDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false);
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
     quoteIslandOpen = false; quoteAutoOpened = false;
     PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
@@ -2334,32 +3722,11 @@
       processMenu.classList.remove('from-header');
     }
   }
-  function chatObstructionTop() {
-    const interaction = document.querySelector('#home.is-chat > .interaction');
-    if (!interaction) return window.innerHeight;
-    let top = interaction.getBoundingClientRect().top;
-    if (getComputedStyle(pinEl).display !== 'none') top = Math.min(top, pinEl.getBoundingClientRect().top);
-    if (processMenuOpen && processMenuAnchor === 'pin') top = Math.min(top, processMenu.getBoundingClientRect().top);
-    return top;
-  }
-  function chatTopInset() {
-    if (siteHeader) return siteHeader.getBoundingClientRect().bottom + 72;
-    return 152;
-  }
   function syncChatSpacing() {
     if (!home.classList.contains('is-chat')) return;
     placePin();
-    const atBottom = conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 4;
-    const verticalGap = Math.max(40, Math.round(window.innerHeight * .25));
-    const minRunway = conv.children.length ? Math.max(0, Math.ceil(conv.clientHeight - 220), chatTopInset()) : 0;
-    const bottomSpace = Math.max(verticalGap, minRunway, Math.ceil(conv.getBoundingClientRect().bottom - chatObstructionTop() + verticalGap));
-    const next = `${bottomSpace}px`;
-    if (conv.style.getPropertyValue('--chat-bottom-space') === next) return;
-    conv.style.setProperty('--chat-bottom-space', next);
-    if (atBottom) {
-      markProgramScroll(700);
-      conv.scrollTop = conv.scrollHeight;
-    }
+    setBottomSpace();
+    if (artifactHeld) followArtifact(500);
   }
   function openVSheet() {
     if (!VIVO.tipo) return;
@@ -2405,6 +3772,7 @@
   const closeArtifactMenu = () => { artifactMenu.classList.remove('is-open'); headerArtifact?.setAttribute('aria-expanded', 'false'); };
   function goToArtifact(el) {
     closeArtifactMenu();
+    if (el === followEl()) return followArtifact();
     markProgramScroll(1200);
     el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
   }
@@ -2491,6 +3859,7 @@
   new MutationObserver(() => {
     if (conv.hidden || !conv.children.length) return sinVivo();
     if (!home.classList.contains('is-chat')) closeProcessMenu();
+    syncKeyboard();
     paintIsland();
     syncChatSpacing();
   })
@@ -2606,6 +3975,8 @@
         recalculateQuoteFromEdit();
         return;
       }
+      // En el mismo toque: el celular solo abre el teclado si el input se enfoca dentro del gesto.
+      if (S.d.value == null) focusValueInput();
       userBubble(size.label);
       return finishParcel(item);
     }
@@ -2613,6 +3984,8 @@
     if (routeCity) return openCityPicker(routeCity);
     const role = e.target.closest('[data-role]');
     if (role && !role.disabled && S.tr?.auth === 'role' && !S.busy) {
+      // El teclado numérico se abre desde el toque: en iPhone solo se puede ahí, y luego pasa a las casillas del código.
+      if (routeMobile.matches) { numericSoon = true; syncKeyboard(); input.focus({preventScroll: true}); }
       userBubble(role.dataset.role === 'remitente' ? 'Remitente' : 'Destinatario');
       otpStep(role.dataset.role);
       return;
@@ -2661,66 +4034,34 @@
     }
     if (e.target.closest('[data-modify]')) modify();
   });
-  conv.addEventListener('submit', e => {
-    const valueForm = e.target.closest('[data-value-form]');
-    if (!valueForm || S.step < 3 || S.busy) return;
-    e.preventDefault();
-    const card = valueForm.closest('.af-value-card');
-    const field = valueForm.querySelector('[data-value-range]');
-    const errEl = card?.querySelector('[data-value-error]');
-    const raw = Number(valueForm.dataset.value);
-    if (!Number.isFinite(raw) || raw < VMIN || raw > VMAX) {
-      if (errEl) { errEl.textContent = 'Elige un valor entre $45.000 y $2.000.000.'; errEl.hidden = false; }
-      return;
-    }
-    if (errEl) errEl.hidden = true;
-    field.disabled = true;
-    if (S.step > 3) {
-      S.d.value = raw;
-      collapseQuoteCard(card);
-      recalculateQuoteFromEdit();
-      return;
-    }
-    userBubble(fmt(raw));
-    confirmQuoteDetails(raw);
-  });
   // Mientras se digita en el chat una cifra válida, el monto y el slider suben animados hasta ella.
-  let valueTypingTimer = 0;
   input.addEventListener('input', () => {
     clearTimeout(valueTypingTimer);
-    if (S.step !== 3) return;
-    const valueForm = [...conv.querySelectorAll('.af-value-card [data-value-form]')].at(-1);
-    if (!valueForm || valueForm.querySelector('[data-value-range]').disabled) return;
+    if (!valueDock || valueWriting || S.busy) return;
     const text = input.value.trim();
     if (!/^\$?\s*[\d.,\s]+$/.test(text)) return;
-    const n = normalizeDeclaredAmount(text);
+    const n = normalizeDeclaredAmount(text), {box} = valueDock;
     if (!Number.isFinite(n) || n < VMIN || n > VMAX) return;
-    valueTypingTimer = setTimeout(() => animateValueSlider(valueForm, n), 220);
+    valueTypingTimer = setTimeout(() => animateValueSlider(box, n), 220);
   });
   const onField = e => {
-    if (e.target.matches('[data-value-range]')) {
-      // Al arrastrar, el valor avanza de $1.000 en $1.000.
-      const form = e.target.closest('[data-value-form]');
-      form._anim = (form._anim || 0) + 1;
-      if (e.target.step !== '1000') e.target.step = '1000';
-      setValueSlider(form, Math.round((Number(e.target.value) - VMIN) / 1000) * 1000 + VMIN);
-      form.closest('.af-value-card')?.querySelector('[data-value-error]')?.setAttribute('hidden', '');
-      return;
-    }
     if (e.target.matches('[data-declared-input]')) {
       const errEl = e.target.closest('.af-value-card')?.querySelector('[data-value-error]');
       if (errEl) errEl.hidden = true;
       return;
     }
     if (e.target.matches('[data-otp-digit]')) {
+      if (e.type !== 'input') return;
       const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
       const index = digits.indexOf(e.target), value = e.target.value.replace(/\D/g, '');
+      if (value && form.classList.contains('is-error')) otpAlert(form);
       if (value.length > 1) {
         const start = value.length >= digits.length ? 0 : index;
         [...value].slice(0, digits.length - start).forEach((digit, i) => { digits[start + i].value = digit; });
         digits[Math.min(start + value.length, digits.length - 1)].focus();
       } else {
         e.target.value = value;
+        window.AntoniaOtp?.digit(e.target);
         if (value && index < digits.length - 1) digits[index + 1].focus();
       }
       verifyCompletedOtp(form);
@@ -2752,15 +4093,20 @@
     frm.querySelector('.af-frm-ok').disabled = !formOk();
     updateComposerLabel();
   };
-  conv.addEventListener('input', onField);
-  conv.addEventListener('change', onField);
-  conv.addEventListener('keydown', e => {
+  // Las casillas del código viven en el input o, con la voz activa, en la conversación.
+  const onCode = (type, handler) => {
+    conv.addEventListener(type, handler);
+    interaction.addEventListener(type, e => { if (e.target.closest?.('[data-otp-form]')) handler(e); });
+  };
+  onCode('input', onField);
+  onCode('change', onField);
+  onCode('keydown', e => {
     if (!e.target.matches('[data-otp-digit]') || e.key !== 'Backspace' || e.target.value) return;
     const digits = [...e.target.closest('[data-otp-form]').querySelectorAll('[data-otp-digit]')];
     const previous = digits[digits.indexOf(e.target) - 1];
     if (previous) { previous.focus(); previous.value = ''; e.preventDefault(); }
   });
-  conv.addEventListener('paste', e => {
+  onCode('paste', e => {
     if (!e.target.matches('[data-otp-digit]')) return;
     const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
     if (!pasted) return;
@@ -2768,17 +4114,32 @@
     const form = e.target.closest('[data-otp-form]'), digits = [...form.querySelectorAll('[data-otp-digit]')];
     const start = pasted.length >= digits.length ? 0 : digits.indexOf(e.target);
     [...pasted].slice(0, digits.length - start).forEach((value, i) => { digits[start + i].value = value; });
+    otpAlert(form);
     digits[Math.min(start + pasted.length, digits.length - 1)].focus();
     verifyCompletedOtp(form);
+  });
+  // Código a medias: si la persona sale de las casillas (no de la pestaña), se avisa sin gastar un intento.
+  function warnIncompleteOtp(form) {
+    const inputs = [...form.querySelectorAll('[data-otp-digit]')], filled = inputs.filter(input => input.value).length;
+    if (filled < inputs.length && !inputs[0].disabled && S.tr?.auth === 'otp' && !S.busy) otpAlert(form, 'Completa los 6 dígitos del código para continuar.');
+  }
+  onCode('focusout', e => {
+    if (!e.target.matches('[data-otp-digit]')) return;
+    const form = e.target.closest('[data-otp-form]');
+    setTimeout(() => {
+      if (!form.isConnected || !document.hasFocus() || form.contains(document.activeElement)) return;
+      if ([...form.querySelectorAll('[data-otp-digit]')].some(input => input.value)) warnIncompleteOtp(form);
+    }, 0);
   });
   function verifyCompletedOtp(form) {
     const inputs = [...form.querySelectorAll('[data-otp-digit]')];
     const code = inputs.map(input => input.value).join('');
     if (inputs.every(input => !input.disabled && /^\d$/.test(input.value)) && S.tr?.auth === 'otp' && !S.busy) otpStep(code);
   }
-  conv.addEventListener('submit', e => {
+  onCode('submit', e => {
     if (e.target.matches('[data-otp-form]')) {
       e.preventDefault();
+      warnIncompleteOtp(e.target);
       verifyCompletedOtp(e.target);
       return;
     }

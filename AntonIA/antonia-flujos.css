@@ -134,8 +134,10 @@
 .af-choice:hover:not(:disabled) .af-choice-badge, .af-choice:focus-visible .af-choice-badge { border-color: var(--af-gray-5); }
 .af-pager { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; }
 .af-dots { display: flex; gap: 6px; align-items: center; height: 8px; }
-.af-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--af-gray-4); transition: width .2s; }
-.af-dots i.on { width: 16px; height: 8px; border-radius: 8px; background: none; border: 1px solid var(--af-gray-4); }
+/* Puntos líquidos de los carruseles (liquidDots): la gota blanca se estira de un punto al otro. */
+.af-liquid-dots { display: block; flex: none; margin-block: -2px; overflow: visible; }
+.af-liquid-dots circle { fill: #5d5f67; }
+.af-liquid-dots path { fill: #fefefe; }
 .af-pager span { font-size: 12px; line-height: 16px; color: var(--af-txt-disabled); }
 
 /* Rastreo · Tarjeta de guía · Figma 3672:62689 */
@@ -314,8 +316,9 @@
 .af-otp-digit { box-sizing: border-box; flex: 1 1 0; min-width: 0; height: 56px; padding: 0; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 12px; background: transparent; color: var(--af-white); text-align: center; font: 400 16px/20px var(--font); }
 .af-otp-digit:focus { border-color: var(--color-ds-border-field-active, #7e4fff); outline: 2px solid var(--color-ds-border-field-active, #7e4fff); outline-offset: 2px; }
 .af-otp-digit:disabled { opacity: .55; }
-.af-otp.is-error .af-otp-digit { border-color: var(--color-ds-border-semantic-error, #d62b2b); opacity: 1; }
-.af-otp-error { margin: 0; color: var(--color-ds-text-semantic-error, #f56262); font-size: 12px; line-height: 16px; }
+.af-otp.is-error .af-otp-digit { border-color: var(--error, #f56262); outline-color: var(--error, #f56262); opacity: 1; }
+.af-otp-error { margin: 0; }
+.af-otp-error img { flex: none; }
 .af-otp-error[hidden] { display: none; }
 .af-pick { min-height: 36px; padding: 8px 12px; border: .5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: transparent; color: var(--af-white); font: 300 14px/18px var(--font, "Roboto", Arial, sans-serif); text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
 .conversation .af-chip { font-size: 14px; }
@@ -437,15 +440,15 @@
 .af-city-layer[hidden] { display: none; }
 .af-city-layer { position: fixed; inset: 0; z-index: 9; pointer-events: none; font-family: var(--font, "Roboto", sans-serif); }
 .af-city-backdrop { display: none; }
-.af-city-popup { pointer-events: auto; box-sizing: border-box; position: fixed; height: auto; max-height: 240px; padding: 8px; background: var(--artifact-bg, #111010); border: .5px solid #2e3033; border-radius: 20px; box-shadow: none; display: flex; flex-direction: column; gap: 8px; }
+.af-city-popup { pointer-events: auto; box-sizing: border-box; position: fixed; height: auto; max-height: 289px; padding: 8px; background: var(--artifact-bg, #111010); border: .5px solid #2e3033; border-radius: 20px; box-shadow: none; display: flex; flex-direction: column; gap: 8px; }
 .af-city-handle, .af-city-search { display: none; }
 .af-city-options { display: flex; flex: 0 1 auto; min-height: 0; gap: 8px; }
 .af-city-list { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; scrollbar-width: none; }
 .af-city-list::-webkit-scrollbar { display: none; }
-.af-city-scroll { flex: 0 0 6px; position: relative; border-radius: 48px; background: #2e3033; }
+.af-city-scroll { flex: 0 0 4px; position: relative; border-radius: 48px; background: #2e3033; }
 .af-city-scroll[hidden] { display: none; }
-.af-city-thumb { width: 6px; height: 38px; max-height: 100%; border-radius: 48px; background: #f0f2f4; touch-action: none; cursor: grab; }
-.af-city-option { flex: 0 0 auto; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: #fefefe; text-align: left; font: 400 14px/18px var(--font, "Roboto", sans-serif); cursor: pointer; }
+.af-city-thumb { width: 4px; height: 38px; max-height: 100%; border-radius: 48px; background: #f0f2f4; touch-action: none; cursor: grab; }
+.af-city-option { flex: 0 0 auto; box-sizing: border-box; width: 100%; min-height: 48px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: #fefefe; text-align: left; font: 400 14px/18px var(--font, "Roboto", sans-serif); cursor: pointer; }
 .af-city-option:is(:hover, :focus-visible), .af-city-option[aria-selected="true"] { background: #45484d; outline: none; }
 .af-city-empty { padding: 8px; color: #adb0b4; font-size: 14px; }
 @media (max-width: 600px) {
@@ -970,7 +973,6 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-qr-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
 .af-qr-row > span { color: #7e8187; font: 400 12px/18px var(--font, sans-serif); white-space: nowrap; }
 .af-qr-row > b { display: inline-flex; gap: 4px; color: #fefefe; font: 500 14px/18px var(--font, sans-serif); white-space: nowrap; }
-.af-qr-weight { color: inherit; font: inherit; }
 .af-qr-cod.af-toggle-row { display: inline-flex; align-items: center; gap: 8px; height: 36px; cursor: pointer; }
 .af-qr-cod b { color: #fefefe; font: 500 14px/18px var(--font, sans-serif); }
 .af-qr-cod input { width: 33px; height: 20px; }
@@ -1114,14 +1116,12 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-map-pin .pin-body { fill: #0a0a0a; stroke: #fefefe; stroke-width: 1.5; }
 .af-map-pin.ripple { width: 110px; height: 110px; pointer-events: none; }
 .af-map-pin.ripple span { width: 100%; height: 100%; opacity: 0; border-radius: 50%; background: radial-gradient(circle, rgb(254 254 254 / .1) 30%, rgb(254 254 254 / .55) 100%); }
-@container seguimiento (max-width: 619px) {
-  .af-trk-map .af-trk-panel { left: 0; right: 0; bottom: 0; width: 100%; height: 78%; max-height: 78%; gap: 16px; padding: 24px 20px 20px; border-width: .5px 0 0; border-radius: 28px 28px 0 0; }
-  .af-trk-map .af-trk-handle { position: absolute; z-index: 1; top: 0; left: 50%; display: block; width: 96px; height: 24px; padding: 0; border: 0; background: none; transform: translateX(-50%); cursor: pointer; }
-  .af-trk-map .af-trk-handle::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 3px; border-radius: 8px; background: rgb(254 254 254 / .4); transform: translateX(-50%); }
-  .af-trk-map[data-sheet="closed"] .af-trk-panel { height: auto; }
-  .af-trk-map[data-sheet="closed"] .af-trk-panel > :is(.af-tabs, .af-tab-panel, .af-cta) { display: none; }
-  .af-trk-stops { gap: 12px; }
-}
+.af-trk-map .af-trk-panel { left: 0; right: 0; bottom: 0; width: 100%; height: 78%; max-height: 78%; gap: 16px; padding: 24px 20px 20px; border-width: .5px 0 0; border-radius: 28px 28px 0 0; }
+.af-trk-map .af-trk-handle { position: absolute; z-index: 1; top: 0; left: 50%; display: block; width: 96px; height: 24px; padding: 0; border: 0; background: none; transform: translateX(-50%); cursor: pointer; }
+.af-trk-map .af-trk-handle::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 3px; border-radius: 8px; background: rgb(254 254 254 / .4); transform: translateX(-50%); }
+.af-trk-map[data-sheet="closed"] .af-trk-panel { height: auto; }
+.af-trk-map[data-sheet="closed"] .af-trk-panel > :is(.af-tabs, .af-tab-panel, .af-cta) { display: none; }
+.af-trk-stops { gap: 12px; }
 @media (prefers-reduced-transparency: reduce) { .af-trk-map .af-trk-panel { background: rgb(16 16 18 / .96); } }
 /* El bloqueo de "Ver más" cabe entero en el panel, con su botón a la vista. */
 .af-trk-map .af-trk-panel .af-vm-lock > .af-vm-title { display: none; }
@@ -1170,9 +1170,7 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-guide-chip.is-active { border-color: transparent; background: #fefefe; color: #0a0a0a; }
 .af-guide-chip.is-active .af-guide-chip-x:hover { background: rgb(0 0 0 / .08); }
 .af-guide-chip :is(button):focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: -2px; }
-@container seguimiento (max-width: 619px) {
-  .af-trk-map > .af-guide-chips { left: 16px; right: 72px; }
-}
+.af-trk-map > .af-guide-chips { left: 16px; right: 72px; }
 
 /* Artifact de cambio · Figma 3938:60511. Stroke y fondo del body (float-island), sin inputs:
    muestra los datos que la persona debe escribir en el chat, chips, términos y acciones. */
@@ -1302,10 +1300,8 @@ body.af-vivo-on .af-pin { display: none !important; }
 .float-island__content:has(> .af-guide-chips) .af-trk-map .af-map-controls { top: 68px; }
 /* Panel de información · glass CAOS: negro al 40 %, stroke interior #1d1c1c, radio 32 y blur 16. */
 .af-trk-map .af-trk-panel { border: 1px solid #1d1c1c; border-radius: 32px; background: rgb(0 0 0 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: none; }
-@container seguimiento (max-width: 619px) {
-  .af-trk-map .af-trk-panel { border-radius: 32px 32px 0 0; border-width: 1px 0 0; }
-  .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { height: 72%; max-height: 72%; }
-}
+.af-trk-map .af-trk-panel { border-radius: 32px 32px 0 0; border-width: 1px 0 0; }
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { height: 72%; max-height: 72%; }
 
 /* Margen derecho respetado: los chips y la atribución del mapa (OpenFreeMap) no tocan el borde del artifact. */
 .float-island .af-guide-chips { width: auto; right: 16px; scroll-padding-inline: 16px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
@@ -1347,51 +1343,45 @@ body.af-vivo-on .af-pin { display: none !important; }
 .af-map-pin.end span { width: 14px; height: 14px; box-sizing: border-box; border: 3px solid rgb(254 254 254 / .35); border-radius: 50%; background: #0a0a0a; }
 .af-map-pin.end[hidden] { display: none; }
 
-/* Historial con el tracking de la pestaña Mapa: hechos en blanco, actual en lila con pulso, próximos atenuados. */
+/* Historial vertical · solo celular: hechos en blanco, actual en lila con pulso, próximos atenuados. */
 .af-trk-history { gap: 18px; }
+.af-trk-history li { padding-right: 40px; }
 .af-trk-history li.is-next::before { border-color: rgb(254 254 254 / .3); }
 .af-trk-history li.is-next b { color: #adb0b4; }
 .af-trk-history li.is-done:not(:last-child)::after { border-left-style: solid; border-left-color: rgb(254 254 254 / .7); }
 .af-trk-history li.is-next:not(:last-child)::after { border-left-color: rgb(254 254 254 / .25); }
 .af-trk-history li.is-now:not(:last-child)::after { border-left-color: rgb(254 254 254 / .35); }
 .af-trk-history li.is-now b { color: #d6ccff; }
-.af-trk-history small { margin-top: 2px; color: #7e8187; font: 400 11px/14px var(--font, sans-serif); }
-
-/* Historial colapsable: por defecto solo origen, estado actual (con pulso) y destino; el chevron lo expande. */
+/* Colapsable: por defecto solo origen, estado actual (con pulso) y destino; el chevron lo expande. */
 .af-trk-history-wrap { position: relative; }
 .af-trk-history-wrap .af-trk-history { overflow: visible; }
 .af-trk-history-wrap:not(.is-open) .af-trk-history li.is-extra { display: none; }
-.af-trk-history-toggle { position: absolute; z-index: 2; top: -4px; right: 0; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #45484d; border-radius: 50%; background: transparent; cursor: pointer; transition: background-color .24s var(--ease-out), border-color .24s var(--ease-out); }
-.af-trk-history-toggle:hover { background: rgb(254 254 254 / .06); border-color: #7e8187; }
+.af-trk-history-toggle { position: absolute; z-index: 2; top: -4px; right: 0; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transition: background-color .24s var(--ease-out); }
+.af-trk-history-toggle:hover { background: rgb(254 254 254 / .08); }
 .af-trk-history-toggle:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
 .af-trk-history-toggle img { display: block; width: 16px; height: 16px; }
-.af-trk-history li { padding-right: 40px; }
+
+/* Historial con el tracking de la pestaña Mapa: hechos en blanco, actual en lila con pulso, próximos atenuados. */
+
+/* Historial colapsable: por defecto solo origen, estado actual (con pulso) y destino; el chevron lo expande. */
 
 /* Chevron del historial sin contenedor (sin círculo). */
-.af-trk-history-toggle { border: 0; border-radius: 8px; background: transparent; }
-.af-trk-history-toggle:hover { border: 0; background: rgb(254 254 254 / .06); }
 /* Panel de info en hug: colapsado se ve compacto; expandido crece hasta todo el alto disponible (con scroll si hace falta). */
 .af-trk-map .af-trk-panel,
 .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: 16px; bottom: auto; height: auto; max-height: calc(100% - 32px); }
 .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: 68px; max-height: calc(100% - 84px); }
 .af-trk-map .af-trk-panel > .af-tab-panel { flex: 0 1 auto; }
-@container seguimiento (max-width: 619px) {
-  .af-trk-map .af-trk-panel,
-  .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: auto; bottom: 0; height: auto; max-height: 78%; }
-}
+.af-trk-map .af-trk-panel,
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: auto; bottom: 0; height: auto; max-height: 78%; }
 /* Panel anclado abajo a la izquierda (16 px de margen), creciendo hacia arriba según su contenido. */
 .af-trk-map .af-trk-panel,
 .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { top: auto; bottom: 16px; left: 16px; }
-@container seguimiento (max-width: 619px) {
-  .af-trk-map .af-trk-panel,
-  .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { bottom: 0; left: 0; }
-}
+.af-trk-map .af-trk-panel,
+.float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel { bottom: 0; left: 0; }
 
 /* Scroll del historial a 4 px del borde del panel; el contenido (y el chevron) sigue alineado con «Modificar envío». */
 .af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { margin-right: -20px; padding-right: 14px; }
 /* Chevron: al hacer hover aparece un contenedor redondo. */
-.af-trk-history-toggle { right: 0; border-radius: 50%; }
-.af-trk-history-toggle:hover { border-radius: 50%; background: rgb(254 254 254 / .08); }
 .af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { width: calc(100% + 40px); max-width: none; box-sizing: border-box; }
 .af-trk-map[data-view="historial"] .af-trk-panel > .af-tab-panel { padding-right: 20px; }
 
@@ -1504,15 +1494,6 @@ body .af-pick { letter-spacing: -.016em; }
 /* Resumen final del cotizador */
 body .af-island-quote .af-island-head { font-size: 17px; line-height: 1.235; letter-spacing: -.022em; }
 body .af-island-quote .af-svc-card { letter-spacing: -.01em; }
-body .af-island-quote:has(.af-qr) { gap: 20px; }
-body .af-qr { gap: 8px; }
-body .af-qr-rows { gap: 12px; padding-top: 4px; }
-body .af-qr-row > span { font-size: 12px; line-height: 16px; letter-spacing: -.01em; }
-body .af-qr-row > b, body .af-qr-cod b { font-size: 15px; line-height: 20px; letter-spacing: -.022em; }
-body .af-qr-fees-inner { letter-spacing: -.01em; }
-body .af-qr-total { padding-top: 16px; }
-body .af-qr-total > span:first-child { font-size: 14px; line-height: 18px; letter-spacing: -.016em; color: #adb0b4; }
-body .af-qr-total-end b { font-size: 32px; line-height: 1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
 /* Artifact de cambios */
 body .af-island-change { gap: 16px; }
@@ -1533,21 +1514,25 @@ body .af-trk-panel .af-track-meta { font-size: 14px; line-height: 20px; letter-s
 body .af-trk-panel .af-track-meta > span { line-height: 20px; }
 body .af-trk-panel .af-trk-history b { font-size: 15px; line-height: 20px; letter-spacing: -.022em; }
 body .af-trk-panel .af-trk-history span { font-size: 13px; line-height: 18px; letter-spacing: -.01em; }
-body .af-trk-panel .af-trk-history small { margin-top: 4px; font-size: 12px; line-height: 16px; letter-spacing: 0; }
+body .af-trk-panel .af-trk-history small { margin-top: 4px; color: #7e8187; font: 400 12px/16px var(--font, sans-serif); }
 body .af-trk-panel .af-trk-history li::before { top: 2px; }
 body .af-trk-panel .af-trk-history li:not(:last-child)::after { top: 22px; }
 body .af-trk-panel .af-cta { letter-spacing: -.016em; }
 
-/* Valor declarado con slider · Figma 4062:74616 */
-body .af-value-card .af-qcard-body { gap: 8px; }
-body .af-value-card .af-qcard-sub { margin-top: -10px; color: var(--color-ds-text-neutral-white, #fefefe); }
-.af-value-form.af-vs { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 0; padding: 8px 16px 0; box-sizing: border-box; }
-.af-vs-field { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; width: 100%; padding-block: 8px; }
-.af-vs-out { color: var(--color-ds-text-neutral-heading, #fefefe); font: 500 24px/28px var(--font, sans-serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* Valor declarado · Figma 4093:89934: tarjeta con el monto y la barra, a 10 px del input (el contenedor ya aporta 16). */
+.af-value-dock { display: none; }
+#home.is-chat > .interaction > .af-value-dock { display: block; width: 100%; margin-bottom: -6px; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-value-dock.is-leaving { position: absolute; left: 0; right: 0; margin: 0; pointer-events: none; }
+body .af-card.af-quote-card.af-value-card { box-sizing: border-box; width: 100%; max-width: none; padding: 16px; border: 1px solid var(--border-general-disabled-on-canvas, #2e3033); border-radius: 24px; background: var(--background-container-surface, #000); }
+.af-vs-field { display: flex; flex-direction: column; align-items: flex-end; width: 100%; }
+.af-vs-out { color: var(--color-ds-text-neutral-heading, #fefefe); font: 500 20px/26px var(--font, sans-serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* El riel recibe el arrastre (área táctil de 32 px) para que el input conserve el foco. */
+.af-vs-track { width: 100%; margin-block: -6px -8px; padding-block: 7px; cursor: pointer; touch-action: none; }
+.af-vs-track .af-vs-range { pointer-events: none; }
+.af-vs-track.is-dragging .af-vs-range::-webkit-slider-thumb { transform: scale(1.15); }
 .af-vs-range { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 18px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
 .af-vs-range::-webkit-slider-runnable-track { height: 4px; border-radius: 48px; background: linear-gradient(to right, var(--color-ds-background-general-gray-secondary, #e4e7ea) var(--vs-progress, 0%), var(--color-ds-background-general-gray-sixth, #45484d) var(--vs-progress, 0%)); }
 .af-vs-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: -6px; border: 1.5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: #fefefe; transition: transform .2s var(--ease-out); }
-.af-vs-range:active::-webkit-slider-thumb { transform: scale(1.15); }
 .af-vs-range::-moz-range-track { height: 4px; border-radius: 48px; background: var(--color-ds-background-general-gray-sixth, #45484d); }
 .af-vs-range::-moz-range-progress { height: 4px; border-radius: 48px; background: var(--color-ds-background-general-gray-secondary, #e4e7ea); }
 .af-vs-range::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--color-ds-border-general-gray-fourth, #7e8187); border-radius: 48px; background: #fefefe; }
@@ -1555,8 +1540,6 @@ body .af-value-card .af-qcard-sub { margin-top: -10px; color: var(--color-ds-tex
 .af-vs-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgb(126 79 255 / .35); }
 .af-vs-range:disabled { cursor: default; opacity: .55; }
 .af-vs-limits { display: flex; justify-content: space-between; width: 100%; margin-top: 2px; color: var(--color-ds-text-neutral-gray-second, #adb0b4); font: 400 12px/16px var(--font, sans-serif); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.af-vs .af-value-submit { position: static; transform: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 48px; background: var(--color-ds-background-button-primary-default, #fefefe); }
-.af-vs .af-value-submit img { width: 20px; height: 20px; }
 
 /* Hover de los seleccionables (paquete, servicio y opciones de cambio): como el seleccionado de referencia, sin stroke.
    Solo color accent (#7e4fff): un brillo que nace abajo a la derecha y un velo vertical muy leve. Los íconos no cambian. */
@@ -1632,10 +1615,44 @@ body .af-island-tyc.is-missing input:not(:checked) { background: none; box-shado
 body .artifact-menu > button:hover, body .artifact-menu > button:focus-visible { background: transparent; }
 .artifact-menu > button:is(:hover, :focus-visible)::after { opacity: 1; }
 
+/* Resultado de cotización · Figma 5171:47292 (cerrado) y 5175:184 (desglose abierto). Solo aspecto: la entrada con
+   desenfoque, el despliegue del desglose y los chips conservan su comportamiento. */
+body .float-island:has(.af-qr) .float-island__surface { padding: 20px; }
+body .float-island:has(.af-qr) .float-island__surface::before { border-color: #28292c; border-radius: 24px; }
+body .af-island-quote:has(.af-qr) { font-family: "Roboto", Arial, sans-serif; }
+body .af-island-quote:has(.af-qr) .af-island-head { position: relative; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; letter-spacing: 0; }
+body .af-island-quote:has(.af-qr) .af-island-head > span { gap: 4px; color: #5d5f67; font: 500 11px/14px "Roboto", Arial, sans-serif; }
+body .af-island-quote:has(.af-qr) .af-island-head > strong { max-width: 100%; color: #fefefe; font: 700 18px/24px "Roboto", Arial, sans-serif; word-spacing: .22em; }
+body .af-island-quote:has(.af-qr) .af-island-info img { width: 14px; height: 14px; }
+body .af-island-quote:has(.af-qr) .af-island-processes { position: absolute; top: 0; right: 0; }
+/* Chips en una sola línea con deslizamiento lateral: llegan hasta el borde de la tarjeta para que se note que hay más. */
+body .af-island-quote:has(.af-qr) .af-svc-cards { display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: auto; margin: 16px -19px 32px; padding: 0 19px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-padding-inline: 19px; scrollbar-width: none; }
+body .af-island-quote:has(.af-qr) .af-svc-cards::-webkit-scrollbar { display: none; }
+body .af-island-quote:has(.af-qr) .af-svc-card { flex: none; padding: 7px 14px; border-color: #5d5f67; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; }
+body .af-island-quote:has(.af-qr) .af-svc-card[aria-pressed="true"] { border-color: transparent; background: #303134; }
+body .af-qr { gap: 0; padding: 0; }
+body .af-qr-rows { gap: 12px; padding: 0 0 16px; border-bottom: .5px solid rgb(93 95 103 / .5); }
+body .af-qr-row > span { color: #5d5f67; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+body .af-qr-row > b { min-width: 0; font: 500 14px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-cod.af-toggle-row { display: flex; justify-content: space-between; width: 100%; height: 20px; margin-top: 16px; }
+body .af-qr-cod b { font: 500 14px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-cod input { width: 36px; }
+body .af-qr-cod input:checked::before { transform: translateX(16px); }
+body .af-island-final > .af-qr-fees.is-open { margin-block: 16px 0; }
+/* El aire vertical va en separadores (8 px + 4 del gap) para que el bloque pueda recogerse hasta 0. */
+body .af-qr-fees > .af-qr-fees-inner { gap: 4px; padding: 0 14px; border-radius: 8px; background: rgb(255 255 255 / .04); }
+.af-qr-fees-inner::before, .af-qr-fees-inner::after { content: ''; flex: none; height: 8px; }
+body .af-qr-fees-inner > div { line-height: 16px; }
+body .af-qr-fees > .af-qr-fees-inner > div > span { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+body .af-qr-fees > .af-qr-fees-inner > div > span:first-child { color: #5d5f67; }
+body .af-qr-total { margin-top: 16px; padding: 0; }
+body .af-qr-total > span:first-child { color: #dbdde0; font: 400 13px/18px "Roboto", Arial, sans-serif; }
+body .af-qr-total-end b { font: 700 20px/26px "Roboto", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+
 /* Resplandor accent en los artifacts finales (resumen del cotizador y panel de info sobre el mapa): un brillo radial
    tenue que nace abajo a la izquierda, como la referencia, sobre el fondo y el stroke que ya tenían. */
 body .float-island:has(.af-qr) .float-island__surface::before {
-  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .077) 45%, transparent 75%), var(--artifact-bg, #0a0a0a);
+  background: radial-gradient(80% 52% at 32% 112%, rgb(126 79 255 / .35) 0%, rgb(126 79 255 / .135) 45%, transparent 75%), #0c0c0d;
 }
 body .af-trk-map .af-trk-panel {
   background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .2) 0%, rgb(126 79 255 / .069) 48%, transparent 78%), rgb(0 0 0 / .4);
@@ -1656,25 +1673,28 @@ body .af-trk-map .af-trk-panel {
 @keyframes input-artifact-pulse { 0% { opacity: .9; transform: scale(.9); } 70%, 100% { opacity: 0; transform: scale(1.75); } }
 @media (prefers-reduced-motion: reduce) { .field > .input-artifact:not([hidden])::before, .field > .input-artifact:not([hidden])::after { animation: none; } }
 
-/* Móvil · panel de info sobre el mapa como el «Complex modal» de CAOS (Figma CAOS 30734:4173): hoja inferior a todo
+/* Celular y web · panel de info sobre el mapa como el «Complex modal» de CAOS (Figma CAOS 30734:4173): hoja inferior a todo
    el ancho, esquinas superiores de 24 px, glass, handle de 48 × 2 px, encabezado centrado, 24 px entre bloques y CTA
    a todo el ancho. Solo cambia la estructura del panel; header e input no se tocan. */
-@container seguimiento (max-width: 619px) {
-  body .float-island .af-trk-map .af-trk-panel,
-  body .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel,
-  body .af-trk-map .af-trk-panel.af-chg-panel {
-    top: auto; right: 0; bottom: 0; left: 0; width: 100%; max-width: none; height: auto; max-height: calc(100% - 72px);
-    gap: 24px; padding: 42px 20px 20px; border: 0; border-radius: 24px 24px 0 0;
-    background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .13) 0%, rgb(126 79 255 / .045) 48%, transparent 78%), rgb(0 0 0 / .4);
-    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  }
-  body .float-island .af-trk-map .af-trk-handle { position: absolute; z-index: 1; top: 0; left: calc(50% - 48px); display: block; width: 96px; height: 36px; padding: 0; border: 0; background: none; transform: none; cursor: pointer; }
-  body .float-island .af-trk-map .af-trk-handle::before { top: 16px; width: 48px; height: 2px; border-radius: 32px; background: var(--color-ds-background-general-gray-fifth, #898e98); }
-  body .float-island .af-trk-map .af-trk-panel .af-trk-head { align-items: center; text-align: center; }
-  body .float-island .af-trk-map .af-trk-panel .af-trk-title-row { align-items: center; }
-  body .float-island .af-trk-map .af-trk-panel .af-track-meta { justify-content: center; }
-  body .float-island .af-trk-map .af-trk-panel > .af-cta { width: 100%; }
+body .float-island .af-trk-map .af-trk-panel,
+body .float-island__content:has(> .af-guide-chips) .af-trk-map .af-trk-panel,
+body .af-trk-map .af-trk-panel.af-chg-panel {
+  top: auto; right: 0; bottom: 0; left: 0; width: 100%; max-width: none; height: auto; max-height: calc(100% - 72px);
+  gap: 24px; padding: 42px 20px 20px; border: 0; border-radius: 24px 24px 0 0;
+  background: radial-gradient(90% 48% at 30% 112%, rgb(126 79 255 / .13) 0%, rgb(126 79 255 / .045) 48%, transparent 78%), rgb(0 0 0 / .4);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
+body .float-island .af-trk-map .af-trk-handle { position: absolute; z-index: 1; top: 0; left: calc(50% - 48px); display: block; width: 96px; height: 36px; padding: 0; border: 0; background: none; transform: none; cursor: pointer; }
+body .float-island .af-trk-map .af-trk-handle::before { top: 16px; width: 48px; height: 2px; border-radius: 32px; background: var(--color-ds-background-general-gray-fifth, #898e98); }
+body .float-island .af-trk-map .af-trk-panel .af-trk-head { align-items: center; text-align: center; }
+/* La barrita y el encabezado despliegan o recogen la hoja; el foco de teclado se marca en la barrita, no en un recuadro. */
+.af-trk-map .af-trk-panel :is(.af-trk-handle, .af-trk-head) { touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+body .float-island .af-trk-map .af-trk-handle:focus-visible { outline: none; }
+body .float-island .af-trk-map .af-trk-handle:focus-visible::before { background: var(--af-accent, #7e4fff); }
+body .float-island .af-trk-map .af-trk-panel .af-trk-title-row { align-items: center; }
+/* Servicio, entrega y cobro en una sola línea: la letra cede hasta 12 px antes de saltar. */
+body .float-island .af-trk-map .af-trk-panel .af-track-meta { justify-content: center; font-size: clamp(12px, calc((100cqw - 78px) * .046), 14px); }
+body .float-island .af-trk-map .af-trk-panel > .af-cta { width: 100%; }
 
 /* Adjuntar · ícono arrow-to-line-up (Figma AntonIA 4893:69941) a 16 px a la izquierda del botón de audio.
    Al abrir, el ícono cambia a «×» y las burbujas (galería, documento, cámara) se despliegan hacia la izquierda. */
@@ -1733,5 +1753,431 @@ body header.site-header::before {
 .af-city-option::after, .af-island-city-option::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: radial-gradient(120% 160% at 88% 125%, rgb(126 79 255 / .2), rgb(126 79 255 / .06) 55%, transparent 80%), linear-gradient(to bottom, rgb(126 79 255 / .015), rgb(126 79 255 / .09)); opacity: 0; transition: opacity .4s var(--ease-out); }
 body .af-city-option:is(:hover, :focus-visible, [aria-selected="true"]),
 body .af-island-city-option:is(:hover, :focus-visible) { background: transparent; outline: none; }
+.af-island-city-option { min-height: 48px; }
 .af-city-option:is(:hover, :focus-visible, [aria-selected="true"])::after,
 .af-island-city-option:is(:hover, :focus-visible)::after { opacity: 1; }
+/* Toque: la ciudad se enciende al presionar y queda encendida mientras se confirma, como envío y mensajería. */
+.af-city-option:active::after, .af-city-option.is-picked::after { opacity: 1; transition-duration: .16s; }
+
+/* OTP en móvil: el campo se divide en casillas y, al verificar, se vuelven a unir (js/otp-morph.js). */
+.af-otp-digits { position: relative; }
+.af-otp-fx { position: absolute; inset: 0; overflow: visible; pointer-events: none; font: 400 16px/20px var(--font); }
+.af-otp.is-morphing .af-otp-digit { border-color: transparent; outline-color: transparent; color: transparent; caret-color: transparent; }
+/* Ciudades: el trazo lo dibuja la transición; el SVG ocupa solo la fila de campos, bajo el espacio superior. */
+.af-route-fields { position: relative; }
+.af-route-fields > .af-otp-fx { inset: auto 0 0; }
+.af-route-fields.is-morphing .af-route-field { border-color: transparent; }
+/* Selección de ciudades · Figma 4093:89858: solo los dos campos y la flecha, igual en móvil y escritorio. */
+body .af-turn .af-card.af-quote-card.af-route-card { padding: 0; border: 0; border-radius: 0; background: none; }
+body .af-route-card .af-route-fields { gap: 12px; padding: 0; }
+body .af-route-card .af-route-field { height: 48px; gap: 8px; padding: 4px 12px; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 12px; background: #0c0c0d; }
+body .af-route-card .af-route-choice:hover { border-color: #7e8187; }
+body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { border-color: var(--field-active, #7e4fff); }
+.af-route-arrow { flex: none; color: #fefefe; font: 700 16px/20px "Roboto", Arial, sans-serif; }
+@media (min-width: 601px) { .af-city-popup { border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; } .af-city-popup .af-city-list { gap: 4px; } }
+/* Paso del accent entre origen y destino: mientras viaja, el borde lo dibuja el trazo líquido. */
+.af-route-fields.is-passing .af-route-field { border-color: transparent !important; box-shadow: none !important; }
+.af-route-fields:is(.is-passing, .is-passed) .af-route-field { transition: box-shadow .24s var(--ease-out); }
+.af-otp-ok { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; border: 1px solid var(--color-ds-background-semantic-success-fourth, #21a67a); border-radius: 12px; background: rgb(33 166 122 / .12); color: #3fcf9c; font: 400 14px/20px var(--font); }
+.af-otp-ok path { stroke-dasharray: 1; }
+.af-otp-ok.is-entering { animation: af-otp-ok-in .2s linear; }
+.af-otp-ok.is-entering path { animation: af-otp-check .26s .14s cubic-bezier(.33, 1, .68, 1) backwards; }
+@keyframes af-otp-ok-in { from { opacity: 0; } }
+@keyframes af-otp-check { from { stroke-dashoffset: 1; } }
+
+/* Móvil · input. En el home, dos filas y 118 px de alto (Figma 5136:22524); al comenzar la conversación se recoge
+   a una sola fila de 58 px (Figma 4463:16721). Radio 24, 12 px de aire y botón de sonido en ambos.
+   Adjuntar aparece al enfocar o escribir; el botón de artifacts, cuando hay artifacts. La voz conserva su vista. */
+@media (max-width: 760px) {
+  body .field { transition: border-color var(--transition), background var(--transition), height .5s cubic-bezier(.32, .72, 0, 1); }
+  body .field:not(.is-dictating) { --field-rest: 118px; --field-text-right: 12px; --field-text-bottom: 52px; border-radius: 24px; }
+  #home.is-chat .field:not(.is-dictating) { --field-rest: 58px; --field-text-right: var(--field-actions); --field-text-bottom: 18px; }
+  body .field:not(.is-dictating)::before, body .field:not(.is-dictating)::after { border-radius: 23px; }
+  body .field:not(.is-dictating)::after { background: var(--background-container-surface, #000); }
+  body .field:not(.is-dictating) { --field-actions: 52px; height: var(--field-h, var(--field-rest)); border-color: var(--border-general-disabled-on-canvas, #2e3033); background: var(--background-container-surface, #000); }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching) { --field-actions: 92px; }
+  body .field:not(.is-dictating):has(> .input-artifact:not([hidden])) { --field-actions: 92px; }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching):has(> .input-artifact:not([hidden])) { --field-actions: 132px; }
+
+  #home .field:not(.is-dictating) label,
+  #home .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) label { top: 18px; left: 12px; right: var(--field-text-right); overflow: hidden; color: var(--text-neutral-disabled-on-card, #898e98); font-size: 14px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+  #home .field.invalid:not(.is-dictating):not(:has(textarea:disabled)) label { color: var(--error-text); }
+  /* 16 px al escribir: con menos, iOS hace zoom al enfocar. */
+  body .field:not(.is-dictating) textarea,
+  body .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) textarea { padding: 18px var(--field-text-right) var(--field-text-bottom) 12px; scrollbar-width: none; }
+
+  body .field:not(.is-dictating) > :is(.send, .expand) { right: 12px; bottom: 12px; width: 32px; height: 32px; padding: 8px; }
+  body .field:not(.is-dictating) > .send { display: grid; place-items: center; }
+  body .field:not(.is-dictating) > .send img { width: 16px; height: 16px; }
+
+  body .field:not(.is-dictating) > .input-add { right: 52px; bottom: 12px; width: 32px; height: 32px; opacity: 0; visibility: hidden; transition: opacity .2s var(--ease-out), visibility 0s .3s; }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching) > .input-add { opacity: 1; visibility: visible; transition: opacity .2s var(--ease-out); }
+  body .field:not(.is-dictating) > .input-add img { top: 8px; left: 8px; }
+  body .field:not(.is-dictating) > .attachment-menu { right: 92px; bottom: 11px; }
+  body .field:not(.is-dictating) > .input-artifact:not([hidden]) { right: 52px; bottom: 12px; transition: right .3s var(--ease-out), opacity .2s var(--ease-out); }
+  body .field:not(.is-dictating):is(:focus-within, .filled, .is-attaching) > .input-artifact:not([hidden]) { right: 92px; }
+  /* En una sola fila, con el menú de adjuntos abierto, el texto cede el espacio a las opciones. */
+  #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
+}
+
+/* Web · input del chat. En el home conserva sus dos filas; al comenzar la conversación se recoge a una sola fila de 58 px,
+   como en celular, para que al transformarse (ciudades, datos, términos) casi no cambie de alto. Crece si el texto lo pide. */
+@media (min-width: 761px) {
+  #home.is-chat .field { transition: border-color var(--transition), background var(--transition), height .5s cubic-bezier(.32, .72, 0, 1), border-radius .5s cubic-bezier(.32, .72, 0, 1); }
+  #home.is-chat .field:not(.is-dictating) { --field-rest: 58px; --field-actions: 92px; height: var(--field-h, var(--field-rest)); border-radius: 24px; }
+  #home.is-chat .field:not(.is-dictating):has(> .input-artifact:not([hidden])) { --field-actions: 132px; }
+  #home.is-chat .field:not(.is-dictating)::before, #home.is-chat .field:not(.is-dictating)::after { border-radius: 23px; }
+  #home.is-chat .field:not(.is-dictating) label,
+  #home.is-chat .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) label { top: 18px; right: var(--field-actions); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #home.is-chat .field:not(.is-dictating) textarea,
+  #home.is-chat .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) textarea { padding: 18px var(--field-actions) 18px 22px; scrollbar-width: none; }
+  #home.is-chat .field:not(.is-dictating) > :is(.send, .expand) { right: 12px; bottom: 12px; width: 32px; height: 32px; padding: 8px; }
+  #home.is-chat .field:not(.is-dictating) > .send { display: grid; place-items: center; }
+  #home.is-chat .field:not(.is-dictating) > .send img { width: 16px; height: 16px; }
+  #home.is-chat .field:not(.is-dictating) > .input-add { right: 52px; bottom: 12px; }
+  #home.is-chat .field:not(.is-dictating) > .input-artifact:not([hidden]) { right: 92px; bottom: 12px; }
+  #home.is-chat .field:not(.is-dictating) > .attachment-menu { bottom: 11px; }
+  /* Con el menú de adjuntos abierto, el texto cede el espacio a las opciones. */
+  #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
+}
+
+/* Celular y web · código OTP en el lugar del input: las seis casillas ocupan todo su ancho y el aviso va debajo. */
+.af-otp-dock { display: none; }
+#home.is-chat.is-otp-dock > .interaction > :not(.af-otp-dock) { display: none; }
+#home.is-chat > .interaction > .af-otp-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-otp-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.af-otp-dock .af-otp { width: 100%; max-width: none; gap: 8px; }
+.af-otp-dock .af-otp-digit { background: #0c0c0d; }
+/* Antes del corte se ve un solo campo: las casillas aún no se insinúan. */
+.af-otp-dock .af-otp.is-morphing .af-otp-digit { background: transparent; }
+
+/* Celular y web · origen y destino en el lugar del input (Figma 4093:89858): tarjeta de 24 px de radio y 16 px de aire, campos de
+   48 px y radio 12, y lista de ciudades a 12 px por encima. Mientras está, el input del chat se oculta. */
+.af-route-dock { display: none; }
+#home.is-chat.is-route-entry > .interaction > :not(.af-route-dock) { display: none; }
+#home.is-chat > .interaction > .af-route-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-route-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.af-route-dock .af-card.af-quote-card.af-route-card { box-sizing: border-box; width: 100%; padding: 0; gap: 0; border: 0; border-radius: 12px; background: none; }
+.af-route-dock .af-route-card > * { flex: none; }
+.af-route-dock .af-route-fields.is-morphing input { caret-color: transparent; }
+.af-route-dock .af-route-field { cursor: text; }
+.af-route-dock .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+.af-route-dock .af-route-field.is-open img { transform: rotate(180deg); }
+/* 16 px al escribir: con menos, iOS hace zoom al enfocar. El placeholder conserva los 14 px del diseño. */
+.af-route-dock input.af-route-value { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; text-overflow: ellipsis; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/20px var(--font, "Roboto", sans-serif); }
+.af-route-dock input.af-route-value::placeholder { color: var(--color-ds-text-field-label, #e4e7ea); font-size: 14px; opacity: 1; transition: color .24s var(--ease-out); }
+.af-route-dock input.af-route-value:focus::placeholder { color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); }
+.af-route-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; overflow: hidden; }
+.af-route-menu[hidden] { display: none; }
+.af-route-menu .af-city-list { gap: 4px; }
+@media (max-width: 350px) {
+  body .af-route-card .af-route-fields { gap: 8px; }
+  body .af-route-card .af-route-field { gap: 4px; padding-inline: 8px; }
+  .af-route-dock input.af-route-value::placeholder { font-size: 12px; }
+}
+
+/* Cotizador · tipo y tamaño de envío, y servicio: sin contenedor, una tarjeta con stroke por opción (ícono en círculo, nombre y
+   detalle, y el peso o el precio en una píldora). Conserva el hover accent de los seleccionables. */
+body .af-turn .af-card.af-quote-card.af-parcel-card { padding: 0; border: 0; border-radius: 0; background: none; }
+body .af-parcel-card :is(.af-parcel-list, .af-service-list) { gap: 8px; width: 100%; margin: 0; padding: 0; }
+body .af-parcel-card :is(.af-parcel-row, .af-service-row) { flex: none; height: auto; gap: 12px; min-height: 72px; padding: 12px 16px; border: 1px solid var(--artifact-stroke, #2e3033); border-radius: 24px; }
+.af-parcel-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; box-sizing: border-box; border: 1px solid var(--artifact-stroke, #2e3033); border-radius: 50%; }
+.af-parcel-card .af-parcel-icon img { filter: none; box-sizing: content-box; width: 18px; height: 18px; padding: 0; }
+.af-parcel-info { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.af-parcel-info b { color: var(--color-ds-text-neutral-white, #fefefe); font: 600 16px/20px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
+.af-parcel-info span { color: #adb0b4; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
+body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 1px solid rgb(214 204 255 / .12); border-radius: 48px; background: rgb(126 79 255 / .1); color: #d6ccff; font: 500 13px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.af-parcel-card :is(.af-parcel-row, .af-service-row)[aria-pressed="true"]::after { opacity: 1; }
+
+/* Aire del chat: 24 px entre los mensajes y los componentes, igual en todos los pasos (mínimo pedido: 16 px).
+   Los artifacts no suman margen propio: la separación la da la conversación. */
+#home.is-chat { --chat-gap: 24px; }
+#home.is-chat > .conversation,
+#home.is-chat > .conversation > .af-turn { gap: var(--chat-gap); }
+#home.is-chat > .conversation > .float-island { margin-block: 0; }
+
+/* Burbujas del chat (persona y agente) y su estado de espera: 14 px. */
+#home .conversation > .message-user,
+#home .conversation .af-agent > .af-txt,
+#home .conversation > .af-spin { font-size: 14px; line-height: 18px; }
+
+/* Celular y web · Tracker live (Figma 5188:98629): el panel del seguimiento flota sobre el mapa con estado, ruta y botón para
+   desplegar, y una barra con la posición del envío. Desplegado, debajo van el servicio, el historial y «Modificar envío».
+   El punto de la posición usa el mismo pulso del estado actual. Va pegado abajo y a todo el ancho: el mapa queda libre. */
+.af-trk-live { display: none; }
+/* A todo el ancho de la tarjeta, sin stroke, y en vidrio: el mapa se ve detrás en todo momento. */
+body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel { right: 0; bottom: 0; left: 0; width: 100%; max-height: calc(100% - 72px); gap: 16px; padding: 20px; border: 0; border-radius: 24px 24px 0 0; background: rgb(0 0 0 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body .float-island .af-trk-map:not(.af-chg-map) .af-trk-handle { display: none; }
+.af-trk-map:not(.af-chg-map) .af-trk-live { display: flex; flex-direction: column; gap: 16px; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.af-trk-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.af-trk-live-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+.af-trk-live-copy span { color: #5d5f67; font: 500 11px/14px "Roboto", Arial, sans-serif; }
+.af-trk-live-copy strong { overflow: hidden; color: #fefefe; font: 700 18px/24px "Roboto", Arial, sans-serif; white-space: pre; text-overflow: ellipsis; }
+.af-trk-live-toggle { display: grid; flex: none; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid #adb0b4; border-radius: 48px; background: transparent; cursor: pointer; }
+.af-trk-live-toggle img { display: block; transition: transform .38s cubic-bezier(.32, .72, 0, 1); }
+.af-trk-live-toggle[aria-expanded="true"] img { transform: rotate(180deg); }
+.af-trk-live-toggle:hover { background: rgb(254 254 254 / .08); }
+.af-trk-live-toggle:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
+/* Barra: pista de 10 px, tramo recorrido en accent, estaciones de origen y destino, y la posición actual con su pulso. */
+.af-trk-live-bar { --x: calc(5px + (100% - 10px) * var(--p, 0)); position: relative; height: 24px; }
+.af-trk-live-bar::before { content: ''; position: absolute; top: 7px; right: 0; left: 0; height: 10px; border-radius: 5px; background: rgb(93 95 103 / .15); }
+.af-trk-live-fill { position: absolute; top: 7px; left: 0; width: var(--x); height: 10px; border-radius: 5px 0 0 5px; background: #7e4fff; }
+.af-trk-live-bar i { position: absolute; z-index: 1; top: 9px; left: 2px; width: 6px; height: 6px; border-radius: 50%; background: #fdfeff; }
+.af-trk-live-bar i + i { right: 2px; left: auto; }
+.af-trk-live-knob { position: absolute; z-index: 2; top: 5px; left: calc(var(--x) - 7px); box-sizing: border-box; width: 14px; height: 14px; border: 3px solid #7e4fff; border-radius: 50%; background: #fdfeff; box-shadow: 0 0 12px rgb(126 79 255 / .6); }
+.af-trk-live-knob::before { content: ''; position: absolute; z-index: -1; inset: -3px; border-radius: 50%; background: rgb(126 79 255 / .9); box-shadow: 0 0 10px 2px rgb(126 79 255 / .7); animation: af-now-pulse 1.8s var(--ease-out, ease-out) infinite; }
+/* Cerrado solo va el bloque nuevo; abierto, el servicio (la ruta ya está arriba), el historial y el botón. */
+body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-title-row { display: none; }
+.af-trk-map:not(.af-chg-map)[data-sheet="closed"] .af-trk-panel > .af-trk-head { display: none; }
+/* Desplegado, la barra corta da paso al avance completo, con sus estaciones y etiquetas. */
+.af-trk-map:not(.af-chg-map):not([data-sheet="closed"]) .af-trk-live-bar { display: none; }
+body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-trk-head { align-items: flex-start; text-align: left; touch-action: auto; cursor: auto; }
+body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-track-meta { justify-content: flex-start; gap: 2px 6px; font-size: clamp(12px, calc((100cqw - 80px) * .046), 14px); }
+@media (prefers-reduced-motion: reduce) { .af-trk-live-knob::before { animation: none; } }
+/* Avance del envío en horizontal, solo en web · CAOS «Tracker live / Barra» (Figma 31169:51589): pista de 10 px (#8a8c97 al 15 %), tramo
+   recorrido en accent, una estación de 6 px por paso y la posición actual de 14 px con su pulso (2 s, de 45 % a 0 y de 1× a 2×).
+   Etiquetas: 14/18 el paso y 12/16 la hora; el paso actual en semibold y los próximos en gris. */
+.af-trk-steps { flex-direction: column; gap: 8px; }
+.af-trk-steps-bar, .af-trk-step, .af-trk-steps li { --x: calc(5px + (100% - 10px) * var(--at)); }
+.af-trk-steps-bar { position: relative; height: 24px; }
+.af-trk-steps-bar::before { content: ''; position: absolute; inset: 7px 0; border-radius: 5px; background: rgb(138 140 151 / .15); }
+.af-trk-steps-fill { position: absolute; top: 7px; left: 0; width: var(--x); height: 10px; border-radius: 5px 0 0 5px; background: #7e4fff; animation: af-steps-fill .9s cubic-bezier(.32, .72, 0, 1); }
+.af-trk-steps ol { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.af-trk-steps li { position: absolute; top: 50%; left: var(--x); }
+/* Estación: el punto mide 6 px, pero se toca en 44 × 44. */
+.af-trk-steps li button { position: absolute; top: -22px; left: -22px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.af-trk-steps li button::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fdfeff; transition: transform .28s cubic-bezier(.32, .72, 0, 1); }
+.af-trk-steps li button.is-selected::before { transform: scale(1.7); }
+.af-trk-steps li button:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: -8px; }
+.af-trk-steps-knob { position: absolute; z-index: 1; top: 5px; left: calc(var(--x) - 7px); box-sizing: border-box; width: 14px; height: 14px; border: 3px solid #7e4fff; border-radius: 50%; background: #fdfeff; box-shadow: 0 0 12px rgb(126 79 255 / .6); pointer-events: none; animation: af-steps-knob .9s cubic-bezier(.32, .72, 0, 1); }
+.af-trk-steps-knob::before { content: ''; position: absolute; z-index: -1; inset: -3px; border-radius: 50%; background: #7e4fff; animation: af-steps-pulse 2s infinite; }
+@keyframes af-steps-pulse { 0% { opacity: .45; transform: scale(1); animation-timing-function: ease-out; } 80%, 100% { opacity: 0; transform: scale(2); } }
+@keyframes af-steps-fill { from { width: 5px; } }
+@keyframes af-steps-knob { from { left: -2px; } }
+/* Cada etiqueta va centrada bajo su estación y, si no cabe, se apoya en el borde más cercano. */
+.af-trk-steps-labels { position: relative; height: 36px; }
+.af-trk-step { position: absolute; top: 0; display: flex; flex-direction: column; gap: 2px; min-width: max-content; text-align: center; white-space: nowrap; }
+.af-trk-step.is-left { left: 0; width: calc(2 * var(--x)); }
+.af-trk-step.is-right { right: 0; width: calc(2 * (100% - var(--x))); }
+.af-trk-step.is-first { text-align: left; }
+.af-trk-step.is-last { text-align: right; }
+.af-trk-step b { color: #fdfeff; font: 400 14px/18px "Roboto", Arial, sans-serif; }
+.af-trk-step span { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-trk-step.is-next b { color: #8a8c97; }
+.af-trk-step.is-selected b { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .af-trk-steps-fill, .af-trk-steps-knob, .af-trk-steps-knob::before { animation: none; } }
+
+/* En celular va el historial vertical; desde 620 px, el avance horizontal con sus seis etiquetas. */
+.af-trk-steps { display: none; }
+@container seguimiento (min-width: 620px) {
+  .af-trk-steps { display: flex; }
+  .af-trk-history-wrap { display: none; }
+  /* Los datos del cambio van en columnas: el panel queda más bajo y se ve más mapa. */
+  body .af-dir-panel .af-dir.af-island-change { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  body .af-dir-panel .af-dir > :is(.af-dir-head, .af-dir-ask) { grid-column: 1 / -1; }
+  /* «Modificar envío» abraza su texto, alineado a la izquierda con los datos; en celular ocupa todo el ancho. */
+  body .float-island .af-trk-map .af-trk-panel > .af-cta { align-self: flex-start; width: fit-content; padding-inline: 24px; }
+  /* La atribución del mapa sube con el panel para no quedar detrás. */
+  .af-trk-map .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet, 0px) + 16px); transition: bottom .38s cubic-bezier(.32, .72, 0, 1); }
+}
+
+/* Pin de los mapas · marker CAOS «inicial/final · corto» (Figma CAOS 30433:16543) montado como «Map / Pin» (30433:16427).
+   La punta de la cabeza cae en el punto accent; debajo, un halo. Presionar o mover el mapa (is-lifted) sube la cabeza
+   y abre el halo; el punto elegido (is-selected) deja el halo amplio. Transición suave de 0,4 s, como en Figma. */
+body .af-map-pin.destination, body .af-map-pin.destination.af-point-pin { position: absolute; display: block; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; transform: none; transition: none; }
+body .af-map-pin.af-point-pin:hover, body .af-map-pin.af-point-pin.is-selected { transform: none; }
+/* Las piezas no heredan el punto de 7 px de los pines anteriores (.af-map-pin span). */
+body .af-map-pin span.af-cpin, body .af-map-pin span.af-cpin-float { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; opacity: 1; }
+body .af-map-pin span.af-cpin-ground { width: 0; height: 0; border-radius: 0; background: none; }
+.af-cpin { position: relative; display: block; }
+.af-cpin-float { display: flex; flex-direction: column; align-items: center; transition: transform .4s cubic-bezier(.3, 1.35, .5, 1); }
+body .af-map-pin .af-cpin-head { display: block; flex: none; width: 44px; height: 48px; margin: 0 -4px -8px; filter: none; }
+/* La cabeza va centrada bajo su nombre, justo sobre el punto que marca la ubicación. */
+body .af-map-pin.af-point-pin .af-cpin-head { align-self: center; margin-top: 0; }
+body .af-map-pin.af-point-pin .af-point-label { margin: 0 0 6px; }
+.af-cpin-ground { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; pointer-events: none; }
+.af-cpin-ground i { position: absolute; left: 0; top: 0; border-radius: 50%; translate: -50% -50%; }
+.af-cpin-dot { width: 6px; height: 6px; background: #7e4fff; }
+.af-cpin-halo { width: 16px; height: 5px; background: #000; opacity: .25; filter: blur(1px); transition: width .4s cubic-bezier(.3, 1.35, .5, 1), height .4s cubic-bezier(.3, 1.35, .5, 1), opacity .4s ease; }
+.af-map-pin.is-lifted .af-cpin-float { transform: translateY(-10px); }
+.af-map-pin.is-lifted .af-cpin-halo { width: 22px; height: 7px; opacity: .14; }
+.af-map-pin.is-selected:not(.is-lifted) .af-cpin-halo { width: 22px; height: 7px; opacity: .3; }
+@media (prefers-reduced-motion: reduce) { .af-cpin-float, .af-cpin-halo { transition: none; } }
+
+/* Cambios · carrusel CAOS (Figma 5265:12134): encabezado con ruta y rol, pregunta, tarjetas de 152 px que se deslizan
+   de lado (llegan al borde de la tarjeta para que se note que hay más) y puntos de avance. Conserva el hover accent. */
+body .af-turn .af-card.af-quote-card.af-chg-carousel { gap: 12px; padding: 16px; border: 1px solid #28292c; border-radius: 24px; background: #0c0c0d; }
+.af-chg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.af-chg-head strong { min-width: 0; overflow: hidden; color: #fefefe; font: 700 18px/22px "Roboto", Arial, sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+/* Tag CAOS tipo Info (Figma CAOS 9591:8768): celeste translúcido, texto #93e4f5 de 12 px en semibold, 8 × 12 px e ícono de etiqueta. */
+.af-chg-carousel .af-changes-tag { height: auto; min-width: 48px; gap: 4px; padding: 4px 8px; border-radius: 48px; background: rgb(196 246 255 / .2); color: #93e4f5; font: 600 12px/16px "Roboto", Arial, sans-serif; }
+.af-chg-ask { margin: 0; color: #cfd1d5; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-chg-row { display: flex; gap: 12px; box-sizing: border-box; width: calc(100% + 40px); margin: 0 -20px; padding: 0 20px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+.af-chg-row::-webkit-scrollbar { display: none; }
+body .af-chg-row .af-chg-card { display: flex; flex: none; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; box-sizing: border-box; width: 152px; min-height: 0; height: auto; margin: 0; padding: 14px; border: .5px solid rgb(255 255 255 / .08); border-radius: 12px; background: rgb(255 255 255 / .06); color: #fefefe; text-align: left; scroll-snap-align: start; cursor: pointer; }
+.af-chg-card strong { color: #fefefe; font: 600 16px/20px "Roboto", Arial, sans-serif; }
+.af-chg-card span { color: #cfd1d5; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-chg-card em { padding: 4px 8px; border-radius: 48px; background: rgb(126 79 255 / .2); color: #d6ccff; font: 600 12px/16px "Roboto", Arial, sans-serif; font-style: normal; white-space: nowrap; }
+body .af-chg-row .af-chg-card:disabled { opacity: .4; cursor: default; }
+.af-chg-dots { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: -2px; }
+.af-chg-dots[hidden] { display: none; }
+
+/* Padding único de 20 px (horizontal y vertical) en todos los componentes con contenedor del chat: tarjetas de cambios
+   (rol, OTP, carrusel, información) y artifacts flotantes (resultado de cotización, formulario de cambio). Los que no
+   tienen contenedor (tipo y tamaño, servicios, ciudades) y el mapa del seguimiento quedan sin padding. */
+#conversation .af-card.af-quote-card:not(.af-parcel-card):not(.af-route-card) { padding: 20px; }
+#conversation .float-island:not(:has(.af-trk-map)) .float-island__surface { padding: 20px; }
+
+/* Información completa del envío · Figma 5278:103849. Tarjeta exterior #0c0c0d con stroke #28292c; encabezado con título
+   de 18 px, etiqueta del rol y la ruta en 12 px; tarjetas internas #1b1c1e de radio 24 con 12 px entre ellas y una barra de
+   scroll de 2 px a 12 px del contenido. Filas: viñeta verde, etiqueta #8a8c97 y valor #dbdde0, todo en 14/18. */
+body .af-turn .af-card.af-quote-card.af-full-info { gap: 0; border: 1px solid #28292c; border-radius: 24px; background: #0c0c0d; }
+.af-fi-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.af-fi-head strong { min-width: 0; color: #fefefe; font: 700 18px/22px "Roboto", Arial, sans-serif; }
+.af-full-info .af-changes-tag { height: auto; padding: 4px 8px; background: #c4f6ff; color: #01414e; }
+body .af-full-info .af-fi-route { margin: 12px 0 0; color: #cfd1d5; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-fi-scroll { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%; max-height: min(448px, 52dvh); margin-top: 12px; padding-right: 12px; overflow: hidden auto; overscroll-behavior: contain; }
+/* Chrome y Safari dibujan la barra de 2 px; Firefox, que no la admite, usa su barra fina con los mismos colores. */
+@supports not selector(::-webkit-scrollbar) { .af-fi-scroll { scrollbar-width: thin; scrollbar-color: #e8ecf0 #303134; } }
+.af-fi-scroll::-webkit-scrollbar { width: 2px; }
+.af-fi-scroll::-webkit-scrollbar-track { border-radius: 48px; background: #303134; }
+.af-fi-scroll::-webkit-scrollbar-thumb { border-radius: 48px; background: #e8ecf0; }
+.af-fi-card { position: relative; display: flex; flex: none; flex-direction: column; gap: var(--fi-gap, 16px); box-sizing: border-box; padding: 12px 16px; border-radius: 24px; background: #1b1c1e; }
+.af-fi-card h3 { margin: 0; color: #fefefe; font: 600 16px/20px "Roboto", Arial, sans-serif; }
+.af-fi-rows { display: flex; flex-direction: column; gap: 8px; }
+.af-fi-row { display: flex; align-items: flex-start; gap: 8px; font: 400 14px/18px "Roboto", Arial, sans-serif; }
+.af-fi-row img { flex: none; width: 5px; height: 12px; }
+.af-fi-k { flex: none; color: #8a8c97; white-space: nowrap; }
+.af-fi-v { flex: 1; min-width: 0; color: #dbdde0; overflow-wrap: anywhere; }
+/* Datos de entrega: el fondo lo pinta el contorno con muesca; el botón de 40 px queda dentro de ella. */
+.af-fi-card.af-fi-delivery { gap: 4px; padding: 16px; background: none; isolation: isolate; }
+.af-fi-shape { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.af-fi-shape path { fill: #1b1c1e; stroke: #1d1c1c; stroke-width: 1px; }
+.af-fi-delivery h3 { padding-right: 48px; }
+body .af-full-info .af-fi-dl-row { display: flex; align-items: center; height: 36px; margin: 0; overflow: hidden; color: #dbdde0; font: 400 14px/18px "Roboto", Arial, sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+.af-fi-dl { position: absolute; top: 0; right: 0; display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; padding: 12px; border: 1px solid #1d1c1c; border-radius: 48px; background: #1b1c1e; cursor: pointer; transition: background-color .2s var(--ease-out); }
+.af-fi-dl:hover { background: #26272a; }
+.af-fi-dl:focus-visible { outline: 2px solid var(--af-accent, #7e4fff); outline-offset: 2px; }
+.af-fi-dl img { display: block; width: 16px; height: 16px; }
+
+/* Tag CAOS (Figma CAOS 9541:14934): violeta translúcido, texto #d6ccff de 12 px en semibold, 8 × 12 px y el ícono de
+   etiqueta relleno de 14 px. El carrusel y la información completa conservan su tag celeste. */
+.af-changes-tag:not(:is(.af-chg-carousel, .af-full-info) *) { height: auto; gap: 4px; padding: 8px 12px; border-radius: 48px; background: rgb(126 79 255 / .2); color: #d6ccff; font: 600 12px/16px "Roboto", Arial, sans-serif; }
+
+/* Código OTP: las casillas y el aviso «Verificado» llenan siempre el ancho de la tarjeta. */
+.af-card .af-qcard-body > .af-otp { align-self: stretch; width: 100%; max-width: none; }
+
+/* Carrusel de cambios · Figma 5278:103746: tarjetas internas de fondo sólido #1b1c1e, sin borde, radio 12 y 14 px de aire. */
+body .af-chg-row .af-chg-card { border: 0; background: #1b1c1e; }
+
+/* Cambiar dirección · Figma 5309:29699: mismo mapa del seguimiento; abajo, panel glass (#0c0c0d al 40 % con blur de 16 px),
+   radio 24, 20 px de aire y 24 px entre bloques. Los datos van como texto (el único input es el del chat) y el CTA mide 48 px. */
+body .af-chg-steps .af-trk-panel.af-dir-panel { gap: 0; padding: 20px; border: 0; border-radius: 24px; background: rgb(12 12 13 / .4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body .af-chg-steps .af-trk-panel.af-dir-panel { right: 0; bottom: 0; left: 0; width: 100%; max-height: calc(100% - 72px); padding: 20px; border-radius: 24px 24px 0 0; }
+/* Paso a paso · Figma 5328:12263, 5329:12596, 5329:12667 y 5329:12758: título, los datos ya dados (etiqueta 12/16 gris y valor 18/22)
+   y lo que se pide ahora (14/18), a 16 px entre sí. El título queda a 4 px del primero, como en Figma. */
+body .af-dir.af-island-change { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.af-dir-head { display: flex; flex-direction: column; margin-bottom: -12px; }
+.af-dir-head span, .af-dir-lbl { color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-dir-head strong, .af-dir-val { color: #fefefe; font: 600 18px/22px "Roboto", Arial, sans-serif; }
+.af-dir-box { display: flex; flex-direction: column; min-width: 0; border-radius: 4px; }
+.af-dir-val { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Textos largos (indicaciones, observaciones): 14/18 y hasta tres líneas. */
+.af-dir-val.is-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 14px; font-weight: 400; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }
+/* Mientras el pin elige la dirección, el panel ocupa hasta la mitad de la tarjeta y sus datos se deslizan: el mapa queda a la vista. */
+body .af-chg-steps[data-dir-step] .af-trk-panel.af-dir-panel { max-height: 68%; }
+body .af-chg-steps[data-dir-step="1"] .af-trk-panel.af-dir-panel { max-height: 50%; }
+/* Vecino y destinatario: sin mapa mientras se piden los datos de la persona. El mapa queda detrás, con su alto final, y aparece con la dirección. */
+.af-trk.af-trk-map.af-chg-dir > .af-map-wrap { bottom: auto; height: var(--map-h, 100%); transition: opacity .42s ease, visibility 0s; }
+.af-trk.af-trk-map.af-chg-dir.is-nomap { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
+.af-trk.af-trk-map.af-chg-dir.is-nomap > .af-map-wrap { visibility: hidden; opacity: 0; transition: opacity .3s ease, visibility 0s .3s; }
+body .af-chg-steps.is-nomap[data-dir-step] .af-trk-panel.af-dir-panel { position: relative; flex: none; max-height: var(--map-h, none); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.af-dir-panel.is-scrolled { -webkit-mask-image: linear-gradient(transparent, #000 44px); mask-image: linear-gradient(transparent, #000 44px); }
+body .af-dir .af-dir-ask { margin: 0; color: #fefefe; font: 400 14px/18px "Roboto", Arial, sans-serif; }
+/* Mientras el mapa se mueve, la Dirección se atenúa hasta que llega la calle a la que apunta el pin. */
+.af-dir-box .af-dir-val { transition: opacity .2s ease; }
+.af-dir-box.is-picking .af-dir-val { opacity: .4; }
+
+/* Cambios · el input del chat se transforma en el dato que sigue (móvil y escritorio): etiqueta y valor en la misma caja,
+   lista sobre el input en los datos que se eligen. Mientras está, el input del chat se oculta. */
+.af-field-dock { display: none; }
+#home.is-chat.is-field-entry > .interaction > :not(.af-field-dock) { display: none; }
+#home.is-chat > .interaction > .af-field-dock { display: flex; flex-direction: column; gap: 8px; position: relative; width: 100%; margin: 0; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-field-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.af-field-dock [hidden] { display: none !important; }
+.af-field-box { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 64px; padding: 10px 12px 10px 16px; overflow: hidden; border: 1px solid var(--color-ds-border-field-default, #5e6165); border-radius: 24px; background: var(--background-container-surface, #000); cursor: text; transition: border-color .24s var(--ease-out), box-shadow .24s var(--ease-out); }
+.af-field-box:is(:focus-within, .is-open) { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+.af-field-box.is-error { border-color: #d62b2b; box-shadow: none; }
+.af-field-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.af-field-dock .af-field-copy label { position: static; overflow: hidden; color: #adb0b4; font: 400 12px/16px var(--font, "Roboto", sans-serif); white-space: nowrap; text-overflow: ellipsis; }
+.af-field-copy label em { font-style: normal; }
+/* 16 px al escribir: con menos, iOS hace zoom al enfocar. */
+.af-field-dock .af-field-copy input { width: 100%; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: transparent; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/22px var(--font, "Roboto", sans-serif); text-overflow: ellipsis; }
+.af-field-dock .af-field-copy input::placeholder { color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); opacity: 1; }
+.af-field-skip { flex: none; min-height: 40px; margin: 0; padding: 0 8px; border: 0; background: transparent; color: #fefefe; font: 500 14px/20px var(--font, "Roboto", sans-serif); text-decoration: underline; text-decoration-color: #7e8187; text-underline-offset: 4px; cursor: pointer; }
+.af-field-skip:hover { text-decoration-color: #fefefe; }
+.af-field-send { display: grid; flex: none; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #fefefe; cursor: pointer; }
+.af-field-send img { filter: brightness(0) opacity(.82); }
+.af-field-dock :is(.af-field-skip, .af-field-send):focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+.af-field-chevron { flex: none; margin-right: 4px; transition: transform .24s var(--ease-out); }
+.af-field-box.is-open .af-field-chevron { transform: rotate(180deg); }
+.af-field-error { display: flex; align-items: center; gap: 8px; margin: 0; padding-inline: 4px; color: var(--error-text, #ffc2c2); font: 500 14px/18px var(--font, "Roboto", sans-serif); }
+.af-field-menu { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; overflow: hidden; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; }
+.af-field-menu .af-city-list { gap: 4px; }
+body :is(.af-field-menu, .af-route-menu) .af-city-option.is-active { background: rgba(254, 254, 254, .08); }
+.af-field-dock .af-field-copy input { transition: opacity .2s ease; }
+.af-field-dock.is-picking .af-field-copy input { opacity: .4; }
+/* Cambiar dirección · el input se ve como el del chat (Figma 5328:12263): caja #0c0c0d con borde #28292c, radio 24, 56 px de alto,
+   sin etiqueta a la vista y enviar de 32 px. El texto escrito va a 16 px para que el celular no haga zoom; el placeholder, a 14 px. */
+.af-field-dock.is-plain .af-field-box { min-height: 56px; padding: 11px; border-color: #28292c; background: #0c0c0d; box-shadow: none; }
+/* Focus: morado con halo mientras el input pide un dato, haya o no teclado. Lo enciende el trazo líquido (js/otp-morph.js):
+   el borde real aparece de una vez donde terminó el trazo y solo el halo entra suave. El error manda sobre el focus. */
+.af-field-dock.is-plain .af-field-box.is-lit { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+.af-field-dock.is-plain .af-field-box.is-error { border-color: #d62b2b; box-shadow: none; }
+#home .field.is-lit { border-color: var(--field-active, #7e4fff) !important; }
+.af-field-dock.is-plain .af-field-box.is-lit-now { transition: box-shadow .24s var(--ease-out); }
+#home .field.is-lit-now { transition: none; }
+/* Mientras pasa el trazo, el borde del input del chat queda en reposo aunque tenga el cursor: así el morado se ve entrar. */
+#home .field.is-lighting { border-color: rgba(255, 255, 255, .14) !important; transition: none; }
+.af-field-dock.is-plain .af-field-copy label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.af-field-dock.is-plain .af-field-copy input { height: 20px; font: 400 16px/20px var(--font, "Roboto", sans-serif); }
+.af-field-dock.is-plain .af-field-copy input::placeholder { color: #787a84; font-size: 14px; }
+.af-field-dock.is-plain .af-field-send { width: 32px; height: 32px; }
+.af-field-dock.is-plain .af-field-skip { min-height: 32px; }
+/* Al pasar de chips a un dato escrito, el campo ya recibe el foco (y abre el teclado) mientras los chips se unen encima. */
+.af-field-dock.is-plain .af-field-copy.is-behind { position: absolute; opacity: 0; pointer-events: none; }
+/* Chips de vivienda dentro del input (Figma 5329:12667): 12/16, 7 × 14 px de aire, borde .5 px #5d5f67 y 4 px entre sí;
+   el elegido, morado al 20 % sin borde. */
+.af-field-dock.is-plain .af-field-box.is-opts { padding: 11px; cursor: default; }
+.af-field-opts { display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; gap: 4px; min-width: 0; }
+.af-field-opts.is-rows { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.af-field-opts-row { position: relative; display: flex; gap: 4px; }
+/* El borde de .5 px va como trazo interior: así no se redondea a 1 px y el chip mide 31 px como en Figma. */
+.af-field-opt { flex: none; box-sizing: border-box; margin: 0; padding: 7.5px 14.5px; border: 0; border-radius: 48px; background: transparent; box-shadow: inset 0 0 0 .5px #5d5f67; color: #fefefe; font: 400 12px/16px var(--font, "Roboto", sans-serif); white-space: nowrap; cursor: pointer; transition: box-shadow .24s var(--ease-out), background-color .24s var(--ease-out); }
+.af-field-opt span { display: block; }
+.af-field-opt[aria-pressed="true"] { background: rgb(77 43 214 / .2); box-shadow: inset 0 0 0 .5px transparent; }
+.af-field-opt:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+.af-field-opts-row.is-morphing .af-field-opt { background: transparent; box-shadow: none; }
+/* Términos y «Modificar envío» (Figma 5329:12758): enlace 600 16 px con checkbox de CAOS y botón blanco de 48 px, a 16 px. */
+/* Al aparecer crece desde el alto del input: el contenido queda pegado abajo mientras tanto. */
+.af-field-confirm { display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; border-radius: 24px; background: #0a0a0a; box-shadow: 0 0 12px 12px #0a0a0a; }
+/* El aviso va por delante del fondo difuminado de los términos. */
+.af-field-dock.is-plain .af-field-error { position: relative; z-index: 1; }
+.af-field-confirm > * { flex: none; }
+.af-field-terms { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.af-field-cancel { flex: none; min-height: 32px; margin: 0; padding: 0; border: 0; background: transparent; color: #fefefe; font: 500 14px/20px var(--font, "Roboto", sans-serif); text-decoration: underline; text-decoration-color: #7e8187; text-underline-offset: 4px; cursor: pointer; }
+.af-field-cancel:hover { text-decoration-color: #fefefe; }
+.af-field-cancel:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto", sans-serif); }
+.af-field-cta { display: grid; place-items: center; width: 100%; height: 48px; margin: 0; padding: 8px 24px; border: 0; border-radius: 48px; background: #fefefe; color: #2e3033; font: 600 16px/normal var(--font, "Roboto", sans-serif); cursor: pointer; }
+.af-field-cta:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+/* En web, el botón de los términos abraza su texto, como el del seguimiento. */
+@media (min-width: 761px) { .af-field-cta { align-self: flex-start; width: fit-content; } }
+@media (min-width: 761px) {
+  /* El dato que se pide queda en el mismo lugar y tamaño que el texto del input del chat: solo cambia lo que dice. */
+  .af-field-dock.is-plain .af-field-box:not(.is-opts) { padding-left: 21px; }
+  .af-field-dock.is-plain .af-field-copy input::placeholder, .af-route-dock input.af-route-value::placeholder { font-size: 16px; }
+}
+/* Los datos del resumen se tocan para corregirlos en el input. */
+[data-edit-field] { cursor: pointer; }
+[data-edit-field]:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
