@@ -1350,6 +1350,15 @@
      Cada dato pasa al resumen del cambio, sin burbujas; al tocarlo en el resumen, el input vuelve a él. */
   let fieldDock = null;
   // Focus del input de los cambios: el morado recorre el borde del input (js/otp-morph.js). Sin ese módulo, se enciende de una vez.
+  // En web el input tiene dos anchos (antonia-flujos.css, --input-compact): completo para escribir y angosto para lo corto
+  // (código, chips y términos). El input del chat se recoge al ancho angosto o se abre desde él, sin saltos.
+  const compactWidth = () => routeMobile.matches ? 0 : parseFloat(getComputedStyle(home).getPropertyValue('--input-compact')) || 0;
+  function resizeComposer(open, delay = 0) {
+    const compact = compactWidth(), full = composerField.parentElement.offsetWidth;
+    if (!compact || full <= compact || calm()) return null;
+    const keys = [{maxWidth: `${full}px`}, {maxWidth: `${compact}px`}];
+    return composerField.animate(open ? keys.reverse() : keys, {duration: open ? 460 : 260, delay, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: open ? 'backwards' : 'forwards'});
+  }
   const lightField = field => { if (window.AntoniaOtp?.light) window.AntoniaOtp.light(field); else field.classList.add('is-lit'); };
   const unlightField = field => { if (window.AntoniaOtp?.unlight) window.AntoniaOtp.unlight(field); else field.classList.remove('is-lit'); };
   const FIELD_ERROR = {
@@ -1608,7 +1617,9 @@
       chips[(chips.indexOf(document.activeElement) + step + chips.length) % chips.length].focus({preventScroll: true});
     });
     // La pieza del input pasa de un alto a otro y la tarjeta del mapa toma su alto final a la par.
-    function growDock(node, from, duration, extra = [{}, {}]) {
+    function growDock(node, from, duration, extra = [{}, {}], fromW = 0) {
+      const toW = node.offsetWidth;
+      if (fromW && Math.abs(toW - fromW) > 1) extra = [{width: `${fromW}px`, ...extra[0]}, {width: `${toW}px`, ...extra[1]}];
       const to = node.offsetHeight, timing = {duration, easing: 'cubic-bezier(.32, .72, 0, 1)'};
       const cardFrom = trackPanelH, card = cardFrom && fitTrackIsland();
       if (card && trackPanelH !== cardFrom && !card.matches('.is-nomap, .is-switching')) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
@@ -1616,7 +1627,7 @@
     }
     // Términos y «Modificar envío» (Figma 5329:12758). Desde cualquier dato, la caja del input se convierte en el botón:
     // baja de alto, se llena de blanco y el texto aparece; los términos suben por encima.
-    const showConfirm = fromH => {
+    const showConfirm = (fromH, fromW) => {
       box.hidden = true; confirmEl.hidden = false;
       const lit = box.classList.contains('is-lit');
       unlightField(box);
@@ -1626,7 +1637,7 @@
       if (!fromH || calm()) return;
       growDock(confirmEl, fromH, 460);
       const grow = Math.max(0, fromH - cta.offsetHeight);
-      cta.animate([{width: `${confirmEl.clientWidth}px`, height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {width: `${cta.offsetWidth}px`, height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      cta.animate([{width: `${fromW}px`, height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {width: `${cta.offsetWidth}px`, height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
       cta.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 320, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
       tycLabel.parentElement.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 200, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
     };
@@ -1646,7 +1657,7 @@
       if (!force && me.vals === t.vals && me.x?.i === x.i && me.x.kind === x.kind) return;
       clearTimeout(me.picking); me.picking = 0;
       const seq = ++me.seq, current = () => alive() && me.seq === seq;
-      const fromH = box.hidden ? 0 : box.offsetHeight, fromCta = !confirmEl.hidden, ctaH = confirmEl.offsetHeight, ctaW = cta.offsetWidth, leaving = !optsEl.hidden && !optsEl.inert;
+      const fromH = box.hidden ? 0 : box.offsetHeight, fromW = box.hidden ? 0 : box.offsetWidth, fromCta = !confirmEl.hidden, ctaH = confirmEl.offsetHeight, ctaW = cta.offsetWidth, leaving = !optsEl.hidden && !optsEl.inert;
       const typing = el.contains(document.activeElement), typed = !x.confirm && !x.chips;
       me.x = x; me.vals = t.vals;
       // Con mapa: mientras se piden la dirección y sus detalles, el pin elige el punto; en los demás datos queda fijo.
@@ -1689,7 +1700,7 @@
         copy.classList.remove('is-behind');
         if (x.confirm) {
           optsEl.hidden = true; box.classList.remove('is-opts');
-          syncActions(); showConfirm(fromH);
+          syncActions(); showConfirm(fromH, fromW);
           return settle();
         }
         confirmEl.hidden = true; box.hidden = false;
@@ -1699,21 +1710,21 @@
         syncActions();
         setError(t.errors?.[x.i] ? FIELD_ERROR[x.kind] || t.errors[x.i] : '');
         if (entering) {
-          const from = composerField.offsetHeight;
+          const from = composerField.offsetHeight, wide = composerField.offsetWidth;
           // Si el input del chat ya se encendió al elegir el cambio, este llega encendido.
           const wasLit = composerField.classList.contains('is-lit');
           home.classList.add('is-field-entry');
           unlightField(composerField);
           if (wasLit) box.classList.add('is-lit');
           if (x.chips) showOpts(x, true);
-          if (from && !calm()) box.animate([{height: `${from}px`}, {height: `${box.offsetHeight}px`}], {duration: x.chips ? 420 : 240, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+          if (from && !calm()) box.animate([{height: `${from}px`, width: `${wide}px`}, {height: `${box.offsetHeight}px`, width: `${box.offsetWidth}px`}], {duration: x.chips ? 420 : 240, easing: 'cubic-bezier(.32, .72, 0, 1)'});
         } else if (x.chips) showOpts(x, true);
         if (typed && !calm()) copy.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: entering ? 60 : 0, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
         if (x.chips && typing && !routeMobile.matches) (optsEl.querySelector('[aria-pressed="true"]') || optsEl.querySelector('button')).focus({preventScroll: true});
         if (!entering && !calm()) {
           // Desde los términos, el botón blanco vuelve a ser el input.
           const start = fromH || (fromCta ? ctaH : 0);
-          if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1)) growDock(box, start, 420, fromCta ? [{width: `${ctaW}px`, backgroundColor: '#fefefe'}, {width: `${box.offsetWidth}px`, backgroundColor: '#0c0c0d'}] : undefined);
+          if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1 || Math.abs(box.offsetWidth - fromW) > 1)) growDock(box, start, 420, fromCta ? [{backgroundColor: '#fefefe'}, {backgroundColor: '#0c0c0d'}] : undefined, fromCta ? ctaW : fromW);
         }
         // La lista de ciudades se abre sola.
         if (x.city) openMenu();
@@ -1822,7 +1833,7 @@
   // Al enviar o cancelar el cambio vuelve el input del chat.
   function unmountFieldDock(animate = true) {
     if (!fieldDock) return;
-    const {el, outside, picking} = fieldDock;
+    const {el, outside, picking} = fieldDock, compact = !!el.querySelector('.af-field-confirm:not([hidden]), .af-field-box.is-opts:not([hidden])');
     clearTimeout(picking);
     document.removeEventListener('pointerdown', outside, true);
     fieldDock = null;
@@ -1833,6 +1844,7 @@
       el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
       // Nunca se ven dos inputs: el del chat entra cuando este ya salió.
       rise([form], 260);
+      if (compact) resizeComposer(true, 260);
     }
     if (animate && !routeMobile.matches && !input.disabled) input.focus({preventScroll: true});
   }
@@ -2561,8 +2573,10 @@
     el.append(source.querySelector('[data-otp-form]'));
     source.remove();
     const me = otpDock = {el};
-    // Primero entra el mensaje; después el input se transforma.
+    // Primero entra el mensaje; mientras tanto, en web, el input se recoge al ancho de las casillas. Después se transforma.
+    const narrowing = resizeComposer(false);
     wait(calm() ? 0 : 260).then(() => {
+      narrowing?.cancel();
       if (otpDock !== me) return;
       interaction.append(el);
       // El foco pasa antes de ocultar el input: así el teclado no se cierra.
@@ -2583,6 +2597,7 @@
     el.inert = true; el.classList.add('is-leaving');
     el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
     rise([form], 200);
+    resizeComposer(true, 200);
   }
   // Mismo aviso del input del chat: ícono, texto y borde de error. Sin texto, se limpia.
   function otpAlert(form, text = '') {
@@ -2902,7 +2917,7 @@
   function changeArtifactHTML() {
     const t = S.tr, id = t.form, step = t.dirStep === 1 ? 1 : 2, title = esc(changeTitle(id));
     t.vals = t.vals || {}; t.skip = t.skip || {}; t.errors = t.errors || {};
-    const body = cls => `<div class="af-island-change af-dir${cls}" data-island-change="${esc(id)}">${stepsBodyHTML()}</div>`;
+    const body = cls => `<div class="af-island-change af-dir${cls}${stepsReady() ? ' is-ready' : ''}" data-island-change="${esc(id)}">${stepsBodyHTML()}</div>`;
     const map = picksAddress(id) ? mapHTML(false) : id === 'punto' ? '<div class="af-points-slot" data-points-slot></div>' : '';
     if (!map) return body(' af-chg-steps');
     return `<div class="af-trk af-trk-map af-trk-island af-chg-map af-chg-steps${picksAddress(id) ? ` af-chg-dir${mapShown() ? '' : ' is-nomap'}" data-dir-step="${step}` : ''}">${map}<section class="af-trk-panel af-chg-panel af-dir-panel" aria-label="${title}">${body('')}</section></div>`;
@@ -2911,17 +2926,29 @@
     const t = S.tr, id = t.form, F = campos(id), V = t.vals || {}, isCity = f => f[0] === 'ro' && /^ciudad$/i.test(f[1]);
     // Arriba, dónde se entrega hoy; en los cambios sin ubicación, la guía.
     const place = F.find(isCity)?.[2] || (picksAddress(id) ? guideInfo(t.guia)?.route?.split('→').pop().trim() : '') || `Guía ${t.guia}`;
-    const rows = F.map((f, i) => {
-      if (f[0] === 'ro') return isCity(f) ? '' : `<div class="af-dir-box"><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val">${esc(f[2])}</span></div>`;
-      return ['in', 'dd', 'ta'].includes(f[0]) && String(V[i] || '').trim() ? stepBoxHTML(i) : '';
-    }).join('');
+    // Como el resumen del cotizador: etiqueta tenue a la izquierda y dato a la derecha. Los datos que se leen juntos comparten fila
+    // (tipo y número de documento, dirección y complemento) y una línea separa a la persona, la entrega y el pago.
+    const filled = i => ['in', 'dd', 'ta'].includes(F[i]?.[0]) && !!String(V[i] || '').trim();
+    const joins = i => (/^tipo de documento/i.test(F[i]?.[1]) && /^número de documento/i.test(F[i + 1]?.[1])) || (/^direcci/i.test(F[i]?.[1]) && /^complemento/i.test(F[i + 1]?.[1]));
+    const groups = [[]];
+    F.forEach((f, i) => {
+      if (f[0] === 'h' || (id === 'vecino' && i === pinIndex(id)) || /^medio de pago$/i.test(f[1])) groups.push([]);
+      if (joins(i - 1)) return;
+      const label = joins(i) && /^tipo/i.test(f[1]) ? 'Documento' : f[1];
+      const values = f[0] === 'ro' ? (isCity(f) ? [] : [`<span class="af-dir-box"><span class="af-dir-val">${esc(f[2])}</span></span>`])
+        : [i, joins(i) ? i + 1 : -1].filter(filled).map(stepBoxHTML);
+      if (values.length) groups.at(-1).push(`<div class="af-dir-row" data-dir-row="${i}"><span class="af-dir-lbl">${esc(label)}</span><span class="af-dir-vals">${values.join('<span class="af-dir-dot" aria-hidden="true">·</span>')}</span></div>`);
+    });
+    const rows = groups.filter(group => group.length).map(group => `<div class="af-dir-rows">${group.join('')}</div>`).join('');
     const ask = t.sent ? '' : stepAsk();
     return `<div class="af-dir-head"><span>${esc(place)}</span><strong>${esc(changeTitle(id))}</strong></div>${rows}${ask ? `<p class="af-dir-ask">${esc(ask)}</p>` : ''}`;
   }
   function stepBoxHTML(i) {
     const f = campos(S.tr.form)[i], val = String(S.tr.vals?.[i] || '').trim();
-    return `<div class="af-dir-box" data-dir-box="${i}"${editAttrs(i, f[1], val)}><span class="af-dir-lbl">${esc(f[1])}</span><span class="af-dir-val${f[0] === 'ta' ? ' is-text' : ''}">${esc(val)}</span></div>`;
+    return `<span class="af-dir-box" data-dir-box="${i}"${editAttrs(i, f[1], val)}><span class="af-dir-val${f[0] === 'ta' ? ' is-text' : ''}">${esc(val)}</span></span>`;
   }
+  // Resumen completo: en los términos y ya enviado lleva el resplandor accent de los artifacts finales.
+  const stepsReady = () => !!S.tr.sent || !!(fieldDock?.x || nextDockField() || CONFIRM).confirm;
   // Lo que se pide ahora: el dato que muestra el input o, sin input, el que falta.
   function stepAsk() {
     const x = fieldDock?.x || nextDockField() || CONFIRM;
@@ -2948,6 +2975,8 @@
     if (!root || !S.tr?.form) return;
     const body = root.matches('.af-dir') ? root : root.querySelector('.af-dir'), panel = root.querySelector('.af-dir-panel') || root;
     const before = new Map([...body.querySelectorAll('[data-dir-box]')].map(box => [box.dataset.dirBox, box.querySelector('.af-dir-val').textContent]));
+    const rowsBefore = new Set([...body.querySelectorAll('[data-dir-row]')].map(row => row.dataset.dirRow));
+    body.classList.toggle('is-ready', stepsReady());
     const askBefore = body.querySelector('.af-dir-ask')?.textContent || '';
     const picking = body.querySelector('[data-dir-box].is-picking')?.dataset.dirBox;
     const html = stepsBodyHTML();
@@ -2966,7 +2995,7 @@
         const enter = (node, delay = 0) => node.animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
         body.querySelectorAll('[data-dir-box]').forEach(box => {
           const old = before.get(box.dataset.dirBox), value = box.querySelector('.af-dir-val');
-          if (old == null) enter(box, 60); else if (old !== value.textContent) enter(value);
+          if (old == null) enter(rowsBefore.has(box.closest('[data-dir-row]').dataset.dirRow) ? box : box.closest('[data-dir-row]'), 60); else if (old !== value.textContent) enter(value);
         });
         const ask = body.querySelector('.af-dir-ask');
         if (ask && ask.textContent !== askBefore) enter(ask, 120);
