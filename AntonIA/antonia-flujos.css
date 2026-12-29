@@ -2087,6 +2087,11 @@ body .af-dir.af-island-change { display: flex; flex-direction: column; gap: 16px
 /* Mientras el pin elige la dirección, el panel ocupa hasta la mitad de la tarjeta y sus datos se deslizan: el mapa queda a la vista. */
 body .af-chg-steps[data-dir-step] .af-trk-panel.af-dir-panel { max-height: 68%; }
 body .af-chg-steps[data-dir-step="1"] .af-trk-panel.af-dir-panel { max-height: 50%; }
+/* Vecino y destinatario: sin mapa mientras se piden los datos de la persona. El mapa queda detrás, con su alto final, y aparece con la dirección. */
+.af-trk.af-trk-map.af-chg-dir > .af-map-wrap { bottom: auto; height: var(--map-h, 100%); transition: opacity .42s ease, visibility 0s; }
+.af-trk.af-trk-map.af-chg-dir.is-nomap { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
+.af-trk.af-trk-map.af-chg-dir.is-nomap > .af-map-wrap { visibility: hidden; opacity: 0; transition: opacity .3s ease, visibility 0s .3s; }
+body .af-chg-steps.is-nomap[data-dir-step] .af-trk-panel.af-dir-panel { position: relative; flex: none; max-height: var(--map-h, none); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .af-dir-panel.is-scrolled { -webkit-mask-image: linear-gradient(transparent, #000 44px); mask-image: linear-gradient(transparent, #000 44px); }
 body .af-dir .af-dir-ask { margin: 0; color: #fefefe; font: 400 14px/18px "Roboto", Arial, sans-serif; }
 /* Mientras el mapa se mueve, la Dirección se atenúa hasta que llega la calle a la que apunta el pin. */

@@ -1326,6 +1326,14 @@
   };
   // Cambios que piden una dirección: llevan el mapa del envío de fondo y el pin sirve para elegirla.
   const picksAddress = id => ['dir', 'ciudad', 'dest', 'vecino'].includes(id);
+  // El mapa solo se ve mientras se pide la dirección. Los cambios que empiezan por los datos de una persona (vecino y destinatario)
+  // muestran una tarjeta sin mapa hasta llegar a la dirección, y la recuperan en los términos.
+  const mapShown = () => {
+    const id = S.tr?.form;
+    if (!['dest', 'vecino'].includes(id)) return true;
+    const x = S.tr.sent ? CONFIRM : fieldDock?.x || nextDockField() || CONFIRM;
+    return !x.confirm && x.i >= pinIndex();
+  };
   const isCityField = f => f[0] === 'dd' && /^ciudad$/i.test(f[1]);
   // Índice del dato que se elige con el pin (−1 si el cambio no lo tiene).
   const pinIndex = (id = S.tr?.form) => picksAddress(id) ? campos(id).findIndex(f => f[0] === 'in' && /^direcci/i.test(f[1])) : -1;
@@ -1570,7 +1578,7 @@
     function growDock(node, from, duration, extra = [{}, {}]) {
       const to = node.offsetHeight, timing = {duration, easing: 'cubic-bezier(.32, .72, 0, 1)'};
       const cardFrom = trackPanelH, card = cardFrom && fitTrackIsland();
-      if (card && trackPanelH !== cardFrom) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
+      if (card && trackPanelH !== cardFrom && !card.matches('.is-nomap, .is-switching')) card.animate([{height: `${cardFrom}px`}, {height: `${trackPanelH}px`}], timing);
       node.animate([{height: `${from}px`, ...extra[0]}, {height: `${to}px`, ...extra[1]}], timing);
     }
     // Términos y «Modificar envío» (Figma 5329:12758). Desde cualquier dato, la caja del input se convierte en el botón:
@@ -2108,7 +2116,8 @@
       if (run !== followRun) return;
       if (artifactEl() !== el) { following = false; return; }
       const t = performance.now() - t0, off = artifactOffset(el);
-      from ??= off;
+      // Mientras el mapa se abre o se recoge, la distancia al input no cambia ni un cuadro.
+      if (el.querySelector('.is-switching')) from = 0; else from ??= off;
       const move = off - (calm() ? 0 : from * (1 - Math.min(1, t / 460)) ** 3);
       if (Math.abs(move) > .5) { markProgramScroll(200); conv.scrollTo({top: conv.scrollTop + move, behavior: 'instant'}); }
       if (t < ms) requestAnimationFrame(tick); else following = false;
@@ -2122,6 +2131,11 @@
     followRun++; artifactHeld = following = false;
   }, {passive: true});
   // Sigue tu envío ocupa el ancho del input y todo el alto libre entre el header y el input, en cualquier pantalla.
+  // Sin mapa a la vista, la tarjeta mide lo que ocupan sus datos; el mapa conserva su alto para abrirse sin recargar.
+  function sizeTrack(trk) {
+    trk.style.setProperty('--map-h', `${trackPanelH}px`);
+    trk.style.height = trk.classList.contains('is-nomap') ? 'auto' : `${trackPanelH}px`;
+  }
   function fitTrackIsland() {
     const trk = floatIsland.element.hidden || !floatIsland.element.isConnected ? null : floatIsland.element.querySelector('.af-trk-map');
     if (!trk) return null;
@@ -2130,7 +2144,7 @@
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
     // La tarjeta ocupa todo el alto disponible: 10 px bajo el header, 24 px sobre el input y 1 px de borde a cada lado.
     trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 12 - ARTIFACT_GAP));
-    trk.style.height = `${trackPanelH}px`;
+    sizeTrack(trk);
     const width = composerEl?.querySelector('.composer-row')?.getBoundingClientRect().width;
     if (width > 0) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
     return trk;
@@ -2843,7 +2857,7 @@
     const body = cls => `<div class="af-island-change af-dir${cls}" data-island-change="${esc(id)}">${stepsBodyHTML()}</div>`;
     const map = picksAddress(id) ? mapHTML(false) : id === 'punto' ? '<div class="af-points-slot" data-points-slot></div>' : '';
     if (!map) return body(' af-chg-steps');
-    return `<div class="af-trk af-trk-map af-trk-island af-chg-map af-chg-steps${picksAddress(id) ? ` af-chg-dir" data-dir-step="${step}` : ''}">${map}<section class="af-trk-panel af-chg-panel af-dir-panel" aria-label="${title}">${body('')}</section></div>`;
+    return `<div class="af-trk af-trk-map af-trk-island af-chg-map af-chg-steps${picksAddress(id) ? ` af-chg-dir${mapShown() ? '' : ' is-nomap'}" data-dir-step="${step}` : ''}">${map}<section class="af-trk-panel af-chg-panel af-dir-panel" aria-label="${title}">${body('')}</section></div>`;
   }
   function stepsBodyHTML() {
     const t = S.tr, id = t.form, F = campos(id), V = t.vals || {}, isCity = f => f[0] === 'ro' && /^ciudad$/i.test(f[1]);
@@ -2889,8 +2903,15 @@
     const askBefore = body.querySelector('.af-dir-ask')?.textContent || '';
     const picking = body.querySelector('[data-dir-box].is-picking')?.dataset.dirBox;
     const html = stepsBodyHTML();
+    // El mapa se abre al pedir la dirección y se recoge al terminarla: la tarjeta crece o se encoge en el mismo lugar.
+    const toggles = root.matches('.af-chg-dir') && root.classList.contains('is-nomap') === mapShown(), cardFrom = toggles ? root.offsetHeight : 0;
+    if (toggles) {
+      root.getAnimations().forEach(animation => animation.cancel());
+      root.classList.toggle('is-nomap', !mapShown());
+      if (trackPanelH) sizeTrack(root);
+    }
     if (body.innerHTML !== html) {
-      const from = panel.offsetHeight;
+      const from = toggles ? 0 : panel.offsetHeight;
       body.innerHTML = html;
       if (picking != null) body.querySelector(`[data-dir-box="${picking}"]`)?.classList.add('is-picking');
       if (!calm()) {
@@ -2906,6 +2927,12 @@
       root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
       animateTrackPanel(panel, from);
     } else root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
+    if (toggles && !calm()) {
+      const opening = !root.classList.contains('is-nomap');
+      root.classList.add('is-switching');
+      const grow = root.animate([{height: `${cardFrom}px`, offset: 0}, ...(opening ? [] : [{height: `${root.offsetHeight}px`}])], {duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      grow.onfinish = grow.oncancel = () => root.classList.remove('is-switching');
+    }
     // Con muchos datos, el panel se desliza hasta lo que se pide ahora.
     const toEnd = () => { if (panel !== root) panel.scrollTop = panel.scrollHeight; };
     toEnd(); setTimeout(toEnd, 400);
@@ -3196,7 +3223,7 @@
       }
       riseIsland();
       mountPointsMap();
-      if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) trkEl.style.height = `${trackPanelH}px`; }
+      if (trackPanelH) { const trkEl = floatIsland.element.querySelector('.af-trk-map'); if (trkEl) sizeTrack(trkEl); }
       else if (floatIsland.element.querySelector('.af-chg-map')) requestAnimationFrame(fitTrackIsland);
       updateDockTitle();
       return;
