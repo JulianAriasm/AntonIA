@@ -489,7 +489,7 @@ body #home.is-chat::after { background: linear-gradient(0deg, #0a0a0a 0%, rgba(1
   overflow-wrap: anywhere;
 }
 .message-user p { margin: 0; white-space: pre-wrap; }
-.message-user time { align-self: flex-end; color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); font: normal 400 12px/16px var(--font); font-variant-numeric: tabular-nums; }
+.message-user time { align-self: flex-end; color: var(--color-ds-text-neutral-disabled-on-canva, #898e98); font: normal 400 12px/16px var(--font); font-variant-numeric: tabular-nums; }
 
 .intro {
   width: 100%;
@@ -1424,10 +1424,10 @@ dialog p {
 .af-island-info { border:0; padding:0; background:none; color:inherit; line-height:0; }
 
 .af-island-route { display:flex; align-items:center; gap:8px; margin-top:16px; }
-.af-island-route > button:not(.af-island-swap) { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; min-width:0; min-height:60px; padding:0 16px; border:.5px solid #7e8187; border-radius:24px; background:transparent; color:#fefefe; text-align:left; white-space:nowrap; overflow:hidden; font:var(--af-weight-regular) var(--af-size-lg)/var(--af-line-xl) var(--af-font-family); }
+.af-island-route > button:not(.af-island-swap) { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; min-width:0; min-height:60px; padding:0 16px; border:1px solid #7e8187; border-radius:24px; background:transparent; color:#fefefe; text-align:left; white-space:nowrap; overflow:hidden; font:var(--af-weight-regular) var(--af-size-lg)/var(--af-line-xl) var(--af-font-family); }
 .af-island-route button span { flex:none; color:#adb0b4; }
-.af-island-swap { flex:none; width:48px; height:48px; border:.5px solid #7e8187; border-radius:50%; background:transparent; }
-.af-island-city-popup { position:absolute; z-index:1; top:calc(100% + 16px); left:0; width:100%; box-sizing:border-box; padding:8px; border:.5px solid #45484d; border-radius:24px; background:#1d1c1c; box-shadow:0 16px 32px rgba(0,0,0,.35); }
+.af-island-swap { flex:none; width:48px; height:48px; border:1px solid #7e8187; border-radius:50%; background:transparent; }
+.af-island-city-popup { position:absolute; z-index:1; top:calc(100% + 16px); left:0; width:100%; box-sizing:border-box; padding:8px; border:1px solid #45484d; border-radius:24px; background:#1d1c1c; box-shadow:0 16px 32px rgba(0,0,0,.35); }
 .af-island-city-popup label { display:flex; align-items:center; gap:8px; padding:8px 12px; }
 .af-island-city-popup input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#fefefe; font:inherit; }
 .af-island-city-list { max-height:min(228px, 40dvh); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#7e8187 transparent; }
@@ -1452,7 +1452,7 @@ dialog p {
 .af-island-service-summary b,.af-island-service-summary strong { font-size:var(--af-size-md); line-height:var(--af-line-lg); font-weight:var(--af-weight-semibold); }
 .af-island-service-prompt { margin:16px 0 12px; color:var(--white); font-size:var(--af-size-md); line-height:var(--af-line-lg); font-weight:var(--af-weight-semibold); }
 .af-island-options { display:grid; gap:8px; max-height:min(56dvh, 440px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#7e8187 transparent; }
-.af-island-option { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 12px; border:.5px solid #45484d; border-radius:16px; background:transparent; color:#fefefe; text-align:left; }
+.af-island-option { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 12px; border:1px solid #45484d; border-radius:16px; background:transparent; color:#fefefe; text-align:left; }
 .af-island-option:hover,.af-island-option:focus-visible { border-color:#aeb1b5; }
 .af-island-option > span:nth-last-of-type(1) { display:flex; flex:1; flex-direction:column; gap:2px; min-width:0; }
 .af-island-option b { font-weight:var(--af-weight-semibold); }
@@ -1461,7 +1461,7 @@ dialog p {
 .af-island-radio { width:17px; height:17px; flex:none; border:1px solid #adb0b4; border-radius:50%; }
 .af-island-option img { flex:none; }
 .af-island-parcel-options { gap:0; }
-.af-island-parcel-options .af-island-option { min-height:80px; padding:12px 0; border:0; border-bottom:.5px solid #45484d; border-radius:0; gap:16px; }
+.af-island-parcel-options .af-island-option { min-height:80px; padding:12px 0; border:0; border-bottom:1px solid #45484d; border-radius:0; gap:16px; }
 .af-island-parcel-options .af-island-option:last-child { border-bottom:0; }
 .af-island-parcel-options .af-island-option:hover,.af-island-parcel-options .af-island-option:focus-visible { border-color:#45484d; }
 .af-island-option-copy { display:flex; flex:1; flex-direction:column; gap:2px; min-width:0; }
@@ -1471,7 +1471,7 @@ dialog p {
 .af-island-option-weight { color:var(--af-accent-soft); font-size:var(--af-size-sm); line-height:var(--af-line-lg); }
 .af-island-option-detail { color:var(--body); font-size:var(--af-size-md); line-height:var(--af-line-lg); }
 .af-island-service-options { gap:0; max-height:min(56dvh, 280px); padding-right:12px; scrollbar-color:#fefefe transparent; }
-.af-island-service-options .af-island-option { min-height:60px; padding:10px 0; border:0; border-bottom:.5px solid #45484d; border-radius:0; gap:16px; }
+.af-island-service-options .af-island-option { min-height:60px; padding:10px 0; border:0; border-bottom:1px solid #45484d; border-radius:0; gap:16px; }
 .af-island-service-options .af-island-option:last-child { border-bottom:0; }
 .af-island-service-options .af-island-option:hover,.af-island-service-options .af-island-option:focus-visible { border-color:#45484d; }
 .af-island-service-copy { display:flex; flex:1; flex-direction:column; gap:2px; min-width:0; }
@@ -1513,7 +1513,7 @@ dialog p {
 .af-island-fees[hidden] { display:none; }
 .af-island-fees > div { display:flex; width:100%; align-items:baseline; justify-content:space-between; gap:16px; }
 .af-island-fees span:last-child { color:#dbdde0; font-size:var(--af-size-sm); line-height:var(--af-line-lg); font-weight:var(--af-weight-regular); white-space:nowrap; }
-.af-island-days { padding:5px 10px; border:.5px solid #7e8187; border-radius:99px; font-size:var(--af-size-sm); }
+.af-island-days { padding:5px 10px; border:1px solid #7e8187; border-radius:99px; font-size:var(--af-size-sm); }
 .af-island-total { min-height:36px; font-size:var(--af-size-md); line-height:var(--af-line-lg); color:#dbdde0; }
 .af-island-total b { font-size:var(--af-size-3xl); line-height:28px; font-weight:var(--af-weight-semibold); }
 .af-island-total-end { display:inline-flex; align-items:center; gap:8px; }
@@ -3234,7 +3234,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
     <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261229-resumen4">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261229-accent1">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
 
 <style data-source="input-compacto">
@@ -3268,7 +3268,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <script src="assets/municipios-coordenadas.js?v=20261228-1"></script>
 <script src="js/float-island.js?v=20261214-mod1"></script>
 <script src="js/otp-morph.js?v=20261229-paquete5"></script>
-<script src="js/antonia-flujos.js?v=20261229-resumen4"></script>
+<script src="js/antonia-flujos.js?v=20261229-accent1"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
 <script src="js/home-typing.js?v=20261218-in1"></script>
 <script src="js/input-autosize.js?v=20261228-web1"></script>

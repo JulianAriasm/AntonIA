@@ -3326,7 +3326,7 @@
     }).join('') : '<p class="af-island-empty">No encontramos esa ciudad.</p>';
   }
   /* ======== Resumen de la cotización ========
-     Se despliega desde detrás del input y queda pegado a él, al 90 % de su ancho, mientras el chat se desplaza por detrás. Al
+     Se despliega desde detrás del input y queda pegado a él, al 95 % de su ancho, mientras el chat se desplaza por detrás. Al
      cerrarlo (con la ✕ o al escribir otra cosa) queda el input solo y, en el chat, una línea que lo vuelve a abrir. */
   const QUOTE_TUCK = 24; // Lo que se esconde detrás del input.
   // Una entrada por cotización: conserva sus datos aunque después se empiece otra.
