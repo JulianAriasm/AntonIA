@@ -1975,6 +1975,8 @@ body .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel .af-track-meta { j
   /* Los datos del cambio van en columnas: el panel queda más bajo y se ve más mapa. */
   body .af-dir-panel .af-dir.af-island-change { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   body .af-dir-panel .af-dir > :is(.af-dir-head, .af-dir-ask) { grid-column: 1 / -1; }
+  /* «Modificar envío» abraza su texto, alineado a la izquierda con los datos; en celular ocupa todo el ancho. */
+  body .float-island .af-trk-map .af-trk-panel > .af-cta { align-self: flex-start; width: fit-content; padding-inline: 24px; }
   /* La atribución del mapa sube con el panel para no quedar detrás. */
   .af-trk-map .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet, 0px) + 16px); transition: bottom .38s cubic-bezier(.32, .72, 0, 1); }
 }
