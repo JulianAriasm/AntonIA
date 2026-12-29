@@ -1872,14 +1872,14 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
 .af-route-dock .af-card.af-quote-card.af-route-card { box-sizing: border-box; width: 100%; padding: 0; gap: 0; border: 0; border-radius: 12px; background: none; }
 .af-route-dock .af-route-card > * { flex: none; }
 .af-route-dock .af-route-fields.is-morphing input { caret-color: transparent; }
-.af-route-dock .af-route-field { cursor: text; }
-.af-route-dock .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
-.af-route-dock .af-route-field:has([aria-expanded="true"]) img { transform: rotate(180deg); }
-.af-route-dock .af-route-field.is-open:has([aria-expanded="false"]) img { transform: none; }
+:is(.af-route-dock, .af-step) .af-route-field { cursor: text; }
+:is(.af-route-dock, .af-step) .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+:is(.af-route-dock, .af-step) .af-route-field:has([aria-expanded="true"]) img { transform: rotate(180deg); }
+:is(.af-route-dock, .af-step) .af-route-field.is-open:has([aria-expanded="false"]) img { transform: none; }
 /* 16 px al escribir: con menos, iOS hace zoom al enfocar. El placeholder conserva los 14 px del diseño. */
-.af-route-dock input.af-route-value { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; text-overflow: ellipsis; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/20px var(--font, "Roboto", sans-serif); }
-.af-route-dock input.af-route-value::placeholder { color: var(--color-ds-text-field-label, #e4e7ea); font-size: 14px; opacity: 1; transition: color .24s var(--ease-out); }
-.af-route-dock input.af-route-value:focus::placeholder { color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); }
+:is(.af-route-dock, .af-step) input.af-route-value { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; text-overflow: ellipsis; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/20px var(--font, "Roboto", sans-serif); }
+:is(.af-route-dock, .af-step) input.af-route-value::placeholder { color: var(--color-ds-text-field-label, #e4e7ea); font-size: 14px; opacity: 1; transition: color .24s var(--ease-out); }
+:is(.af-route-dock, .af-step) input.af-route-value:focus::placeholder { color: var(--color-ds-text-neutral-disabled-on-canva, #7e8187); }
 .af-route-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; overflow: hidden; }
 .af-route-menu[hidden] { display: none; }
 .af-route-menu .af-city-list { gap: 4px; }
@@ -1887,16 +1887,16 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
 @media (max-width: 760px) {
   body .af-route-dock .af-route-card .af-route-fields { gap: 6px; }
   body .af-route-dock .af-route-card .af-route-field { gap: 2px; padding-inline: 10px; }
-  .af-route-dock input.af-route-value::placeholder { font-size: 13px; }
+  :is(.af-route-dock, .af-step) input.af-route-value::placeholder { font-size: 13px; }
 }
 @media (max-width: 380px) {
   body .af-route-dock .af-route-card .af-route-field { padding-inline: 8px; }
-  .af-route-dock input.af-route-value::placeholder { font-size: 12px; }
+  :is(.af-route-dock, .af-step) input.af-route-value::placeholder { font-size: 12px; }
 }
 @media (max-width: 350px) {
   body .af-route-card .af-route-fields { gap: 8px; }
   body .af-route-card .af-route-field { gap: 4px; padding-inline: 8px; }
-  .af-route-dock input.af-route-value::placeholder { font-size: 12px; }
+  :is(.af-route-dock, .af-step) input.af-route-value::placeholder { font-size: 12px; }
 }
 
 /* Cotizador · tipo y tamaño de envío, y servicio: sin contenedor, una tarjeta con stroke por opción (ícono en círculo, nombre y
@@ -2207,8 +2207,53 @@ body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto
   #home { --dock-y: 24px; --dock-l: 24px; --dock-r: 52px; }
   .af-otp-dock .af-otp, .af-field-dock.is-plain .af-field-box.is-opts, .af-field-dock .af-field-confirm { width: var(--input-compact); max-width: 100%; }
   #home.is-chat > .interaction > :is(.af-otp-dock, .af-field-dock.is-compact) { width: calc(var(--input-compact) + var(--dock-l) + var(--dock-r)); max-width: 100%; }
-  .af-field-dock.is-plain .af-field-copy input::placeholder, .af-route-dock input.af-route-value::placeholder { font-size: 16px; }
+  .af-field-dock.is-plain .af-field-copy input::placeholder, :is(.af-route-dock, .af-step) input.af-route-value::placeholder { font-size: 16px; }
 }
 /* Los datos del resumen se tocan para corregirlos en el input. */
 [data-edit-field] { cursor: pointer; }
 [data-edit-field]:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+
+/* Pasos resueltos: resumen cerrado con la respuesta; al abrirlo, el mismo componente vuelve a estar activo. Usa el contenedor de
+   las demás tarjetas del chat y la jerarquía de los resúmenes: etiqueta tenue a la izquierda y dato a la derecha. */
+.af-step { box-sizing: border-box; width: min(100%, 600px); overflow: hidden; border: 1px solid #28292c; border-radius: 24px; background: #0c0c0d; font-family: "Roboto", Arial, sans-serif; }
+.af-step-head { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 56px; margin: 0; padding: 12px 20px; border: 0; border-radius: 24px; background: transparent; color: #fefefe; text-align: left; cursor: pointer; }
+.af-step-name { flex: none; color: #8a8c97; font: 400 12px/16px "Roboto", Arial, sans-serif; }
+.af-step-value { flex: 1; min-width: 0; color: #fefefe; font: 500 14px/18px "Roboto", Arial, sans-serif; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.af-step-head svg { flex: none; color: #adb0b4; transition: transform .42s cubic-bezier(.32, .72, 0, 1), color .24s var(--ease-out); }
+.af-step-head:hover svg { color: #fefefe; }
+.af-step.is-open > .af-step-head svg { transform: rotate(180deg); }
+.af-step-head:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: -3px; }
+.af-step.is-past > .af-step-head { cursor: default; }
+.af-step.is-past > .af-step-head svg { display: none; }
+.af-step-body, .af-step-menu { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .42s cubic-bezier(.32, .72, 0, 1), opacity .24s var(--ease-out); }
+.af-step.is-open > .af-step-body, .af-step-menu.is-open { grid-template-rows: 1fr; opacity: 1; }
+.af-step-body > .af-step-in, .af-step-menu > div { min-height: 0; overflow: hidden; }
+/* El aire inferior va dentro del contenido para que cerrado no ocupe lugar. */
+.af-step-in::after { content: ''; display: block; height: 20px; }
+/* Dentro del resumen, el componente va sin su contenedor: ya lo da el paso. */
+#conversation .af-step .af-card.af-quote-card.af-quote-card { box-sizing: border-box; width: auto; max-width: none; margin: 0 20px; padding: 0; border: 0; border-radius: 0; background: none; }
+#conversation .af-step .af-quote-card[data-track-card="role"] :is(.af-qcard-head, .af-track-card-title) { display: none; }
+.af-step .af-qcard-sub, .af-step .af-chg-head, .af-step .af-route-field img { flex-shrink: 0; }
+.af-step-menu > div { border-radius: 12px; }
+.af-step-menu .af-city-list { box-sizing: border-box; max-height: 262px; gap: 4px; margin-top: 12px; padding: 8px; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; }
+.af-step-menu .af-city-option.is-active { background: rgba(254, 254, 254, .08); }
+.af-step .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+.af-step .af-route-fields { margin: 0; }
+/* El halo del focus cabe dentro del recorte del paso. */
+.af-step .af-route-card { padding-top: 4px !important; }
+.af-step-value-form { display: flex; flex-direction: column; gap: 8px; margin: 4px 20px 0; }
+.af-step-value-form .af-field-box { min-height: 56px; padding: 11px 11px 11px 19px; border-color: #28292c; background: #0c0c0d; }
+.af-step-value-form .af-field-box:focus-within { border-color: var(--field-active, #7e4fff); }
+.af-step-value-form .af-field-box.is-error { border-color: #d62b2b; }
+.af-step-value-form input { flex: 1; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: #fefefe; font: 400 16px/22px var(--font, "Roboto", sans-serif); font-variant-numeric: tabular-nums; }
+.af-step-value-form .af-field-send { width: 32px; height: 32px; }
+.af-step-value-form .af-field-error[hidden] { display: none; }
+#conversation .af-step .af-pick[aria-pressed="true"] { border-color: transparent; background: rgb(77 43 214 / .2); color: #fefefe; }
+#conversation .af-step .af-chg-card[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--field-active, #7e4fff); }
+@media (max-width: 760px) {
+  .af-step-head { padding-inline: 16px; gap: 10px; }
+  #conversation .af-step .af-card.af-quote-card.af-quote-card, .af-step-value-form { margin-inline: 16px; }
+  body .af-step .af-route-card .af-route-fields { gap: 6px; }
+  body .af-step .af-route-card .af-route-field { gap: 2px; padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .af-step-body, .af-step-menu, .af-step-head svg { transition: none; } }

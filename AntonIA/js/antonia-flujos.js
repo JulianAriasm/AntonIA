@@ -335,9 +335,13 @@
     }).join('');
     return `<div class="af-card af-quote-card af-parcel-card" data-quote-step="2"><div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options role="group" aria-label="Tipo y tamaño del envío">${rows}</div></div></div>`;
   }
+  function parcelItem(size) {
+    const dims = size.dims?.slice() || null, vol = dims ? dims[0] * dims[1] * dims[2] / 5000 : 0;
+    return {name: size.label, kg: size.max, weightLabel: size.weight, dims, vol, bill: Math.max(size.max, vol)};
+  }
   function finishParcel(item) {
     S.d.item = item; S.step = 3;
-    conv.querySelectorAll('[data-parcel-options] button').forEach(button => { button.disabled = true; });
+    conv.querySelectorAll('[data-parcel-options] button').forEach(button => { if (!button.closest('.af-step')) button.disabled = true; });
     if (S.d.value != null) return confirmQuoteDetails(S.d.value);
     agent(ask.value, [], [{t: 'quote-controls'}]);
   }
@@ -949,6 +953,12 @@
   cityTrack.addEventListener('pointerdown', e => { if (e.target === cityTrack) cityList.scrollTop = (e.clientY - cityTrack.getBoundingClientRect().top - cityThumb.offsetHeight / 2) / Math.max(1, cityTrack.clientHeight - cityThumb.offsetHeight) * (cityList.scrollHeight - cityList.clientHeight); });
   const findCities = text => { const search = norm(text.trim()); return cityOptions.filter(city => norm(`${city.name}, ${city.department}`).includes(search)); };
   const cityLabel = city => `${city.name}, ${city.department}`;
+  // Primero la ciudad escrita tal cual, luego la palabra completa y las que empiezan igual: «cali» muestra Santiago de Cali antes que California.
+  function searchCities(text) {
+    const search = norm(text.trim()), found = findCities(text);
+    const rank = city => { const name = norm(city.name); return name === search ? 0 : name.split(/[\s,]+/).includes(search) ? 1 : name.startsWith(search) ? 2 : 3; };
+    return search ? found.sort((a, b) => rank(a) - rank(b)) : found;
+  }
   const cityValue = city => cityCounts[norm(city.name)] > 1 ? cityLabel(city) : city.name;
 
   /* ======== Origen y destino en móvil · Figma 4093:89858 ========
@@ -1041,7 +1051,7 @@
     const render = (text = '') => {
       if (me.holding) return;
       const both = wholeRoute(text);
-      const options = (both ? [both] : findCities(text)).map(city => {
+      const options = (both ? [both] : searchCities(text)).map(city => {
         const option = document.createElement('button');
         option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1;
         option.setAttribute('role', 'option');
@@ -1093,7 +1103,7 @@
       const own = closing;
       own.onfinish = () => { if (closing !== own) return; menu.hidden = true; closing = null; own.cancel(); };
     };
-    const finish = route => { unmountRouteDock(); userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route); };
+    const finish = route => { S.d.route = route; unmountRouteDock(); userBubble(`Envío ${route.o} → ${route.d}`); completeRoute(route); };
     const pick = option => {
       if (S.busy || !me.key || me.holding) return;
       const key = me.key, value = option.dataset.city;
@@ -1206,20 +1216,14 @@
     keyboardSettled(alive).then(async open => { if (!open || !alive()) return; await narrow(); if (alive()) transform(); else narrowing?.cancel(); });
     return true;
   }
-  // Devuelve el input del chat a su lugar y, con keep, la tarjeta a la conversación.
+  // Devuelve el input del chat a su lugar y, con keep, deja el resumen de la ruta en la conversación.
   function unmountRouteDock(animate = true, keep = true) {
     if (!routeDock) return;
     const {el, marker} = routeDock;
     const shown = el.isConnected;
     routeDock = null;
     home.classList.remove('is-route-entry');
-    if (!keep) marker.remove();
-    else if (marker.isConnected) {
-      const holder = document.createElement('div'); holder.innerHTML = routeCard(null);
-      const card = holder.firstElementChild;
-      marker.replaceWith(card);
-      if (animate) rise([card]);
-    }
+    if (keep && S.d.route) foldStep('route', marker, routeEditor()); else marker.remove();
     if (!shown) return; // Todavía no reemplazaba al input.
     if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
     el.inert = true; el.classList.add('is-leaving');
@@ -1293,8 +1297,8 @@
     if (!source || !host) return;
     // Sin barra a la vista: el paso se resuelve escribiendo la cifra en el input. La tarjeta queda fuera de la página
     // y solo conserva el valor para el formato y la validación.
-    const marker = null;
-    source.remove();
+    const marker = document.createComment('valor declarado');
+    source.replaceWith(marker);
     const el = document.createElement('div');
     el.className = 'af-value-dock';
     el.append(source);
@@ -1333,7 +1337,8 @@
   // Al avanzar, la tarjeta vuelve a la conversación con el valor elegido y la barra se despide.
   function unmountValueDock(animate = true) {
     if (!valueDock) return;
-    const {el} = valueDock;
+    const {el, marker} = valueDock;
+    if (S.d.value != null) foldStep('value', marker, valueEditor()); else marker.remove();
     clearTimeout(valueTypingTimer);
     if (valueWriting) { clearTimeout(valueWriting.timer); valueWriting = null; putInput(''); }
     valueDock = null;
@@ -1496,10 +1501,8 @@
       options[active].scrollIntoView({block: 'nearest'});
     };
     const render = (text = '') => {
-      const {x} = me, search = norm(text.trim()), current = fieldValue(x.i);
-      // Primero la ciudad escrita tal cual, luego la palabra completa y las que empiezan igual: «cali» muestra Santiago de Cali antes que California.
-      const rank = city => { const name = norm(city.name); return name === search ? 0 : name.split(/[\s,]+/).includes(search) ? 1 : name.startsWith(search) ? 2 : 3; };
-      const rows = (search ? findCities(text).sort((a, b) => rank(a) - rank(b)) : findCities(text)).map(city => [cityValue(city), cityLabel(city)]);
+      const {x} = me, current = fieldValue(x.i);
+      const rows = searchCities(text).map(city => [cityValue(city), cityLabel(city)]);
       const options = rows.map(([value, name], i) => {
         const option = document.createElement('button');
         option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1; option.id = `af-field-option-${i}`;
@@ -2003,7 +2006,6 @@
         if (editingEarlier) {
           S.d.route = targetRoute;
           routeDraft = {...targetRoute};
-          collapseQuoteCard(card);
           recalculateQuoteFromEdit();
         } else if (routeDraft.o && routeDraft.d) {
           const route = {...routeDraft};
@@ -2054,36 +2056,259 @@
   window.addEventListener('resize', positionCityPopup);
   window.visualViewport?.addEventListener('resize', positionCityPopup);
 
-  function collapseQuoteCard(card) {
-    return; // Ningún artifact se cierra: las tarjetas en construcción quedan completas en el chat.
-    if (!card) return;
-    const step = Number(card.dataset.quoteStep);
-    const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : (routeDraft.o && routeDraft.d ? `${routeDraft.o} → ${routeDraft.d}` : 'Origen → Destino');
-    const headRoute = card.querySelector('.af-qcard-head strong');
-    if (headRoute) headRoute.textContent = routeLabel;
-    const sumEl = card.querySelector('.af-qcard-summary');
-    if (sumEl) {
-      if (step === 2 && S.d.item) sumEl.textContent = S.d.item.name;
-      else if (step === 3 && S.d.value != null) sumEl.textContent = fmt(S.d.value);
-      else if (step === 4 && S.quote) sumEl.textContent = S.quote.svc.name;
-      else sumEl.textContent = '';
+  /* ======== Pasos resueltos ========
+     Cada componente ya respondido (ciudades, tipo de envío, valor, servicio, tipo de usuario y cambio) queda en el chat como un
+     resumen cerrado con su respuesta. Al abrirlo vuelve a ser interactivo: elegir otra cosa cambia la decisión, recalcula lo que
+     depende de ella y lo cierra de nuevo. Los de una cotización o verificación anterior quedan solo como registro. */
+  const STEP_NAMES = {route: 'Origen y destino', parcel: 'Tipo de envío', value: 'Valor declarado', service: 'Servicio', role: 'Tipo de usuario', opts: 'Cambio'};
+  let stepCount = 0;
+  const allSteps = () => [...conv.querySelectorAll('.af-step')];
+  const optName = id => id === 'info' ? 'Información del envío' : CAMBIOS[id];
+  function stepValue(el) {
+    const d = S.d;
+    switch (el.dataset.step) {
+      case 'route': return d.route ? `${d.route.o} → ${d.route.d}` : '';
+      case 'parcel': return d.item?.name || '';
+      case 'value': return d.value != null ? fmt(d.value) : '';
+      case 'service': return S.quote?.svc.name || '';
+      case 'role': return S.tr?.role === 'remitente' ? 'Remitente' : 'Destinatario';
+      default: return optName(el.dataset.chosen) || '';
     }
-    card.classList.add('is-collapsed');
-    card.querySelector('[data-toggle-card]')?.setAttribute('aria-expanded', 'false');
   }
-  function collapseTrackingCard(card, summary = '') {
-    return; // Igual que el cotizador: las tarjetas de cambios (rol, código, opciones) quedan completas en el chat.
-    if (!card) return;
-    const sumEl = card.querySelector('.af-qcard-summary');
-    if (sumEl) sumEl.textContent = summary;
-    card.classList.add('is-collapsed');
-    card.querySelector('[data-toggle-card]')?.setAttribute('aria-expanded', 'false');
+  // ¿La decisión todavía se puede cambiar?
+  function stepLive(el) {
+    const kind = el.dataset.step, t = S.tr;
+    if (kind === 'role' || kind === 'opts') {
+      if (!t || t.guia !== el.dataset.guia || !['otp', 'ok'].includes(t.auth)) return false;
+      if (kind === 'opts' && t.auth !== 'ok') return false;
+      return [...conv.querySelectorAll(`[data-track-card="${kind}"]`)].at(-1)?.closest('.af-step') === el;
+    }
+    return VIVO.tipo === 'cotizacion' && S.step > 0 && !t?.guia && Number(el.dataset.serial) === quoteSerial;
   }
+  function syncSteps() {
+    allSteps().forEach(el => {
+      const live = stepLive(el), head = el.querySelector('.af-step-head'), value = el.querySelector('.af-step-value');
+      el.classList.toggle('is-past', !live);
+      head.disabled = !live;
+      if (!live) { if (el.classList.contains('is-open')) setStep(el, false); return; }
+      const text = stepValue(el);
+      if (!text || value.textContent === text) return;
+      const changed = !!value.textContent;
+      value.textContent = text;
+      if (changed && !calm()) value.animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.33, 1, .68, 1)'});
+    });
+  }
+  // node: lo que se reemplaza en el chat; content: lo que se vuelve a ver al abrir el resumen.
+  function foldStep(kind, node, content = node) {
+    if (!node?.isConnected || node.nodeType === 1 && node.closest('.af-step')) return;
+    const el = document.createElement('section'), id = `af-step-${++stepCount}`, from = node.offsetHeight || 0;
+    el.className = 'af-step';
+    Object.assign(el.dataset, {step: kind, serial: quoteSerial, guia: S.tr?.guia || ''});
+    el.innerHTML = `<button type="button" class="af-step-head" data-step-toggle aria-expanded="false" aria-controls="${id}"><span class="af-step-name">${STEP_NAMES[kind]}</span><strong class="af-step-value"></strong><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="af-step-body" id="${id}" inert><div class="af-step-in"></div></div>`;
+    node.replaceWith(el);
+    el.querySelector('.af-step-in').append(content);
+    if (calm()) return el;
+    if (!from) { rise([el]); return el; }
+    // La tarjeta se recoge hasta su resumen; el chat la acompaña y conserva la distancia al input.
+    el.animate([{height: `${from}px`}, {height: `${el.offsetHeight}px`}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+    el.querySelector('.af-step-head').animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: 80, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+    return el;
+  }
+  // Los pasos del cotizador que ya tienen respuesta se cierran cuando llega el siguiente mensaje.
+  function foldAnswered() {
+    conv.querySelectorAll('.af-turn .af-quote-card[data-quote-step]').forEach(card => {
+      const step = Number(card.dataset.quoteStep);
+      if (step === 1 && S.d.route) foldStep('route', card, routeEditor());
+      if (step === 2 && S.d.item) foldStep('parcel', card);
+      if (step === 4 && S.quote) foldStep('service', card);
+    });
+  }
+  function setStep(el, open) {
+    if (open) allSteps().forEach(other => { if (other !== el && other.classList.contains('is-open')) setStep(other, false); });
+    el.classList.toggle('is-open', open);
+    el.querySelector('.af-step-head').setAttribute('aria-expanded', String(open));
+    el.querySelector('.af-step-body').inert = !open;
+    if (artifactHeld) followArtifact(560);
+    if (!open) return;
+    el.querySelectorAll('.af-step-in :is(button, input)').forEach(node => { node.disabled = !!node.dataset.opt && node.dataset.opt !== 'info' && agotado(node.dataset.opt); });
+    const press = (attr, on) => el.querySelectorAll(`[data-${attr}]`).forEach(node => node.setAttribute('aria-pressed', String(on(node.getAttribute(`data-${attr}`)))));
+    press('parcel-size', id => PARCEL_SIZES.find(size => size.id === id)?.label === S.d.item?.name);
+    press('svc', i => SERVICES[i] === S.quote?.svc);
+    press('role', role => role === S.tr?.role);
+    press('opt', id => id === el.dataset.chosen);
+    // El carrusel se abre con el cambio elegido a la vista.
+    const row = el.querySelector('.af-chg-row'), chosen = row?.querySelector('[aria-pressed="true"]');
+    if (chosen) row.scrollTo({left: chosen.offsetLeft - row.firstElementChild.offsetLeft, behavior: 'instant'});
+    el.querySelector('.af-step-in').firstElementChild?.stepReset?.();
+    wait(calm() ? 0 : 480).then(() => { if (el.classList.contains('is-open')) showStep(el); });
+  }
+  // El paso abierto queda a la vista entre el header y el input, aunque esté más arriba en la conversación.
+  function showStep(el) {
+    const top = (siteHeader ? siteHeader.getBoundingClientRect().bottom : 0) + 16, bottom = composerTopY() - ARTIFACT_GAP, rect = el.getBoundingClientRect();
+    const move = rect.top < top || rect.height > bottom - top ? rect.top - top : rect.bottom > bottom ? rect.bottom - bottom : 0;
+    if (Math.abs(move) < 2) return;
+    artifactHeld = false; followEnd = 0;
+    markProgramScroll(800);
+    conv.scrollBy({top: move, behavior: calm() ? 'instant' : 'smooth'});
+  }
+  // La nueva respuesta se ve encendida un momento; luego el paso se cierra y el chat baja a lo que cambió.
+  function commitStep(el) {
+    el.querySelector('.af-step-body').inert = true;
+    recalculateQuoteFromEdit();
+    wait(calm() ? 0 : PICKED_MS).then(() => { setStep(el, false); followArtifact(1200, true); });
+  }
+  function stepClick(event, el) {
+    const target = event.target;
+    if (target.closest('[data-step-toggle]')) { if (!S.busy) setStep(el, !el.classList.contains('is-open')); return; }
+    if (S.busy || !stepLive(el)) return;
+    const choice = target.closest('[data-parcel-size], [data-svc], [data-role], [data-opt]');
+    if (!choice || choice.disabled) return;
+    const same = choice.getAttribute('aria-pressed') === 'true';
+    choice.parentElement.querySelectorAll('[aria-pressed]').forEach(node => node.setAttribute('aria-pressed', String(node === choice)));
+    if (choice.dataset.parcelSize) {
+      const size = PARCEL_SIZES.find(entry => entry.id === choice.dataset.parcelSize);
+      S.d.parcelPreset = size; S.d.item = parcelItem(size);
+      return commitStep(el);
+    }
+    if (choice.dataset.svc) {
+      const i = Number(choice.dataset.svc);
+      S.d.serviceIndex = i; S.quote = {svc: SERVICES[i], p: price(SERVICES[i], S.d)};
+      return commitStep(el);
+    }
+    // Lo mismo que ya estaba elegido: solo se cierra. El cambio se puede volver a empezar si no está en curso.
+    if (same && (choice.dataset.role || S.tr.form === choice.dataset.opt)) return setStep(el, false);
+    setStep(el, false);
+    if (choice.dataset.role) switchRole(choice.dataset.role); else switchOpt(choice.dataset.opt);
+  }
+  // Suelta el cambio en curso: su artifact se quita porque el nuevo lo reemplaza.
+  function dropChange() {
+    const t = S.tr;
+    if (!t.form) return;
+    discardIsland();
+    quoteIslandOpen = false;
+    t.form = null; t.vals = null; t.skip = null; t.errors = null;
+    unmountFieldDock();
+  }
+  // Otro tipo de usuario es otra persona: se vuelve a verificar con el código antes de mostrar sus cambios.
+  function switchRole(role) {
+    const t = S.tr;
+    dropChange(); unmountOtpDock();
+    // El seguimiento ya quedó más arriba en el chat: no se vuelve a abrir debajo de los pasos nuevos.
+    t.quiet = floatIsland.element.hidden || !floatIsland.element.isConnected;
+    t.picking = false; t.auth = 'role';
+    if (routeMobile.matches) { numericSoon = true; syncKeyboard(); input.focus({preventScroll: true}); }
+    userBubble(role === 'remitente' ? 'Remitente' : 'Destinatario');
+    otpStep(role);
+  }
+  function switchOpt(id) { dropChange(); S.tr.picking = true; chooseOpt(id); }
+
+  // Ciudades del resumen: los mismos dos campos del input. La lista sale al digitar, dentro de la tarjeta.
+  function routeEditor() {
+    const el = document.createElement('div'), n = ++stepCount;
+    const field = (key, label) => `<label class="af-route-field af-route-choice"><input class="af-route-value" type="text" role="combobox" placeholder="Ciudad ${label}" aria-label="Ciudad de ${label.toLowerCase()}" aria-expanded="false" aria-controls="af-step-cities-${n}" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-step-city="${key}"><img src="assets/chevron-down.svg" width="16" height="16" alt=""></label>`;
+    el.className = 'af-card af-quote-card af-route-card'; el.dataset.quoteStep = '1';
+    el.innerHTML = `<div class="af-qcard-body"><div class="af-route-fields">${field('o', 'Origen')}${routeSep}${field('d', 'Destino')}</div></div><div class="af-step-menu" inert><div><div class="af-city-list" id="af-step-cities-${n}" role="listbox" aria-label="Ciudades"></div></div></div>`;
+    const menu = el.querySelector('.af-step-menu'), list = el.querySelector('.af-city-list'), inputs = [...el.querySelectorAll('[data-step-city]')];
+    let key = null, active = -1, picking = false;
+    const show = open => {
+      menu.classList.toggle('is-open', open); menu.inert = !open;
+      inputs.forEach(node => node.setAttribute('aria-expanded', String(open && node.dataset.stepCity === key)));
+      if (open) wait(calm() ? 0 : 380).then(() => { const step = el.closest('.af-step'); if (step && menu.classList.contains('is-open')) showStep(step); });
+    };
+    const reset = () => { inputs.forEach(node => { node.value = S.d.route?.[node.dataset.stepCity] || ''; }); show(false); };
+    const setActive = at => {
+      const options = [...list.querySelectorAll('button')];
+      active = options.length ? Math.max(-1, Math.min(options.length - 1, at)) : -1;
+      options.forEach((option, i) => option.classList.toggle('is-active', i === active));
+      options[active]?.scrollIntoView({block: 'nearest'});
+    };
+    const render = text => {
+      const options = searchCities(text).slice(0, 40).map(city => {
+        const option = document.createElement('button');
+        option.type = 'button'; option.className = 'af-city-option'; option.tabIndex = -1; option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false'); option.textContent = cityLabel(city); option.dataset.city = cityValue(city);
+        return option;
+      });
+      if (!options.length) { const empty = document.createElement('p'); empty.className = 'af-city-empty'; empty.textContent = 'No encontramos esa ciudad.'; options.push(empty); }
+      list.replaceChildren(...options); list.scrollTop = 0; setActive(-1);
+    };
+    const pick = option => {
+      const step = el.closest('.af-step');
+      if (!key || picking || S.busy || !stepLive(step)) return;
+      picking = true;
+      lightCity(option);
+      S.d.route = {...S.d.route, [key]: option.dataset.city};
+      routeDraft = {...S.d.route};
+      inputs.find(node => node.dataset.stepCity === key).value = option.dataset.city;
+      commitStep(step);
+      wait(calm() ? 0 : PICKED_MS).then(() => { picking = false; show(false); document.activeElement?.blur?.(); });
+    };
+    el.addEventListener('focusin', event => {
+      const next = event.target.dataset.stepCity;
+      if (!next) return;
+      if (key && key !== next && el.querySelector('.is-open')) passAccent(el.querySelector('.af-route-fields'), key, next);
+      key = next;
+      inputs.forEach(node => { node.parentElement.classList.toggle('is-open', node === event.target); if (node !== event.target) node.value = S.d.route?.[node.dataset.stepCity] || ''; });
+      event.target.select(); show(false);
+    });
+    el.addEventListener('focusout', () => setTimeout(() => {
+      if (el.contains(document.activeElement) || !document.hasFocus() || picking) return;
+      inputs.forEach(node => node.parentElement.classList.remove('is-open'));
+      key = null; reset();
+    }, 0));
+    el.addEventListener('input', event => { const text = event.target.value.trim(); if (text) render(text); show(!!text); });
+    el.addEventListener('keydown', event => {
+      const open = menu.classList.contains('is-open');
+      if (event.key === 'Escape') { event.stopPropagation(); event.target.blur(); return; }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); if (open) setActive(event.key === 'ArrowDown' ? active + 1 : Math.max(0, active - 1)); return; }
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      const options = open ? list.querySelectorAll('button') : [], option = options[active] || options[0];
+      if (option) pick(option);
+    });
+    list.addEventListener('mousedown', event => event.preventDefault());
+    list.addEventListener('click', event => { const option = event.target.closest('button'); if (option) pick(option); });
+    el.stepReset = reset;
+    return el;
+  }
+  // Valor declarado del resumen: el mismo input de los datos, con su formato y su rango.
+  function valueEditor() {
+    const el = document.createElement('form'), n = ++stepCount;
+    el.className = 'af-step-value-form'; el.noValidate = true;
+    el.innerHTML = `<label class="af-field-box"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Valor declarado" aria-describedby="af-step-error-${n}"><button type="submit" class="af-field-send" aria-label="Guardar valor declarado"><img src="assets/send.svg" width="16" height="16" alt=""></button></label><p class="af-field-error" id="af-step-error-${n}" role="alert" hidden></p>`;
+    const box = el.querySelector('.af-field-box'), field = el.querySelector('input'), error = el.querySelector('.af-field-error');
+    const fail = text => {
+      box.classList.toggle('is-error', !!text); error.hidden = !text;
+      const icon = document.querySelector('#message-error img')?.cloneNode(), span = document.createElement('span');
+      span.textContent = text;
+      error.replaceChildren(...(text ? [icon, span].filter(Boolean) : []));
+    };
+    el.stepReset = () => { field.value = S.d.value != null ? fmt(S.d.value) : ''; fail(''); };
+    field.addEventListener('focus', () => field.select());
+    field.addEventListener('input', event => { fail(''); if (!event.isComposing) formatField(field, 'money'); });
+    el.addEventListener('submit', event => {
+      event.preventDefault(); event.stopPropagation();
+      const step = el.closest('.af-step'), value = Number(field.value.replace(/\D/g, ''));
+      if (S.busy || !stepLive(step)) return;
+      if (value < VMIN || value > VMAX) { fail(`El valor debe estar entre ${fmt(VMIN)} y ${fmt(VMAX)}.`); field.focus({preventScroll: true}); return; }
+      S.d.value = value; field.blur();
+      commitStep(step);
+    });
+    return el;
+  }
+  // Al escribir en un paso abierto, el teclado del celular no debe taparlo ni llevar el chat al final.
+  conv.addEventListener('focusin', event => {
+    const step = event.target.matches('input') && event.target.closest('.af-step');
+    if (!step) return;
+    artifactHeld = false; followEnd = 0;
+    if (routeMobile.matches) keyboardSettled(() => step.contains(document.activeElement)).then(ok => { if (ok) showStep(step); });
+  });
   function recalculateQuoteFromEdit() {
     if (S.quote) S.quote.p = price(S.quote.svc, S.d);
     const routeLabel = S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : 'Origen → Destino';
-    conv.querySelectorAll('.af-quote-card .af-qcard-head strong').forEach(el => { el.textContent = routeLabel; });
+    conv.querySelectorAll('.af-quote-card:not([data-track-card]) .af-qcard-head strong').forEach(el => { el.textContent = routeLabel; });
     conv.querySelectorAll('[data-svc]').forEach(btn => {
+      if (btn.closest('.af-step.is-past')) return;
       const pEl = btn.querySelector('.af-service-row-price');
       if (pEl) pEl.textContent = fmt(price(SERVICES[Number(btn.dataset.svc)], S.d).total);
     });
@@ -2146,8 +2371,9 @@
   }
   // Las tarjetas interactivas de turnos anteriores quedan como registro.
   function freeze() {
-    conv.querySelectorAll('.af-turn [data-svc], .af-turn [data-opt], .af-turn [data-route-city], .af-turn [data-parcel-size], .af-turn [data-declared-input], .af-turn [data-value-range], .af-turn [data-value-submit]').forEach(b => { b.disabled = true; });
-    conv.querySelectorAll('.af-turn .af-frm').forEach(f => f.querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = true; }));
+    const off = node => { if (!node.closest('.af-step')) node.disabled = true; };
+    conv.querySelectorAll('.af-turn :is([data-svc], [data-opt], [data-route-city], [data-parcel-size], [data-declared-input], [data-value-range], [data-value-submit])').forEach(off);
+    conv.querySelectorAll('.af-turn .af-frm :is(input, select, textarea, button)').forEach(off);
   }
   function agentMessage(html) {
     settleKeyboard(); updateComposerLabel();
@@ -2259,9 +2485,7 @@
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     freeze();
-    if ([...pre, ...extra].some(item => ['route-empty', 'parcel', 'quote-controls', 'services', 'result'].includes(item.t))) {
-      conv.querySelectorAll('.af-turn .af-quote-card').forEach(collapseQuoteCard);
-    }
+    foldAnswered();
     const block = document.createElement('div');
     block.className = 'af-turn';
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
@@ -2295,6 +2519,7 @@
     block.querySelectorAll('.af-fi-delivery').forEach(card => { drawFiShape(card); fiShapeObserver?.observe(card); });
     watchAccFrames(block);
     syncVivo(block);
+    syncSteps();
     // Un artifact recién abierto va debajo del mensaje del agente que lo presenta; luego se queda en su lugar.
     if (!floatIsland.element.hidden && floatIsland.element.nextElementSibling === block) block.after(floatIsland.element);
     S.busy = false;
@@ -2499,7 +2724,7 @@
       S.step = 2;
       return agent(ask.item, [], [{t: 'parcel'}]);
     }
-    conv.querySelectorAll('[data-parcel-options] button').forEach(button => { button.disabled = true; });
+    conv.querySelectorAll('[data-parcel-options] button').forEach(button => { if (!button.closest('.af-step')) button.disabled = true; });
     if (S.d.value == null) {
       S.step = 3;
       return valueDock
@@ -2556,14 +2781,15 @@
   }
   function showOpts() {
     S.tr.picking = true;
-    quoteIslandOpen = true;
+    quoteIslandOpen = !S.tr.quiet;
     markProgramScroll(1200);
     paintIsland();
     agent(`Como ${rolDe()} puedes hacer los siguientes cambios:`, [], [{t: 'opts'}]);
   }
   async function chooseOpt(id, bubble = true, initialText = '') {
     if (S.busy) return;
-    conv.querySelectorAll('[data-track-card="opts"]').forEach(card => collapseTrackingCard(card, CAMBIOS[id]));
+    const optsCard = [...conv.querySelectorAll('[data-track-card="opts"]')].at(-1), optsStep = optsCard?.closest('.af-step') || foldStep('opts', optsCard);
+    if (optsStep) { optsStep.dataset.chosen = id; syncSteps(); }
     if (id === 'info') {
       // Primera opción: muestra la información completa (la verificación OTP ya se hizo antes de llegar aquí).
       if (bubble) userBubble('Ver información completa del envío');
@@ -2655,11 +2881,11 @@
     if (t.auth === 'role') {
       spin(); await wait(1200);
       if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede solicitar cambios.'}]);
-      conv.querySelectorAll('[data-role]').forEach(button => { button.disabled = true; });
+      conv.querySelectorAll('[data-role]').forEach(button => { if (!button.closest('.af-step')) button.disabled = true; });
       t.role = /remit/i.test(text) ? 'remitente' : 'destinatario';
-      conv.querySelectorAll('[data-track-card="role"]').forEach(card => collapseTrackingCard(card, t.role === 'remitente' ? 'Remitente' : 'Destinatario'));
+      conv.querySelectorAll('[data-track-card="role"]').forEach(card => foldStep('role', card));
       t.auth = 'otp'; t.tries = 3;
-      quoteIslandOpen = t.want !== 'vermas';
+      quoteIslandOpen = t.want !== 'vermas' && !t.quiet;
       paintIsland();
       return agent('Enviamos un código de 6 dígitos al 314 *** **45.', [], [{t: 'otp'}, {t: 'alert', html: 'Si ya no usas este celular ni este correo, puedes llamarnos al 601 123456.'}]);
     }
@@ -2673,7 +2899,6 @@
         S.busy = false;
         if (S.tr !== t || t.auth !== 'otp') return;
       }
-      conv.querySelectorAll('[data-track-card="otp"]').forEach(card => collapseTrackingCard(card, 'Verificado'));
       t.auth = 'ok';
       if (t.want === 'vermas') {
         t.want = null; t.wantText = null;
@@ -3642,6 +3867,7 @@
     return list;
   }
   function paintIsland() {
+    syncSteps();
     if (home.classList.contains('is-chat')) {
       const nextKey = artifactKeyNow();
       if (liveArtifactKey && nextKey !== liveArtifactKey) retireIsland();
@@ -3991,6 +4217,8 @@
   form.addEventListener('genui:voice-submit', () => { S.voicePending = true; });
   conv.addEventListener('click', e => {
     if (e.target.closest('.float-island')) return;
+    const step = e.target.closest('.af-step');
+    if (step) return stepClick(e, step);
     const accToggle = e.target.closest('[data-acc-toggle]');
     if (accToggle) {
       const card = accToggle.closest('.af-acc');
@@ -4018,17 +4246,6 @@
       return;
     }
     if (e.target.closest('[data-cancel-change]')) return cancelChangeForm();
-    const cardToggle = e.target.closest('[data-toggle-card]');
-    if (cardToggle) {
-      const card = cardToggle.closest('.af-quote-card');
-      if (!card) return;
-      const collapsed = card.classList.toggle('is-collapsed');
-      cardToggle.setAttribute('aria-expanded', String(!collapsed));
-      if (!collapsed) {
-        card.querySelectorAll('.af-qcard-body input, .af-qcard-body button').forEach(el => { el.disabled = false; });
-      }
-      return;
-    }
     const svcCard = e.target.closest('[data-svc-card]');
     if (svcCard && !S.busy) {
       const idx = Number(svcCard.dataset.svcCard);
@@ -4047,15 +4264,7 @@
       if (!size) return;
       S.d.parcelPreset = size;
       parcelChoice.closest('[data-parcel-options]').querySelectorAll('[data-parcel-size]').forEach(button => { button.setAttribute('aria-pressed', String(button === parcelChoice)); button.disabled = true; });
-      const dims = size.dims?.slice() || null;
-      const vol = dims ? dims[0] * dims[1] * dims[2] / 5000 : 0;
-      const item = {name: size.label, kg: size.max, weightLabel: size.weight, dims, vol, bill: Math.max(size.max, vol)};
-      if (S.step > 2) {
-        S.d.item = item;
-        collapseQuoteCard(parcelChoice.closest('.af-quote-card'));
-        recalculateQuoteFromEdit();
-        return;
-      }
+      const item = parcelItem(size);
       // En el mismo toque: el celular solo abre el teclado si el input se enfoca dentro del gesto.
       if (S.d.value == null) focusValueInput();
       userBubble(size.label);
