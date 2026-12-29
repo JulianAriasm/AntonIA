@@ -1301,8 +1301,19 @@
     rise([form], 120);
   }
   /* ======== Tipo y tamaño en el lugar del input · Figma 5352:24209 ========
-     Igual que origen y destino: el input crece hacia arriba y se divide en las opciones con el corte líquido. El último campo
+     Aparece en el lugar del input: el contenedor sube con un resorte suave y las opciones entran en cascada. El último campo
      queda para escribir peso y medidas. Al cerrar vuelve el input del chat. */
+  // Se anima lo de adentro y no el contenedor: su posición es la que mantiene el chat a 24 px.
+  function parcelIn(el, panel) {
+    if (calm()) return;
+    const spring = 'cubic-bezier(.22, 1, .36, 1)', from = 'translateY(28px) scale(.96)';
+    el.animate([{transform: from, transformOrigin: '50% 100%'}, {transform: 'none', transformOrigin: '50% 100%'}], {duration: 640, easing: spring, pseudoElement: '::before'});
+    el.animate([{opacity: 0}, {opacity: 1}], {duration: 280, easing: 'ease-out', pseudoElement: '::before'});
+    [panel.querySelector('.af-qcard-sub'), ...panel.querySelectorAll('.af-parcel-row'), panel.querySelector('.af-parcel-own')].forEach((node, i) => node.animate(
+      [{opacity: 0, filter: 'blur(8px)', transform: 'translateY(22px) scale(.97)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}],
+      {duration: 620, delay: 60 + i * 50, easing: spring, fill: 'backwards'}));
+    el.querySelector('.af-dock-close').animate([{opacity: 0, transform: 'scale(.6)'}, {opacity: 1, transform: 'none'}], {duration: 420, delay: 260, easing: spring, fill: 'backwards'});
+  }
   let parcelDock = null;
   function mountParcelDock(block) {
     const panel = block.querySelector('.af-parcel-panel'), host = document.querySelector('.interaction');
@@ -1311,7 +1322,6 @@
     const {field} = wireParcel(panel, chooseParcel, say);
     if (!host || dictating()) return false;
     const marker = document.createComment('tipo de envío'), el = document.createElement('div'), files = document.querySelector('#attachments'), filesAt = document.createComment('adjuntos');
-    const from = composerField.offsetHeight || 56;
     panel.replaceWith(marker);
     el.className = 'af-parcel-dock';
     el.append(panel);
@@ -1343,11 +1353,7 @@
     if (routeMobile.matches) document.activeElement?.blur?.();
     host.append(el);
     home.classList.add('is-parcel-dock');
-    frameIn(el);
-    if (!calm()) {
-      panel.querySelector('.af-qcard-sub').animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 380, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
-      window.AntoniaOtp?.stack(panel, [...panel.querySelectorAll('.af-parcel-row, .af-field-box')], from, el);
-    }
+    parcelIn(el, panel);
     return true;
   }
   // Devuelve el input del chat a su lugar y, con keep, deja el resumen del envío en la conversación.

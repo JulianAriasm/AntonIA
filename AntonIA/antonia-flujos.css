@@ -2299,8 +2299,6 @@ body .af-parcel-panel .af-parcel-row { align-items: center; gap: 12px; min-heigh
 .af-parcel-dock .af-parcel-own { transition: margin .42s cubic-bezier(.32, .72, 0, 1); }
 .af-parcel-dock.is-typing .af-parcel-own { margin-right: 28px; }
 .af-parcel-dock .attachments:not([hidden]) { padding-bottom: 12px; }
-/* Mientras el input se divide, el borde lo dibuja el trazo líquido. */
-.af-parcel-panel.is-stacking :is(.af-parcel-row, .af-field-box) { border-color: transparent !important; background: transparent; box-shadow: none; transition: none; }
 @media (max-width: 760px) {
   .af-parcel-dock { --dock-y: 16px; --dock-l: 16px; --dock-r: 16px; }
   #home .af-parcel-panel .af-qcard-sub { font-size: 14px; line-height: 18px; }
