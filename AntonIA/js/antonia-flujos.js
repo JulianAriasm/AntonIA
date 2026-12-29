@@ -1593,7 +1593,7 @@
       if (!fromH || calm()) return;
       growDock(confirmEl, fromH, 460);
       const grow = Math.max(0, fromH - cta.offsetHeight);
-      cta.animate([{height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+      cta.animate([{width: `${confirmEl.clientWidth}px`, height: `${fromH}px`, marginTop: `${-grow}px`, borderRadius: '24px', backgroundColor: '#0c0c0d', boxShadow: lit ? 'inset 0 0 0 1px #7e4fff, 0 0 0 3px rgb(126 79 255 / .18)' : 'inset 0 0 0 1px #28292c, 0 0 0 3px rgb(126 79 255 / 0)'}, {width: `${cta.offsetWidth}px`, height: `${cta.offsetHeight}px`, marginTop: '0px', borderRadius: '24px', backgroundColor: '#fefefe', boxShadow: 'inset 0 0 0 1px rgb(126 79 255 / 0), 0 0 0 3px rgb(126 79 255 / 0)'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
       cta.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 320, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
       tycLabel.parentElement.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 200, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
     };
@@ -1613,7 +1613,7 @@
       if (!force && me.vals === t.vals && me.x?.i === x.i && me.x.kind === x.kind) return;
       clearTimeout(me.picking); me.picking = 0;
       const seq = ++me.seq, current = () => alive() && me.seq === seq;
-      const fromH = box.hidden ? 0 : box.offsetHeight, fromCta = !confirmEl.hidden, ctaH = confirmEl.offsetHeight, leaving = !optsEl.hidden && !optsEl.inert;
+      const fromH = box.hidden ? 0 : box.offsetHeight, fromCta = !confirmEl.hidden, ctaH = confirmEl.offsetHeight, ctaW = cta.offsetWidth, leaving = !optsEl.hidden && !optsEl.inert;
       const typing = el.contains(document.activeElement), typed = !x.confirm && !x.chips;
       me.x = x; me.vals = t.vals;
       // Con mapa: mientras se piden la dirección y sus detalles, el pin elige el punto; en los demás datos queda fijo.
@@ -1680,7 +1680,7 @@
         if (!entering && !calm()) {
           // Desde los términos, el botón blanco vuelve a ser el input.
           const start = fromH || (fromCta ? ctaH : 0);
-          if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1)) growDock(box, start, 420, fromCta ? [{backgroundColor: '#fefefe'}, {backgroundColor: '#0c0c0d'}] : undefined);
+          if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1)) growDock(box, start, 420, fromCta ? [{width: `${ctaW}px`, backgroundColor: '#fefefe'}, {width: `${box.offsetWidth}px`, backgroundColor: '#0c0c0d'}] : undefined);
         }
         // La lista de ciudades se abre sola.
         if (x.city) openMenu();
