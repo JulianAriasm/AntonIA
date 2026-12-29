@@ -67,7 +67,7 @@
     reprog: {t: 'Elige la nueva fecha de entrega', ok: 'Reprogramar entrega', q: '¿Reprogramamos tu entrega?', f: [['dd', 'Fecha de entrega', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: dejar en portería', 1]]},
     nuevo: {t: 'Confirma los datos para la nueva visita', ok: 'Solicitar nuevo intento', q: '¿Solicitamos un nuevo intento de entrega?', f: [['ro', 'Dirección de entrega', 'Abejorral · dirección registrada'], ['dd', 'Fecha de la visita', FECHAS], ['dd', 'Franja horaria', FRANJAS], ['ta', 'Indicaciones para el mensajero', 'Ej.: timbrar en el apto 302', 1]]},
     dest: {t: 'Datos de quien recibe', ok: 'Guardar', q: '¿Este es el nuevo destinatario?', f: [['in', 'Nombre completo', 'Ej.: Andrés Gómez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Correo electrónico', 'Ej.: andres@correo.com', 0, 'email'], ['h', 'Dirección de entrega'], ['dd', 'Ciudad', CIUDADES], ['in', 'Dirección', 'Ej.: Calle 10 # 43-20'], ['in', 'Complemento de la dirección', 'Apto, torre, casa'], ['in', 'Barrio', 'Ej.: Chapinero'], ['dd', 'Tipo de vivienda', VIVIENDA]]},
-    vecino: {t: 'Ingresa los datos del vecino', ok: 'Guardar', q: '¿Entregamos tu envío a este vecino?', f: [['in', 'Nombre completo', 'Ej.: Martha Ruiz'], ['in', 'Número de documento', 'Ej.: 52123456', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Apartamento o casa del vecino', 'Ej.: Torre 1, apto 402']]},
+    vecino: {t: 'Ingresa los datos del vecino', ok: 'Guardar', q: '¿Entregamos tu envío a este vecino?', f: [['in', 'Nombre completo', 'Ej.: Martha Ruiz'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 52123456', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel'], ['in', 'Dirección del vecino', 'Ej.: Calle 50 # 12-30'], ['in', 'Complemento', 'Ej.: Torre 1, apto 402']]},
     punto: {t: 'Elige el punto Inter donde lo recogerás', ok: 'Guardar', q: '¿Recogerás tu envío en este punto?', f: [['ro', 'Ciudad', 'Abejorral'], ['dd', 'Punto Inter', PUNTOS], ['note', 'Horario de atención: lunes a sábado de 8 a.m. a 6 p.m. Presenta tu documento al recogerlo.']]},
     tercero: {t: 'Ingresa los datos de quien recogerá el envío', ok: 'Guardar', q: '¿Autorizas a esta persona?', f: [['in', 'Nombre completo', 'Ej.: Juan Pérez'], ['dd', 'Tipo de documento', TIPOS_DOC.slice(0, 3)], ['in', 'Número de documento', 'Ej.: 1020304050', 0, 'numeric'], ['in', 'Celular', 'Ej.: 300 000 0000', 0, 'tel']]},
     factura: {t: 'Actualiza los datos de facturación', ok: 'Guardar', q: '¿Actualizamos tu factura electrónica?', f: [['dd', 'Tipo de persona', ['Persona natural', 'Persona jurídica']], ['dd', 'Tipo de documento', TIPOS_DOC], ['in', 'Número de documento o NIT', 'Ej.: 900123456', 0, 'numeric'], ['in', 'Nombre o razón social', 'Ej.: Camila Rodríguez'], ['in', 'Correo electrónico', 'Ej.: camila@correo.com', 0, 'email']]},
@@ -409,7 +409,7 @@
     dir: 'Carrera 50 # 12-30, barrio Centro, casa 2',
     ciudad: 'Calle 10 # 43-20, barrio El Poblado',
     dest: 'Andrés Gómez, 1020304050, 300 000 0000, andres@correo.com, Calle 10 # 43-20, barrio Laureles',
-    vecino: 'Martha Ruiz, 52123456, 300 000 0000, casa 4',
+    vecino: 'Martha Ruiz, 52123456, 300 000 0000, Calle 50 # 12-30, casa 4',
     tercero: 'Juan Pérez, 1020304050, 300 000 0000',
     factura: '1020304050, Camila Rodríguez, camila@correo.com',
     valor: '$25.000',
@@ -431,6 +431,7 @@
     if (id === 'dir') return 'Escribe la nueva dirección o mueve el mapa para ubicarla con el pin. Luego te pediré el complemento.';
     if (id === 'ciudad') return `Elige la nueva ciudad. Luego escribe la dirección o mueve el mapa para ubicarla con el pin.${costo}`;
     if (id === 'dest') return 'Te pediré los datos de quien recibe y luego su dirección: puedes escribirla o ubicarla en el mapa con el pin.';
+    if (id === 'vecino') return 'Te pediré los datos de tu vecino y luego su dirección: puedes escribirla o ubicarla en el mapa con el pin.';
     if (id === 'punto') return 'Elige el punto Inter en el mapa o en las opciones de abajo.';
     return `Te pediré los datos uno a uno. Si necesitas corregir alguno, tócalo en el resumen.${costo}`;
   }
@@ -453,7 +454,7 @@
       case 'dest':
         return 'Para cambiar el destinatario del envío, necesito los datos de la nueva persona:<ul><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Teléfono de contacto</li><li>Correo electrónico</li><li>Ciudad y dirección de entrega</li></ul>';
       case 'vecino':
-        return `${isDest ? 'Para que un vecino reciba tu paquete, necesito:' : 'Para autorizar a un vecino a recibir el paquete, necesito:'}<ul><li>Nombre completo</li><li>Número de documento</li><li>Celular</li><li>Apartamento o casa</li></ul>`;
+        return `${isDest ? 'Para que un vecino reciba tu paquete, necesito:' : 'Para autorizar a un vecino a recibir el paquete, necesito:'}<ul><li>Nombre completo</li><li>Tipo de documento</li><li>Número de documento</li><li>Celular</li><li>Dirección</li><li>Complemento</li></ul>`;
       case 'punto':
         return '¿En qué ciudad y punto Inter quieres recoger tu paquete? El horario indicado es de lunes a sábado, de 8 a.m. a 6 p.m.';
       case 'tercero':
@@ -1324,7 +1325,7 @@
     money: 'Escribe un valor de al menos $100.'
   };
   // Cambios que piden una dirección: llevan el mapa del envío de fondo y el pin sirve para elegirla.
-  const picksAddress = id => ['dir', 'ciudad', 'dest'].includes(id);
+  const picksAddress = id => ['dir', 'ciudad', 'dest', 'vecino'].includes(id);
   const isCityField = f => f[0] === 'dd' && /^ciudad$/i.test(f[1]);
   // Índice del dato que se elige con el pin (−1 si el cambio no lo tiene).
   const pinIndex = (id = S.tr?.form) => picksAddress(id) ? campos(id).findIndex(f => f[0] === 'in' && /^direcci/i.test(f[1])) : -1;
@@ -2866,7 +2867,7 @@
     const name = x.f[1];
     if (/^retener hasta$/i.test(name)) return 'Selecciona hasta cuándo lo guardamos';
     if (x.city) return 'Elige la ciudad';
-    if (x.i === pinIndex()) return S.tr.noPin ? 'Digita la dirección' : 'Elige la dirección';
+    if (x.i === pinIndex()) return `${S.tr.noPin ? 'Digita' : 'Elige'} la ${low(name)}`;
     if (/^complemento$/i.test(name)) return 'Digita el complemento de la dirección';
     return `${x.chips ? 'Selecciona' : 'Digita'} ${articulo(name)} ${low(name)}${x.opt ? ' (opcional)' : ''}`;
   }
