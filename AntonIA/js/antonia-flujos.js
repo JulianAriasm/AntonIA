@@ -124,15 +124,29 @@
     const o = clean(m[1]), d = clean(m[2]);
     return o && d ? {o, d} : null;
   }
+  // Peso y medidas escritos de cualquier forma: «12 kg, 40 × 30 × 20 cm», «40x30x20 12kg», «800 g 20 por 15 por 10».
+  function readMeasures(text) {
+    const N = '(\\d+(?:[.,]\\d+)?)', by = '\\s*(?:cms?|cent[ií]metros)?\\s*(?:x|×|\\*|por)\\s*', num = v => parseFloat(v.replace(',', '.'));
+    const size = text.match(new RegExp(`${N}${by}${N}${by}${N}`, 'i')), rest = size ? text.replace(size[0], ' ') : text;
+    const kg = rest.match(new RegExp(`${N}\\s*(kg|kgs|kilos?|kilogramos?|gr?|grs|gramos?)(?![\\p{L}])`, 'iu'));
+    return {kg: kg ? num(kg[1]) / (/^k/i.test(kg[2]) ? 1 : 1000) : null, dims: size ? size.slice(1, 4).map(num) : null, rest};
+  }
+  const kiloText = kg => `${String(Math.round(kg * 1000) / 1000).replace('.', ',')} kg`;
+  function customItem(kg, dims) {
+    const vol = dims[0] * dims[1] * dims[2] / 5000;
+    return {name: `${dims.map(v => String(v).replace('.', ',')).join(' × ')} cm`, custom: true, kg, dims, vol, bill: Math.max(kg, vol), weightLabel: kiloText(kg)};
+  }
+  // Lo que se lee en la burbuja y en el resumen.
+  const itemText = item => item.custom ? `${item.weightLabel} · ${item.name}` : item.name;
   function parseItem(t) {
     const text = String(t);
     const normalized = norm(text);
     const preset = PARCEL_SIZES.find(size => normalized.includes(norm(size.label)) || (size.id === 'documento' && /documento|sobre/.test(normalized)));
-    const w = text.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilo|kilos|kilogramos)\b/i);
-    if (!w && !preset) return null;
-    const kg = w ? parseFloat(w[1].replace(',', '.')) : preset.max;
-    const dm = text.match(/(\d+(?:[.,]\d+)?)\s*(?:cm)?\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(?:cm)?\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
-    const dims = dm ? [dm[1], dm[2], dm[3]].map(v => parseFloat(v.replace(',', '.'))) : (preset?.dims || null);
+    const {kg: weight, dims: size} = readMeasures(text);
+    if (weight == null && !preset) return null;
+    // Peso y medidas exactas: el envío se nombra por ellas y no por un tamaño.
+    if (weight != null && size && !preset) return customItem(weight, size);
+    const kg = weight ?? preset.max, dims = size || preset?.dims || null;
     const vol = dims ? dims[0] * dims[1] * dims[2] / 5000 : 0;
     // Sin tipo explícito, el contenido se nombra por el tamaño que corresponde al peso (no con palabras sueltas del mensaje).
     const bySize = preset || PARCEL_SIZES.find(size => kg <= size.max && (size.id !== 'documento' || /documento|sobre/.test(normalized))) || PARCEL_SIZES.at(-1);
@@ -323,17 +337,60 @@
   }
   const PARCEL_SIZES = [
     {id: 'documento', label: 'Documentos', weight: 'Hasta 1 kg', min: 0, max: 1, dims: null, icon: 'assets/flujos/parcel-document.svg'},
-    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/flujos/parcel-bag.svg'},
+    {id: 'pequeno', label: 'Pequeño', weight: 'Hasta 3 kg', min: 0, max: 3, dims: [30, 15, 16], icon: 'assets/flujos/parcel-box.svg'},
     {id: 'mediano', label: 'Mediano', weight: '3–10 kg', min: 3, max: 10, dims: [50, 38, 42], icon: 'assets/flujos/parcel-box.svg'},
-    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/flujos/parcel-boxes.svg'}
+    {id: 'grande', label: 'Grande', weight: '10–30 kg', min: 10, max: 30, dims: [164, 100, 20], icon: 'assets/flujos/parcel-archive.svg'}
   ];
-  // Tipo y tamaño: sin tarjeta contenedora ni encabezado; cada opción es su propia tarjeta con stroke.
+  // Tipo y tamaño · Figma 5352:24209: una fila por opción y, al final, el campo para escribir peso y medidas exactas.
   function parcelHTML() {
     const rows = PARCEL_SIZES.map(size => {
       const detail = size.dims ? `${size.dims.join(' × ')} cm` : 'Documentos en general';
-      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><span class="af-parcel-icon"><img src="${size.icon}" width="18" height="18" alt=""></span><span class="af-parcel-info"><b>${esc(size.label)}</b><span>${esc(detail)}</span></span><span class="af-parcel-weight">${esc(size.weight)}</span></button>`;
+      return `<button type="button" class="af-parcel-row" data-parcel-size="${size.id}" aria-pressed="false"><img src="${size.icon}" width="20" height="20" alt=""><span class="af-parcel-copy"><span class="af-parcel-name"><b>${esc(size.label)}</b><i aria-hidden="true"></i><span>${esc(size.weight)}</span></span><span class="af-parcel-detail">${esc(detail)}</span></span></button>`;
     }).join('');
-    return `<div class="af-card af-quote-card af-parcel-card" data-quote-step="2"><div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options role="group" aria-label="Tipo y tamaño del envío">${rows}</div></div></div>`;
+    const hint = routeMobile.matches ? 'Otro: peso y medidas exactas' : '¿Otro tipo de envío? Indica peso y medidas exactas.';
+    return `<div class="af-card af-quote-card af-parcel-card af-parcel-panel" data-quote-step="2"><div class="af-parcel-fold"><div><p class="af-qcard-sub">Selecciona el tipo y tamaño de tu envío.</p><div class="af-parcel-list" data-parcel-options role="group" aria-label="Tipo y tamaño del envío">${rows}</div></div></div><form class="af-parcel-own" novalidate><div class="af-field-box"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${hint}" aria-label="Otro tipo de envío: peso y medidas exactas"><button type="button" class="af-parcel-clip" aria-label="Adjuntar archivo"><img src="assets/input-attach-clip.svg" width="16" height="16" alt=""></button><button type="submit" class="af-field-send" aria-label="Enviar peso y medidas"><img src="assets/send.svg" width="16" height="16" alt=""></button></div><p class="af-field-error" role="alert" hidden></p></form></div>`;
+  }
+  // El tope es el del tamaño más grande.
+  const KG_MAX = Math.max(...PARCEL_SIZES.map(size => size.max));
+  // Conecta el campo de peso y medidas. done recibe el envío ya validado; say, una frase que no lo es.
+  function wireParcel(panel, done, say) {
+    const own = panel.querySelector('.af-parcel-own'), box = own.querySelector('.af-field-box'), field = own.querySelector('input'), error = own.querySelector('.af-field-error');
+    const fail = text => {
+      box.classList.toggle('is-error', !!text); error.hidden = !text;
+      const icon = document.querySelector('#message-error img')?.cloneNode(), span = document.createElement('span');
+      span.textContent = text;
+      error.replaceChildren(...(text ? [icon, span].filter(Boolean) : []));
+    };
+    box.addEventListener('click', event => { if (!event.target.closest('button')) field.focus({preventScroll: true}); });
+    own.querySelectorAll('button').forEach(button => button.addEventListener('mousedown', event => event.preventDefault()));
+    own.querySelector('.af-parcel-clip')?.addEventListener('click', () => {
+      const picker = document.querySelector('#file-picker');
+      picker.accept = 'image/*,application/pdf,.pdf,application/xml,text/xml,.xml'; picker.removeAttribute('capture'); picker.click();
+    });
+    // El morado recorre el borde al enfocar, igual que en los demás inputs.
+    field.addEventListener('focus', () => lightField(box));
+    field.addEventListener('blur', () => unlightField(box));
+    field.addEventListener('input', () => fail(''));
+    own.addEventListener('submit', event => {
+      event.preventDefault(); event.stopPropagation();
+      if (S.busy) return;
+      const text = field.value.trim(), read = readMeasures(text), dims = read.dims;
+      // Un número suelto junto a las medidas es el peso.
+      const loose = dims && read.kg == null ? read.rest.match(/\d+(?:[.,]\d+)?/g) : null;
+      const kg = read.kg ?? (loose?.length === 1 ? parseFloat(loose[0].replace(',', '.')) : null);
+      const preset = !/\d/.test(text) && PARCEL_SIZES.find(size => norm(text).includes(norm(size.label).replace(/s$/, '')));
+      if (preset) { fail(''); return done(parcelItem(preset)); }
+      if (say && !/\d/.test(text) && text.split(/\s+/).length > 2) return say(text);
+      const wrong = kg === 0 || dims?.some(v => !v);
+      const problem = wrong ? 'El peso y las medidas deben ser mayores que cero.'
+        : kg > KG_MAX ? `El peso máximo por envío es de ${KG_MAX} kg.`
+        : kg == null && !dims ? 'Indica peso y medidas, por ejemplo: 12 kg, 40 × 30 × 20 cm.'
+        : kg == null ? 'Falta el peso en kilos, por ejemplo: 12 kg.'
+        : !dims ? 'Faltan las medidas: largo × ancho × alto, por ejemplo: 40 × 30 × 20 cm.' : '';
+      if (problem) { fail(problem); field.focus({preventScroll: true}); return; }
+      done(customItem(kg, dims));
+    });
+    return {field, fail};
   }
   function parcelItem(size) {
     const dims = size.dims?.slice() || null, vol = dims ? dims[0] * dims[1] * dims[2] / 5000 : 0;
@@ -344,6 +401,15 @@
     conv.querySelectorAll('[data-parcel-options] button').forEach(button => { if (!button.closest('.af-step')) button.disabled = true; });
     if (S.d.value != null) return confirmQuoteDetails(S.d.value);
     agent(ask.value, [], [{t: 'quote-controls'}]);
+  }
+  // Elegido el envío, en una fila o escrito: el input del chat vuelve dentro del mismo toque y sigue el valor declarado.
+  function chooseParcel(item) {
+    S.d.item = item;
+    unmountParcelDock();
+    // En el mismo toque: el celular solo abre el teclado si el input se enfoca dentro del gesto.
+    if (S.d.value == null) focusValueInput();
+    userBubble(itemText(item));
+    finishParcel(item);
   }
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
   // Servicios: la misma distribución de tipo y tamaño, una tarjeta con stroke por opción y el precio en la píldora.
@@ -1234,13 +1300,91 @@
     el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
     rise([form], 120);
   }
+  /* ======== Tipo y tamaño en el lugar del input · Figma 5352:24209 ========
+     Igual que origen y destino: el input crece hacia arriba y se divide en las opciones con el corte líquido. El último campo
+     queda para escribir peso y medidas. Al cerrar vuelve el input del chat. */
+  let parcelDock = null;
+  function mountParcelDock(block) {
+    const panel = block.querySelector('.af-parcel-panel'), host = document.querySelector('.interaction');
+    if (!panel) return false;
+    const say = text => { unmountParcelDock(false, false); putInput(text); form.requestSubmit(); };
+    const {field} = wireParcel(panel, chooseParcel, say);
+    if (!host || dictating()) return false;
+    const marker = document.createComment('tipo de envío'), el = document.createElement('div'), files = document.querySelector('#attachments'), filesAt = document.createComment('adjuntos');
+    const from = composerField.offsetHeight || 56;
+    panel.replaceWith(marker);
+    el.className = 'af-parcel-dock';
+    el.append(panel);
+    // Los adjuntos elegidos aquí se ven aquí; al cerrar vuelven al input del chat.
+    if (files) { files.replaceWith(filesAt); panel.querySelector('.af-parcel-own').before(files); }
+    const me = parcelDock = {el, marker, files, filesAt};
+    // Celular: con el teclado abierto no caben las opciones, el mensaje y el campo. Las opciones se recogen mientras se escribe.
+    me.fit = () => {
+      const typing = routeMobile.matches && document.activeElement === field;
+      if (!typing) { if (el.classList.contains('is-typing')) { el.classList.remove('is-typing'); followArtifact(700, true); } return; }
+      if (el.classList.contains('is-typing')) return;
+      const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0, said = block.querySelector('.af-agent') || block;
+      if (el.getBoundingClientRect().top - top >= said.offsetHeight + ARTIFACT_GAP + 16) return;
+      el.classList.add('is-typing'); followArtifact(700, true);
+    };
+    field.addEventListener('focus', () => { if (routeMobile.matches) keyboardSettled(() => parcelDock === me && document.activeElement === field).then(ok => { if (ok) me.fit(); }); });
+    field.addEventListener('blur', () => setTimeout(() => { if (parcelDock === me && document.hasFocus()) me.fit(); }, 0));
+    field.addEventListener('keydown', event => { if (event.key === 'Escape') field.blur(); });
+    el.addEventListener('click', event => {
+      const row = event.target.closest('[data-parcel-size]');
+      if (!row || S.busy || el.inert) return;
+      const size = PARCEL_SIZES.find(entry => entry.id === row.dataset.parcelSize);
+      row.setAttribute('aria-pressed', 'true');
+      chooseParcel(parcelItem(size));
+    });
+    addClose(el, () => { unmountParcelDock(true, false); updateComposerLabel(); syncChatSpacing(); followArtifact(1400, true); });
+    if (input.value) { field.value = input.value; putInput(''); }
+    // Se elige tocando: el teclado que venía de las ciudades se cierra.
+    if (routeMobile.matches) document.activeElement?.blur?.();
+    host.append(el);
+    home.classList.add('is-parcel-dock');
+    frameIn(el);
+    if (!calm()) {
+      panel.querySelector('.af-qcard-sub').animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: 380, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
+      window.AntoniaOtp?.stack(panel, [...panel.querySelectorAll('.af-parcel-row, .af-field-box')], from, el);
+    }
+    return true;
+  }
+  // Devuelve el input del chat a su lugar y, con keep, deja el resumen del envío en la conversación.
+  function unmountParcelDock(animate = true, keep = true) {
+    if (!parcelDock) return;
+    const {el, marker, files, filesAt} = parcelDock;
+    parcelDock = null;
+    if (files) filesAt.replaceWith(files);
+    home.classList.remove('is-parcel-dock');
+    if (keep && S.d.item) foldStep('parcel', marker, parcelEditor()); else marker.remove();
+    if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
+    el.inert = true; el.classList.add('is-leaving');
+    el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+    rise([form], 120);
+  }
+  // El mismo componente dentro del resumen: las opciones las atiende stepClick; aquí, el peso y las medidas.
+  function parcelEditor() {
+    const holder = document.createElement('div');
+    holder.innerHTML = parcelHTML();
+    const el = holder.firstElementChild;
+    el.querySelector('.af-parcel-clip').remove();
+    const {field, fail} = wireParcel(el, item => {
+      const step = el.closest('.af-step');
+      if (!stepLive(step)) return;
+      S.d.item = item; field.blur();
+      commitStep(step);
+    });
+    el.stepReset = () => { field.value = S.d.item?.custom ? itemText(S.d.item) : ''; fail(''); };
+    return el;
+  }
   window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => {
-    syncChatSpacing(); routeDock?.fit(); fieldDock?.fit();
+    syncChatSpacing(); parcelDock?.fit(); routeDock?.fit(); fieldDock?.fit();
     // Cambios con mapa: al abrir o cerrar el teclado, el mapa toma el alto que queda libre (en iPhone solo avisa este evento).
     if (trackPanelH && fieldDock) fitTrackIsland();
     if (artifactHeld) followArtifact(500);
   }));
-  window.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); routeDock?.fit(); fieldDock?.fit(); }));
+  window.addEventListener('resize', () => requestAnimationFrame(() => { syncChatSpacing(); parcelDock?.fit(); routeDock?.fit(); fieldDock?.fit(); }));
   /* ======== Valor declarado sobre el input · Figma 4093:89934 ========
      La barra va encima del input del chat y ambos muestran el mismo valor: lo que se digita mueve la barra y, al soltar
      la barra, la cifra se digita en el input. Al avanzar, la tarjeta queda como registro en la conversación. */
@@ -1371,7 +1515,7 @@
   /* ======== Contenedor de los inputs · Figma 5351:24131 ========
      El código, las ciudades y los datos de los cambios van en un contenedor con una muesca donde queda el botón de cierre.
      El contenedor no lleva focus: lo conserva la pieza de adentro. Al cerrar vuelve el input del chat, con el suyo. */
-  const framePad = () => { const css = getComputedStyle(home), px = name => parseFloat(css.getPropertyValue(name)) || 0; return {y: px('--dock-y'), l: px('--dock-l'), r: px('--dock-r')}; };
+  const framePad = (el = home) => { const css = getComputedStyle(el), px = name => parseFloat(css.getPropertyValue(name)) || 0; return {y: px('--dock-y'), l: px('--dock-l'), r: px('--dock-r')}; };
   // Ancho útil de la pieza dentro del contenedor.
   const frameInner = compact => { const {l, r} = framePad(); return (compact && compactWidth()) || composerField.parentElement.offsetWidth - l - r; };
   function addClose(el, close) {
@@ -1388,7 +1532,7 @@
       if (!input.disabled && (!routeMobile.matches || typing)) input.focus({preventScroll: true});
       // El morado recorre el borde del input cuando ya está de vuelta; después queda el focus normal.
       wait(calm() ? 0 : 300).then(() => {
-        if (fieldDock || otpDock || routeDock) return;
+        if (fieldDock || otpDock || routeDock || parcelDock) return;
         lightField(composerField);
         wait(1200).then(() => { if (!valueDock && !guideEntry()) unlightField(composerField); });
       });
@@ -1398,7 +1542,7 @@
   // El contenedor crece alrededor de la pieza, que arranca justo donde estaba el input del chat.
   function frameIn(el) {
     if (calm()) return;
-    const {y, l, r} = framePad(), timing = {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'};
+    const {y, l, r} = framePad(el), timing = {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'};
     el.animate([{padding: `0 ${l + r}px 0 0`}, {padding: `${y}px ${r}px ${y}px ${l}px`}], timing);
     el.animate([{opacity: 0}, {opacity: 1}], {duration: 260, easing: 'ease-out', pseudoElement: '::before'});
     el.querySelector('.af-dock-close').animate([{opacity: 0, transform: 'scale(.6)'}, {opacity: 1, transform: 'none'}], {duration: 260, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
@@ -2072,7 +2216,7 @@
     const d = S.d;
     switch (el.dataset.step) {
       case 'route': return d.route ? `${d.route.o} → ${d.route.d}` : '';
-      case 'parcel': return d.item?.name || '';
+      case 'parcel': return d.item ? itemText(d.item) : '';
       case 'value': return d.value != null ? fmt(d.value) : '';
       case 'service': return S.quote?.svc.name || '';
       case 'role': return S.tr?.role === 'remitente' ? 'Remitente' : 'Destinatario';
@@ -2124,7 +2268,7 @@
     conv.querySelectorAll('.af-turn .af-quote-card[data-quote-step]').forEach(card => {
       const step = Number(card.dataset.quoteStep);
       if (step === 1 && S.d.route) foldStep('route', card, routeEditor());
-      if (step === 2 && S.d.item) foldStep('parcel', card);
+      if (step === 2 && S.d.item) foldStep('parcel', card, parcelEditor());
       if (step === 4 && S.quote) foldStep('service', card);
     });
   }
@@ -2173,7 +2317,7 @@
     choice.parentElement.querySelectorAll('[aria-pressed]').forEach(node => node.setAttribute('aria-pressed', String(node === choice)));
     if (choice.dataset.parcelSize) {
       const size = PARCEL_SIZES.find(entry => entry.id === choice.dataset.parcelSize);
-      S.d.parcelPreset = size; S.d.item = parcelItem(size);
+      S.d.item = parcelItem(size);
       return commitStep(el);
     }
     if (choice.dataset.svc) {
@@ -2439,7 +2583,7 @@
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
-  const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : form).getBoundingClientRect().top;
+  const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : parcelDock?.el.isConnected ? parcelDock.el : form).getBoundingClientRect().top;
   let trackPanelH = null;
   // Lo último de la conversación (mensaje, tarjeta o artifact) siempre queda a 24 px del input, en todos los pasos. Mientras el
   // input o el contenido cambian de alto, la conversación los acompaña cuadro a cuadro; lo nuevo llega suave.
@@ -2528,7 +2672,7 @@
 
 
   function agent(html, pre = [], extra = []) {
-    unmountRouteDock(); unmountValueDock(); unmountOtpDock();
+    unmountRouteDock(); unmountParcelDock(); unmountValueDock(); unmountOtpDock();
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     freeze();
@@ -2538,7 +2682,7 @@
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     markProgramScroll(1200);
     conv.append(block); reveal();
-    const docked = mountRouteDock(block) || mountOtpDock(block);
+    const docked = mountRouteDock(block) || mountParcelDock(block) || mountOtpDock(block);
     mountValueDock(block);
     settleKeyboard();
     syncFieldDock();
@@ -2752,7 +2896,8 @@
       if (emptyRoute || routeDock) return completeRoute(route);
     }
     if (route) S.d.route = route;
-    if (item) S.d.item = item;
+    const heavy = item?.kg > KG_MAX;
+    if (item) S.d.item = heavy ? null : item;
     if (value && (value.v < 45000 || value.v > 2000000)) {
       S.step = 3;
       return valueDock ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
@@ -2769,7 +2914,7 @@
     }
     if (!S.d.item) {
       S.step = 2;
-      return agent(ask.item, [], [{t: 'parcel'}]);
+      return agent(heavy ? `El peso máximo por envío es de ${KG_MAX} kg. Elige un tamaño o indica otro peso y medidas.` : ask.item, [], [{t: 'parcel'}]);
     }
     conv.querySelectorAll('[data-parcel-options] button').forEach(button => { if (!button.closest('.af-step')) button.disabled = true; });
     if (S.d.value == null) {
@@ -4046,7 +4191,7 @@
     placePin();
   }
   function sinVivo() {
-    unmountRouteDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false);
+    unmountRouteDock(false); unmountParcelDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false);
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
     quoteIslandOpen = false; quoteAutoOpened = false;
     PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
@@ -4309,13 +4454,8 @@
     if (parcelChoice && !parcelChoice.disabled && S.step >= 2 && !S.busy) {
       const size = PARCEL_SIZES.find(entry => entry.id === parcelChoice.dataset.parcelSize);
       if (!size) return;
-      S.d.parcelPreset = size;
       parcelChoice.closest('[data-parcel-options]').querySelectorAll('[data-parcel-size]').forEach(button => { button.setAttribute('aria-pressed', String(button === parcelChoice)); button.disabled = true; });
-      const item = parcelItem(size);
-      // En el mismo toque: el celular solo abre el teclado si el input se enfoca dentro del gesto.
-      if (S.d.value == null) focusValueInput();
-      userBubble(size.label);
-      return finishParcel(item);
+      return chooseParcel(parcelItem(size));
     }
     const routeCity = e.target.closest('[data-route-city]');
     if (routeCity) return openCityPicker(routeCity);

@@ -1844,9 +1844,9 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
 /* Contenedor de los inputs que reemplazan al del chat · Figma 5351:24131: borde #2e3033 con una muesca arriba a la derecha y el
    botón de cierre en ella. Sin focus: el focus es de la pieza de adentro. La muesca conserva su tamaño con cualquier ancho o alto. */
 #home { --dock-y: 16px; --dock-l: 16px; --dock-r: 44px; }
-#home.is-chat > .interaction > :is(.af-route-dock, .af-otp-dock, .af-field-dock) { box-sizing: border-box; padding: var(--dock-y) var(--dock-r) var(--dock-y) var(--dock-l); }
-:is(.af-route-dock, .af-otp-dock, .af-field-dock)::before { content: ''; position: absolute; z-index: -1; inset: 0; box-sizing: border-box; border: 0 solid transparent; border-width: 60px 60px 24px 24px; border-image: url("assets/input-frame.svg") 180 180 72 72 fill stretch; pointer-events: none; }
-:is(.af-route-dock, .af-otp-dock, .af-field-dock) { isolation: isolate; }
+#home.is-chat > .interaction > :is(.af-route-dock, .af-otp-dock, .af-field-dock, .af-parcel-dock) { box-sizing: border-box; padding: var(--dock-y) var(--dock-r) var(--dock-y) var(--dock-l); }
+:is(.af-route-dock, .af-otp-dock, .af-field-dock, .af-parcel-dock)::before { content: ''; position: absolute; z-index: -1; inset: 0; box-sizing: border-box; border: 0 solid transparent; border-width: 60px 60px 24px 24px; border-image: url("assets/input-frame.svg") 180 180 72 72 fill stretch; pointer-events: none; }
+:is(.af-route-dock, .af-otp-dock, .af-field-dock, .af-parcel-dock) { isolation: isolate; }
 .af-dock-close { position: absolute; z-index: 2; top: 0; right: 0; display: grid; place-items: center; box-sizing: border-box; width: 32px; height: 32px; margin: 0; padding: 0; border: 1px solid #2e3033; border-radius: 48px; background: #0a0a0a; cursor: pointer; transition: border-color .24s var(--ease-out), background-color .24s var(--ease-out); }
 /* Área táctil de 44 px sin agrandar el botón. */
 .af-dock-close::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
@@ -2258,3 +2258,57 @@ body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto
   body .af-step .af-route-card .af-route-field { gap: 2px; padding-inline: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .af-step[data-step="route"], .af-step-body, .af-step-head svg { transition: none; } }
+
+/* Tipo y tamaño en el lugar del input · Figma 5352:24209: título, cuatro filas y el campo de peso y medidas, a 12 px entre sí y
+   24 px del contenedor. Las mismas piezas se usan dentro del resumen. */
+.af-parcel-dock { --dock-y: 24px; --dock-l: 24px; --dock-r: 24px; display: none; }
+#home.is-chat.is-parcel-dock > .interaction > :not(.af-parcel-dock, .is-leaving) { display: none; }
+#home.is-chat > .interaction > .af-parcel-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
+#home.is-chat > .interaction > .af-parcel-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.af-parcel-dock .af-card.af-quote-card.af-parcel-panel { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+#home .af-card.af-parcel-panel { position: relative; display: flex; flex-direction: column; gap: 0; }
+.af-parcel-panel > * { flex: none; }
+.af-parcel-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .42s cubic-bezier(.32, .72, 0, 1), opacity .24s var(--ease-out), visibility 0s; }
+.af-parcel-fold > div { min-height: 0; overflow: hidden; }
+.af-parcel-dock.is-typing .af-parcel-fold { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, .42s; }
+#home .af-parcel-panel .af-qcard-sub { margin: 0 0 12px; padding: 0 24px 0 0; color: #dbdde0; font: 400 16px/19px "Roboto", Arial, sans-serif; }
+body .af-parcel-panel .af-parcel-list { gap: 12px; padding-bottom: 12px; }
+body .af-parcel-panel .af-parcel-row { align-items: center; gap: 12px; min-height: 52px; padding: 12px 16px; border: 1px solid #28292c; border-radius: 24px; }
+.af-parcel-panel .af-parcel-row > img { flex: none; box-sizing: border-box; width: 20px; height: 20px; padding: 0; filter: none; }
+.af-parcel-copy { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.af-parcel-name { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.af-parcel-name b { color: #fefefe; font: 600 16px/20px "Roboto", Arial, sans-serif; }
+.af-parcel-name i { flex: none; width: 1px; height: 10px; background: #5d5f67; }
+.af-parcel-name span { color: #d6ccff; font: 400 14px/18px "Roboto", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.af-parcel-detail { flex: none; color: #cfd1d5; font: 400 14px/18px "Roboto", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.af-parcel-own { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.af-parcel-own .af-field-box { min-height: 64px; padding: 15px; border-color: #28292c; background: #0c0c0d; }
+.af-parcel-own .af-field-box:hover:not(:focus-within, .is-error) { border-color: #45484d; }
+.af-parcel-own .af-field-box:not(.is-lit) { box-shadow: none; }
+.af-parcel-own .af-field-box.is-lit { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
+.af-parcel-own .af-field-box.is-lit-now { transition: box-shadow .24s var(--ease-out); }
+.af-parcel-own .af-field-box.is-error { border-color: #d62b2b; box-shadow: none; }
+.af-parcel-own input { flex: 1; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: #fefefe; font: 400 16px/22px "Roboto", Arial, sans-serif; }
+.af-parcel-own input::placeholder { color: #787a84; font-size: 14px; opacity: 1; }
+.af-parcel-own .af-field-send { width: 32px; height: 32px; }
+.af-parcel-own .af-field-error[hidden] { display: none; }
+.af-parcel-clip { display: grid; flex: none; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transition: background-color .24s var(--ease-out); }
+.af-parcel-clip:hover { background: #1b1b1d; }
+.af-parcel-own button:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+/* Con las opciones recogidas, el campo le deja su lugar al botón de cierre. */
+.af-parcel-dock .af-parcel-own { transition: margin .42s cubic-bezier(.32, .72, 0, 1); }
+.af-parcel-dock.is-typing .af-parcel-own { margin-right: 28px; }
+.af-parcel-dock .attachments:not([hidden]) { padding-bottom: 12px; }
+/* Mientras el input se divide, el borde lo dibuja el trazo líquido. */
+.af-parcel-panel.is-stacking :is(.af-parcel-row, .af-field-box) { border-color: transparent !important; background: transparent; box-shadow: none; transition: none; }
+@media (max-width: 760px) {
+  .af-parcel-dock { --dock-y: 16px; --dock-l: 16px; --dock-r: 16px; }
+  #home .af-parcel-panel .af-qcard-sub { font-size: 14px; line-height: 18px; }
+  body .af-parcel-panel .af-parcel-list { gap: 8px; padding-bottom: 8px; }
+  /* Las medidas pasan debajo del nombre: en una sola línea no caben. */
+  .af-parcel-copy { flex-direction: column; align-items: flex-start; gap: 2px; }
+  body .af-parcel-panel .af-parcel-row { padding-block: 9px; }
+  .af-parcel-detail { color: #adb0b4; font-size: 12px; line-height: 16px; }
+  .af-parcel-own .af-field-box { min-height: 56px; padding: 11px 11px 11px 15px; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .af-parcel-fold { transition: none; } }

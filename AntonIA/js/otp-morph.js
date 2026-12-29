@@ -179,6 +179,43 @@
     if (!ok) form.classList.remove('is-morphing');
   }
 
+  // Tipo y tamaño: el input crece hacia arriba y, al pasar por cada opción, se corta en filas con el mismo cuello líquido.
+  // panel: contenedor de las filas; pieces: filas y campo final, de arriba abajo; from: alto del input del que nace.
+  const STACK = {gap: 12, r: 24, neck: 16, line: [40, 41, 44], grow: 460, cut: 380, rest: 140};
+  async function stack(panel, pieces, from, stopOn) {
+    if (!active() || !pieces.length) return;
+    const boxes = () => { const base = panel.getBoundingClientRect(); return pieces.map(node => { const b = node.getBoundingClientRect(); return {top: b.top - base.top, bottom: b.bottom - base.top, left: b.left - base.left, w: b.width}; }); };
+    const all = boxes(), end = all.at(-1).bottom, total = end - all[0].top, W = all[0].w;
+    if (!W) return;
+    panel.classList.add('is-stacking');
+    const id = `af-stack-${++uid}`, svg = el('svg', {class: 'af-otp-fx', width: W, height: total, viewBox: `0 0 ${W} ${total}`, 'aria-hidden': 'true'});
+    Object.assign(svg.style, {inset: 'auto', left: `${all[0].left}px`, top: `${all[0].top}px`, width: `${W}px`, height: `${total}px`});
+    el('feGaussianBlur', {stdDeviation: '10 4'}, el('filter', {id: `${id}-b`, x: '-50%', y: '-200%', width: '200%', height: '500%'}, el('defs', {}, svg)));
+    // El contorno se calcula acostado y se gira: crece desde abajo, donde estaba el input.
+    const path = el('path', {fill: 'none', 'stroke-width': 1, transform: `matrix(0 -1 1 0 0 ${total})`}, svg);
+    // Cortes de abajo hacia arriba, medidos desde el borde inferior.
+    const at = all.slice(1).map((box, i) => end - (box.top + all[i].bottom) / 2).reverse();
+    const glows = at.map(y => el('ellipse', {cx: W / 2, cy: total - y, rx: W * .16, ry: 4, fill: mix(ACCENT, [255, 255, 255], .25), filter: `url(#${id}-b)`, opacity: 0}, svg));
+    const size = t => lerp(Math.min(from, total), total, inOut(seg(t, 0, STACK.grow)));
+    // Cada corte empieza cuando el contorno ya pasó por completo sobre esa fila.
+    const starts = at.map((y, i) => { let t = 0; const need = Math.min(total, (at[i + 1] ?? total) - 4); while (t < STACK.grow && size(t) < need) t += 10; return t + 20; });
+    const END = Math.max(...starts) + STACK.cut + STACK.rest, shape = {...STACK, n: pieces.length, at};
+    panel.append(svg);
+    // El contenido de cada fila aparece al separarse, de abajo hacia arriba.
+    const reveals = pieces.flatMap((node, i) => [...node.children].map(child => child.animate(
+      [{opacity: 0, filter: 'blur(6px)', transform: 'translateY(8px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}],
+      {duration: 340, delay: starts[Math.min(starts.length - 1, pieces.length - 1 - i)] + 80, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'})));
+    stopOn?.addEventListener('pointerdown', () => reveals.forEach(animation => animation.finish()), {once: true, capture: true});
+    await play(stopOn || panel, END, t => {
+      const cuts = starts.map(start => seg(t, start, STACK.cut)), tone = 1 - seg(t, END - 260, 260);
+      path.setAttribute('d', outline(size(t), W, cuts, shape));
+      path.setAttribute('stroke', mix(STACK.line, ACCENT, tone));
+      glows.forEach((glow, i) => glow.setAttribute('opacity', (Math.sin(Math.PI * Math.sqrt(cuts[i])) * .7).toFixed(3)));
+    }, 'pointerdown');
+    svg.remove();
+    panel.classList.remove('is-stacking');
+  }
+
   // Distancia real entre los dos campos (la flecha va en medio).
   const between = row => {
     const [a, b] = row.querySelectorAll('.af-route-field');
@@ -323,5 +360,5 @@
   }
   function unlight(field) { lighting.get(field)?.(); field.classList.remove('is-lit', 'is-lit-now'); }
 
-  window.AntoniaOtp = {split, merge, digit, route, pass, light, unlight};
+  window.AntoniaOtp = {split, merge, digit, route, pass, stack, light, unlight};
 })();
