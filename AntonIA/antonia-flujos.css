@@ -2328,3 +2328,17 @@ body .af-qd-in.af-island-quote .af-island-head { padding-right: 44px; }
 /* Con poco alto libre, el aire de arriba cede antes que la distancia al panel. */
 #home.is-chat > .conversation { padding-top: min(calc(max(144px, env(safe-area-inset-top) + 128px) + var(--chat-top-extra, 0px)), max(48px, var(--genui-viewport-height, 100dvh) - var(--chat-bottom-space, 158px))); }
 @media (prefers-reduced-motion: reduce) { .af-qd-fold, .af-qd-card { transition: none; } }
+
+/* ======== Seguimiento de envío: el mismo panel de la cotización, con el mapa hasta los bordes ======== */
+.af-track-dock .af-qd-card::before, .af-track-dock .af-qd-card::after { display: none; }
+.af-td-clip { background: #0a0a0a; }
+.af-td-frame { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.af-td-frame path { fill: none; stroke: #2e3033; stroke-width: 1; }
+.af-track-dock .af-td-clip > .float-island { width: 100%; max-width: none; margin: 0; border-radius: 0; animation: none; }
+.af-track-dock .float-island__content:has(> .af-guide-chips) { border: 0; border-radius: 0; }
+.af-track-dock .float-island__content > .af-trk.af-trk-map { border: 0; border-radius: 0; }
+/* Lo que queda detrás del input (24 px) se suma al aire de abajo del panel de datos. */
+body .af-track-dock .float-island .af-trk-map:not(.af-chg-map) .af-trk-panel { padding-bottom: 44px; }
+/* Los controles del mapa van debajo de la muesca de la ✕. */
+.af-track-dock .af-trk-map .af-map-controls, .af-track-dock .float-island__content:has(> .af-guide-chips) .af-trk-map .af-map-controls { top: 60px; }
+.af-track-dock .float-island .af-guide-chips { right: 64px; }

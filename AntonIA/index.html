@@ -473,6 +473,8 @@ body #home.is-chat::after { background: linear-gradient(0deg, #0a0a0a 0%, rgba(1
     max(16px, calc((100vw - 792px) / 2))
     var(--chat-bottom-space, calc(158px + env(safe-area-inset-bottom)));
 }
+/* Una pantalla más de recorrido después del último mensaje: hay que cruzarla para salir del chat. */
+#home.is-chat > .conversation::after { content: ''; flex: none; height: var(--genui-viewport-height, 100dvh); margin-top: calc(-1 * var(--chat-gap, 16px)); pointer-events: none; }
 #home:not(.is-chat) > .conversation { display: none; }
 .conversation[hidden] { display: none; }
 .message-user {
@@ -1978,11 +1980,15 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
     const kids = [...conversationEl.children].filter(el => !el.hidden && el.getClientRects().length);
     return kids.length ? kids.at(-1).getBoundingClientRect().bottom : conversationEl.getBoundingClientRect().top;
   };
+  // Donde descansa el chat: con el último mensaje sobre el input, sin contar la pantalla libre.
+  const chatRest = () => conversationEl.scrollHeight - conversationEl.clientHeight - parseFloat(getComputedStyle(conversationEl, '::after').height);
   const startPeek = () => {
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
     const chatEnd = lastContentBottom();
     // El contenido de abajo entra desde el borde inferior y llega bajo el header justo cuando el final del chat lo toca.
-    peekBase = {chatEnd, headerBottom, portalStart: Math.max(chatEnd + 48, window.innerHeight), portalEnd: headerBottom};
+    // Al salir, el chat ya subió por la pantalla libre: el recorrido lo marca el contenido que entra.
+    const portalStart = Math.max(chatEnd + 48, window.innerHeight);
+    peekBase = {headerBottom, portalStart, portalEnd: headerBottom, distance: Math.max(1, chatEnd > headerBottom ? chatEnd - headerBottom : portalStart - headerBottom)};
     homeEl.classList.add('is-chat-peeking');
   };
   const clearPeek = () => {
@@ -2006,7 +2012,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   const applyPeek = () => {
     if (!peekBase) return;
     if (peek <= 0) { clearPeek(); return; }
-    const distance = Math.max(1, peekBase.chatEnd - peekBase.headerBottom);
+    const distance = peekBase.distance;
     if (peek >= distance) { peek = distance; finishPeek(); return; }
     conversationEl.style.transform = `translateY(${-peek}px)`;
     const k = peek / distance;
@@ -2015,7 +2021,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   // Si se suelta a mitad de camino: avanza hasta salir si ya recorrió buena parte; si no, vuelve al chat.
   const settlePeek = () => {
     if (!peekBase) return;
-    const distance = Math.max(1, peekBase.chatEnd - peekBase.headerBottom);
+    const distance = peekBase.distance;
     const k0 = peek / distance;
     // Bajando: sale si ya recorrió más de un tercio. Subiendo: siempre termina de entrar al chat.
     const target = peekDir > 0 && k0 > .35 ? distance : 0, from = peek, t0 = performance.now();
@@ -2047,15 +2053,17 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
   }, {passive: false});
   // Volver al chat subiendo desde el contenido: cuando el contenido llega al header, el chat entra desde arriba
   // (el mismo recorrido de la salida, al revés) en lugar de aparecer de golpe.
-  homeEl.addEventListener('antonia:chat-peek-enter', () => {
+  homeEl.addEventListener('antonia:chat-peek-enter', async () => {
     if (homeEl.classList.contains('is-chat') || !portalEl) return;
     const portalScreen = portalEl.getBoundingClientRect().top;
     homeEl.classList.remove('is-floating-composer');
     homeEl.classList.add('is-chat');
     window.scrollTo({top: 0, behavior: 'instant'});
-    conversationEl.scrollTo({top: conversationEl.scrollHeight, behavior: 'instant'});
+    // El artifact del chat reaparece con la clase is-chat (microtarea): se mide después, en el mismo cuadro.
+    await null;
+    conversationEl.scrollTo({top: chatRest(), behavior: 'instant'});
     startPeek();
-    const distance = Math.max(1, peekBase.chatEnd - peekBase.headerBottom);
+    const distance = peekBase.distance;
     const k = Math.min(1, Math.max(0, (portalScreen - peekBase.portalStart) / (peekBase.portalEnd - peekBase.portalStart)));
     peekDir = -1;
     peek = Math.max(1, k * distance);
@@ -2101,7 +2109,8 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
     homeEl.classList.remove('is-floating-composer');
     homeEl.classList.add('is-chat', 'is-chat-transitioning', 'is-chat-entering');
     window.scrollTo({ top: 0, behavior: 'instant' });
-    conversationEl.scrollTo({ top: conversationEl.scrollHeight, behavior: 'instant' });
+    await null; // El artifact reaparece antes de medir.
+    conversationEl.scrollTo({ top: conversationEl.scrollHeight - conversationEl.clientHeight - parseFloat(getComputedStyle(conversationEl, '::after').height), behavior: 'instant' });
     let animation;
     if (typeof homeEl.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       animation = homeEl.animate([
@@ -2438,7 +2447,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
       input.value = '';
       syncField();
       setInvalid(false);
-      conversation.scrollTop = conversation.scrollHeight;
+      conversation.scrollTop = conversation.scrollHeight - conversation.clientHeight - (parseFloat(getComputedStyle(conversation, '::after').height) || 0);
       if (!field.classList.contains('is-dictating')) {
         if (window.matchMedia('(max-width: 760px)').matches) { if (!window.AntoniaKeepKeyboard?.(text.textContent)) input.blur(); }
         else input.focus({preventScroll: true});
@@ -3234,7 +3243,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
     <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261229-accent2">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261229-track1">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
 
 <style data-source="input-compacto">
@@ -3268,7 +3277,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <script src="assets/municipios-coordenadas.js?v=20261228-1"></script>
 <script src="js/float-island.js?v=20261214-mod1"></script>
 <script src="js/otp-morph.js?v=20261229-paquete5"></script>
-<script src="js/antonia-flujos.js?v=20261229-accent2"></script>
+<script src="js/antonia-flujos.js?v=20261229-track3"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
 <script src="js/home-typing.js?v=20261218-in1"></script>
 <script src="js/input-autosize.js?v=20261228-web1"></script>

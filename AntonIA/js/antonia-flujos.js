@@ -2538,7 +2538,7 @@
   function reveal() { conv.hidden = false; home.classList.add('is-chat'); }
   // Burbuja de usuario con el mismo marcado del home (para acciones con botones).
   function userBubble(text) {
-    closeQuote();
+    closePanel();
     const message = document.createElement('article');
     message.className = 'message-user';
     const p = document.createElement('p'); p.textContent = text;
@@ -2603,11 +2603,15 @@
     return top + el.offsetHeight - (contentLimit() - ARTIFACT_GAP);
   }
   // El final del recorrido coincide con los 24 px: al desplazarse hasta abajo, la distancia es la misma.
+  // Mientras el chat sale o vuelve se mueve entero: medir ahí daría distancias falsas.
+  const chatMoving = () => home.classList.contains('is-chat-peeking');
   function setBottomSpace() {
+    if (chatMoving()) return;
     const next = `${Math.max(ARTIFACT_GAP, Math.ceil(Math.min(conv.getBoundingClientRect().bottom, home.getBoundingClientRect().bottom) - contentLimit() + ARTIFACT_GAP))}px`;
     if (conv.style.getPropertyValue('--chat-bottom-space') !== next) conv.style.setProperty('--chat-bottom-space', next);
   }
-  const atChatEnd = () => conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 2;
+  // Después del último mensaje queda una pantalla libre antes de salir del chat: el final es la posición de descanso, no el tope.
+  const atChatEnd = () => { const el = followEl(); return !!el && !chatMoving() && Math.abs(artifactOffset(el)) <= 4; };
   // fresh: llegó contenido nuevo; se acomoda suave en vez de saltar.
   function followArtifact(ms = 1200, fresh = false) {
     if (!followEl()) return;
@@ -2620,6 +2624,7 @@
     const tick = () => {
       const el = followEl(), now = performance.now();
       if (!artifactHeld || !el || !home.classList.contains('is-chat')) { following = false; return; }
+      if (chatMoving()) { followEnd = Math.max(followEnd, now + 300); requestAnimationFrame(tick); return; }
       if (el !== seen) { seen = el; artifactSize?.disconnect(); artifactSize?.observe(el); }
       setBottomSpace();
       const off = artifactOffset(el), first = conv.children.length < 2 && !topExtra && !conv.scrollTop;
@@ -2635,7 +2640,9 @@
         markProgramScroll(200);
         conv.scrollTo({top: Math.max(0, at), behavior: 'instant'});
       }
-      if (now < followEnd) requestAnimationFrame(tick); else following = false;
+      // Aunque el equipo se demore (por ejemplo, cargando el mapa), el recorrido siempre se completa y se comprueba en el cuadro
+      // siguiente: el navegador puede correr el scroll por su cuenta cuando cambia el aire de arriba.
+      if (now < followEnd || now - easeAt < 500 || (Math.abs(move) > .5 && now < followEnd + 4000)) requestAnimationFrame(tick); else following = false;
     };
     requestAnimationFrame(tick);
   }
@@ -2656,20 +2663,35 @@
   function fitTrackIsland() {
     const trk = floatIsland.element.hidden || !floatIsland.element.isConnected ? null : floatIsland.element.querySelector('.af-trk-map');
     if (!trk) return null;
-    const composerEl = document.querySelector('#composer');
-    const composerTop = inputTopY();
     const headerBottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
+    // El panel cuelga de la caja del input: se mide ella, que no se mueve con la entrada del campo.
+    if (trackDock) return fitTrackDock(trk, interaction.getBoundingClientRect().top - headerBottom);
+    if (!conv.contains(trk)) return null;
     // La tarjeta ocupa todo el alto disponible: 10 px bajo el header, 24 px sobre el input y 1 px de borde a cada lado.
-    trackPanelH = Math.max(320, Math.round(composerTop - headerBottom - 12 - ARTIFACT_GAP));
+    trackPanelH = Math.max(320, Math.round(composerTopY() - headerBottom - 12 - ARTIFACT_GAP));
     sizeTrack(trk);
-    const width = composerEl?.querySelector('.composer-row')?.getBoundingClientRect().width;
+    const width = document.querySelector('#composer .composer-row')?.getBoundingClientRect().width;
     if (width > 0) floatIsland.element.style.setProperty('--trk-width', `${Math.round(width)}px`);
+    return trk;
+  }
+  // Sobre el input: todo el alto libre menos el último mensaje, que queda a la vista con 24 px arriba y abajo. Al escribir con el
+  // teclado abierto, o si se corrige un dato del chat y no cabe, el panel se guarda mientras tanto.
+  function fitTrackDock(trk, room) {
+    const last = [...conv.children].reverse().find(el => el.offsetHeight), step = conv.querySelector('.af-step.is-open');
+    const need = step ? step.querySelector('.af-step-head').offsetHeight + step.querySelector('.af-step-in').scrollHeight : last ? Math.min(last.offsetHeight, 160) : 0;
+    const free = Math.round(room - need - 2 * ARTIFACT_GAP), away = (routeMobile.matches && keyboardOpen()) || (!!step && free < 320), {el} = trackDock;
+    const height = `${Math.max(Math.min(320, Math.round(room - 12)), free) + QUOTE_TUCK}px`;
+    if (!away) { trk.style.setProperty('--map-h', height); trk.style.height = height; }
+    if (el.classList.contains('is-away') !== away) {
+      el.classList.toggle('is-away', away); el.inert = away;
+      if (artifactHeld) followArtifact(600);
+    }
     return trk;
   }
 
 
   function agent(html, pre = [], extra = []) {
-    closeQuote();
+    closePanel();
     unmountRouteDock(); unmountParcelDock(); unmountValueDock(); unmountOtpDock();
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
@@ -2795,19 +2817,19 @@
     if (S.addingGuides) {
       S.addingGuides = false;
       const nuevas = guias.filter(x => x.length === 13);
-      const root = floatIsland.element.isConnected && !floatIsland.element.hidden ? floatIsland.element.querySelector('.af-trk') : null;
-      if (nuevas.length && root && S.tr?.guia) {
+      if (nuevas.length && S.tr?.guia) {
         spin(); await wait(900);
         const set = S.guideSet?.includes(S.tr.guia) ? S.guideSet : [S.tr.guia];
         const fresh = nuevas.filter(x => !set.includes(x)), added = fresh.slice(0, Math.max(0, MAX_GUIAS - set.length));
         if (!added.length) return agent(fresh.length ? `Ya tienes el máximo de ${MAX_GUIAS} guías en esta consulta.` : 'Esas guías ya están en tu consulta.');
         S.guideSet = [...set, ...added];
-        // El artifact anterior se elimina (sin dejar copia) y el nuevo, con todas las guías, se genera debajo del mensaje.
+        // El seguimiento, ahora con todas las guías, reemplaza al anterior.
         S.tr = {guia: added[0], tab: 'mapa'}; applyGuideState(added[0]); S.step = 0; quoteIslandOpen = true; quoteAutoOpened = true;
         keptMapWrap = null; discardIsland(); trackPanelH = null;
         setVivo('rastreo', null);
         const left = fresh.length - added.length;
-        return agent(`Listo, agregué ${added.length === 1 ? `la guía <b>${added[0]}</b>` : `${added.length} guías`} a tu consulta.${left ? ` Solo caben ${MAX_GUIAS} por consulta; ${left === 1 ? 'una no se agregó' : `${left} no se agregaron`}.` : ''}`);
+        agent(`Listo, agregué ${added.length === 1 ? `la guía <b>${added[0]}</b>` : `${added.length} guías`} a tu consulta.${left ? ` Solo caben ${MAX_GUIAS} por consulta; ${left === 1 ? 'una no se agregó' : `${left} no se agregaron`}.` : ''}`);
+        return presentTrack();
       }
       updateComposerLabel();
     }
@@ -2836,7 +2858,8 @@
       keptMapWrap = null;
       retireIsland(); trackPanelH = null;
       setVivo('rastreo', null);
-      return agent(intro);
+      agent(intro);
+      return presentTrack();
     }
     if (/\bmis\s+(env[ií]os|gu[ií]as|paquetes)\b/i.test(text) && !g) {
       spin(); await wait(900);
@@ -2857,7 +2880,8 @@
       keptMapWrap = null;
       retireIsland(); trackPanelH = null;
       setVivo('rastreo', null);
-      return agent('Aquí tienes el seguimiento de tu envío. ¿Necesitas hacer algún cambio?');
+      agent('Aquí tienes el seguimiento de tu envío. ¿Necesitas hacer algún cambio?');
+      return presentTrack();
     }
     spin(); await wait(1300);
     respond(text);
@@ -2942,6 +2966,8 @@
     spin(); await wait(1200);
     if (!/1/.test(estado()[1])) return agent(`Tu envío está «${esc(estado()[0])}» y en este estado no es posible hacer cambios. Si necesitas ayuda, llámanos al 601 123456.`);
     S.tr.modifying = true;
+    // Con una cotización a medias, queda en pausa mientras se hace el cambio.
+    if (S.step > 0 && S.step < 5) { quoteSavedStep = S.step; S.step = 0; }
     VIVO.tipo = 'rastreo';
     quoteIslandOpen = true;
     quoteAutoOpened = true;
@@ -3085,14 +3111,15 @@
         t.want = null; t.wantText = null;
         t.verMasVerified = true; t.tab = 'vermas'; t.sheetClosed = false;
         quoteIslandOpen = true; quoteAutoOpened = true;
-        paintIsland(); renderQuoteIsland(true);
+        paintIsland();
         const chatCard = [...conv.querySelectorAll('.af-trk:not(.af-trk-island)')].at(-1);
         if (chatCard) {
           const tmp = document.createElement('div'); tmp.innerHTML = trackHTML(false);
           const fresh = tmp.firstElementChild; chatCard.replaceWith(fresh);
           if (VIVO.card === chatCard) watchCard(fresh);
         }
-        return agentMessage('¡Identidad verificada! Ya puedes ver la información completa de tu envío.');
+        agentMessage('¡Identidad verificada! Ya puedes ver la información completa de tu envío.');
+        return presentTrack();
       }
       if (t.want) {
         const want = t.want, wantText = t.wantText || '';
@@ -3202,7 +3229,7 @@
   let artifactViewRaf = 0;
   function checkArtifactView() {
     const el = floatIsland.element;
-    if (el.hidden || !el.isConnected || !home.classList.contains('is-chat')) { artifactInView = null; return; }
+    if (trackDock || el.hidden || !el.isConnected || !home.classList.contains('is-chat')) { artifactInView = null; return; }
     const r = el.getBoundingClientRect();
     const top = siteHeader ? siteHeader.getBoundingClientRect().bottom : 0;
     const bottom = composerTopY();
@@ -3330,7 +3357,31 @@
   const QUOTE_TUCK = 24; // Lo que se esconde detrás del input.
   // Una entrada por cotización: conserva sus datos aunque después se empiece otra.
   let quoteRecs = [], quoteDock = null;
-  const quoteHeight = () => quoteDock && !quoteDock.el.classList.contains('is-away') ? Math.max(0, quoteDock.el.offsetHeight - QUOTE_TUCK) : 0;
+  // El seguimiento usa el mismo panel; trackLeaving termina de inmediato el que se esté guardando.
+  let trackRecs = [], trackDock = null, trackLeaving = null;
+  const panelDock = () => quoteDock || trackDock;
+  // Mientras un panel le da paso a otro, el chat conserva su lugar: swapH guarda el alto del que sale.
+  let swapSeq = 0, swapH = 0;
+  const quoteHeight = () => { const dock = panelDock(); return !dock ? swapH : dock.el.classList.contains('is-away') ? 0 : Math.max(0, dock.el.offsetHeight - QUOTE_TUCK); };
+  // Cambio de artifact: el que está abierto se guarda detrás del input y, al terminar, sale el otro.
+  function swapPanel(next) {
+    if (!panelDock()) return false;
+    const seq = ++swapSeq;
+    swapH = quoteHeight();
+    if (quoteDock) closeQuote(); else closeTrack();
+    setTimeout(() => {
+      if (seq !== swapSeq) return;
+      swapH = 0;
+      if (home.classList.contains('is-chat') && !S.busy) next(); else { syncChatSpacing(); followArtifact(900, true); }
+    }, calm() ? 0 : 380);
+    return true;
+  }
+  function closePanel(animate = true) {
+    const held = swapH; swapSeq++; swapH = 0;
+    if (quoteDock) closeQuote(animate);
+    if (trackDock) closeTrack(animate);
+    if (held) { syncChatSpacing(); followArtifact(900, true); }
+  }
   const quoteRoute = d => `${d.route.o} ➞ ${d.route.d}`;
   const quoteContent = d => `${d.item.name} · ${low(d.item.weightLabel || `${d.item.kg} kg`)}`;
   const quoteFeesHTML = p => `<div><span>Flete</span><span>${fmt(p.flete)}</span></div><div><span>Seguro</span><span>${fmt(p.seguro)}</span></div>${p.cod ? `<div><span>Comisión pago en casa</span><span>${fmt(p.cod)}</span></div>` : ''}`;
@@ -3348,8 +3399,7 @@
     syncQuotes();
   }
   function openQuote(rec) {
-    if (quoteDock?.rec === rec) return;
-    closeQuote();
+    if (quoteDock?.rec === rec || swapPanel(() => openQuote(rec))) return;
     // Sobre el input solo hay una cosa a la vez: si estaba pidiendo un dato, vuelve a ser el input del chat.
     interaction.querySelector(':scope > :not(.is-leaving) > .af-dock-close')?.click();
     // Celular: el teclado se cierra para ver la cotización completa.
@@ -3388,6 +3438,73 @@
     if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
     el.inert = true; el.classList.add('is-leaving');
     card.animate([{transform: 'none'}, {transform: 'translateY(100%)'}], {duration: 380, easing: 'cubic-bezier(.5, 0, .75, .4)', fill: 'forwards'}).onfinish = () => el.remove();
+  }
+  /* ======== Seguimiento de envío ========
+     El mismo panel de la cotización: sale desde detrás del input, se cierra con la ✕ y el botón de artifacts lo vuelve a abrir. */
+  const trackLabel = rec => `Seguimiento · Guía ${rec.tr.guia}`;
+  // Una entrada por consulta; volver a consultar la misma guía la reemplaza.
+  function presentTrack() {
+    const tr = S.tr, set = S.guideSet || [tr.guia];
+    trackRecs = trackRecs.filter(rec => !set.includes(rec.tr.guia));
+    const rec = {tr, set: S.guideSet, turn: [...conv.querySelectorAll('.af-turn')].at(-1)};
+    trackRecs.push(rec);
+    openTrack(rec);
+    paintIsland();
+  }
+  // Al cambiar de guía con los chips o quitar una, la entrada sigue a lo que se ve.
+  function syncTrackRec() {
+    if (trackDock) Object.assign(trackDock.rec, {tr: S.tr, set: S.guideSet});
+  }
+  function openTrack(rec) {
+    if (trackDock?.rec === rec || swapPanel(() => openTrack(rec))) return;
+    interaction.querySelector(':scope > :not(.is-leaving) > .af-dock-close')?.click();
+    if (routeMobile.matches) document.activeElement?.blur?.();
+    trackLeaving?.();
+    if (S.tr?.guia === rec.tr.guia) rec.tr = S.tr;
+    // Otra guía: lo que haya quedado a medias en ella se retoma desde «Modificar envío».
+    else Object.assign(rec.tr, {auth: rec.tr.auth === 'ok' ? 'ok' : undefined, picking: false, modifying: false, form: null});
+    S.tr = rec.tr; S.guideSet = rec.set; applyGuideState(rec.tr.guia);
+    const el = document.createElement('section');
+    el.className = 'af-quote-dock af-track-dock'; el.setAttribute('aria-label', 'Seguimiento de envío');
+    el.innerHTML = '<div class="af-qd-card"><div class="af-td-clip"></div><svg class="af-td-frame" aria-hidden="true"><path/></svg></div>';
+    const card = el.firstElementChild, clip = card.firstElementChild, line = card.querySelector('path');
+    clip.append(floatIsland.element);
+    floatIsland.element.hidden = false;
+    floatIsland.setLabel('Seguimiento de envío');
+    floatIsland.setContent(trackHTML(true));
+    addClose(card, () => closePanel());
+    card.querySelector('.af-dock-close').setAttribute('aria-label', 'Cerrar seguimiento');
+    interaction.append(el);
+    // El mapa llega hasta los bordes: se recorta con la misma forma con muesca del input y el trazo va encima.
+    const shape = () => {
+      const w = card.offsetWidth, h = card.offsetHeight;
+      if (!w || !h) return;
+      const path = o => `M${o} ${h}V24A${24 - o} ${24 - o} 0 0 1 24 ${o}H${w - 60}A${20 - o} ${20 - o} 0 0 1 ${w - 40 - o} 20A${20 + o} ${20 + o} 0 0 0 ${w - 20} ${40 + o}A${20 - o} ${20 - o} 0 0 1 ${w - o} 60V${h}`;
+      clip.style.clipPath = `path('${path(0)}Z')`;
+      line.setAttribute('d', path(.5));
+    };
+    const size = 'ResizeObserver' in window ? new ResizeObserver(() => { shape(); syncChatSpacing(); }) : null;
+    trackDock = {el, card, rec, size};
+    fitTrackIsland(); shape();
+    size?.observe(el);
+    // Sale desde detrás del input, igual que la cotización; el panel de datos conserva su propia entrada.
+    if (!calm()) card.animate([{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: 720, easing: 'cubic-bezier(.22, 1, .36, 1)'});
+    syncChatSpacing(); followArtifact(1400, true);
+  }
+  function closeTrack(animate = true) {
+    const {el, card, size} = trackDock;
+    trackDock = null;
+    size?.disconnect();
+    syncChatSpacing(); followArtifact(900, true);
+    // El mapa se conserva para volver a abrirlo sin recargar.
+    const done = trackLeaving = () => {
+      if (trackLeaving !== done) return;
+      trackLeaving = null;
+      floatIsland.element.hidden = true; floatIsland.element.remove(); el.remove();
+    };
+    if (!animate || calm() || !home.classList.contains('is-chat')) return done();
+    el.inert = true; el.classList.add('is-leaving');
+    card.animate([{transform: 'none'}, {transform: 'translateY(100%)'}], {duration: 380, easing: 'cubic-bezier(.5, 0, .75, .4)', fill: 'forwards'}).onfinish = done;
   }
   function priceQuote(rec, svc) {
     rec.quote = {svc, p: price(svc, rec.d)};
@@ -3715,8 +3832,7 @@
     const mapEl = root.querySelector('.af-map');
     if (mapEl) { mapEl.setAttribute('aria-label', `Mapa interactivo de la ruta ${guideInfo(guia).route}`); mapEl.dispatchEvent(new CustomEvent('antonia:route', {detail: {route: routeKeyFor(guia), progress: trackProgress()}})); }
     root.querySelector('.af-map')?.dispatchEvent(new Event('antonia:panel'));
-    liveArtifactKey = `track:${guia}`;
-    liveArtifactLabel = `Seguimiento · Guía ${guia}`;
+    syncTrackRec();
     floatIsland.remember(markup);
   }
   // Reconstruye la fila de chips (al quitar o agregar guías): aparece o desaparece el «+» y la «×» del último chip.
@@ -3745,6 +3861,7 @@
     if (index < 0) return;
     const next = set.filter(item => item !== guia);
     S.guideSet = next.length ? next : null;
+    syncTrackRec();
     const chip = trackChipsOf(root)?.querySelector(`[data-guide-chip="${guia}"]`);
     const finish = () => {
       chip?.remove();
@@ -3845,7 +3962,7 @@
     rise(fresh.flatMap(el => el.matches('.af-island-change') ? [...el.children] : [el]));
   }
   function renderQuoteIsland(animate = true) {
-    if (!quoteIslandOpen) return;
+    if (!quoteIslandOpen || trackDock) return;
     if (VIVO.tipo === 'rastreo' && S.tr?.guia) {
       // Los cambios con dirección usan el mismo mapa del seguimiento: el nodo se traslada (no se vuelve a crear) y solo se reencuadra.
       const oldWrap = floatIsland.element.querySelector('.af-trk-map:not(.af-chg-map) .af-map-wrap, .af-chg-dir .af-map-wrap');
@@ -4040,14 +4157,15 @@
   // Cada artifact terminado se conserva en el chat: cuando llega otro, el anterior queda fijo en su lugar.
   let liveArtifactKey = '', liveArtifactLabel = '';
   function artifactKeyNow() {
-    if (VIVO.tipo === 'rastreo' && S.tr?.guia) return `${S.tr.form ? 'change' : 'track'}:${S.tr.guia}`;
+    if (VIVO.tipo === 'rastreo' && S.tr?.form) return `change:${S.tr.guia}`;
     return '';
   }
   function artifactLabelNow() {
-    return `${S.tr?.form ? 'Cambios' : 'Seguimiento'} · Guía ${S.tr?.guia || ''}`;
+    return `Cambios · Guía ${S.tr?.guia || ''}`;
   }
   // Quita el artifact vivo sin conservar copia en el chat (para regenerarlo más abajo).
   function discardIsland() {
+    trackLeaving?.();
     pointsMap = null;
     floatIsland.remember(null);
     floatIsland.setOpen(false);
@@ -4055,6 +4173,7 @@
     liveArtifactKey = '';
   }
   function retireIsland() {
+    trackLeaving?.();
     pointsMap = null;
     const el = floatIsland.element;
     if (!el.hidden && el.isConnected && quoteIsland.childElementCount) {
@@ -4081,6 +4200,7 @@
     const list = [...conv.querySelectorAll('.float-island.is-kept')].map(el => ({el, label: el.dataset.artifactLabel}));
     if (!floatIsland.element.hidden && floatIsland.element.isConnected && liveArtifactKey) list.push({el: floatIsland.element, label: liveArtifactLabel});
     quoteRecs.forEach(rec => { if (rec.turn?.isConnected) list.push({el: rec.turn, rec, label: `Cotización · ${rec.d.route.o} → ${rec.d.route.d}`}); });
+    trackRecs.forEach(rec => { if (rec.turn?.isConnected) list.push({el: rec.turn, rec, track: true, label: trackLabel(rec)}); });
     // La cotización en construcción también cuenta: lleva a su tarjeta más reciente en el chat.
     const building = quoteInProgressCard();
     if (building) list.push({el: building.closest('.af-turn') || building, label: `Cotización · ${S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : routeDraft.o || routeDraft.d ? `${routeDraft.o || 'Origen'} → ${routeDraft.d || 'Destino'}` : 'En curso'} · en curso`});
@@ -4099,9 +4219,9 @@
     const active = Boolean(VIVO.tipo && home.classList.contains('is-chat'));
     const quoteActive = active && VIVO.tipo === 'cotizacion' && S.step > 0;
     const trackActive = active && VIVO.tipo === 'rastreo' && Boolean(S.tr?.guia);
-    // La cotización vive sobre el input (openQuote); aquí solo se muestran el seguimiento y los cambios.
+    // La cotización y el seguimiento viven sobre el input (openQuote, openTrack); aquí solo se muestran los cambios.
     const quoteReady = quoteActive && S.step >= 5 && Boolean(S.quote);
-    const islandShouldOpen = trackActive && quoteIslandOpen;
+    const islandShouldOpen = trackActive && quoteIslandOpen && Boolean(S.tr.form);
     const wasIslandOpen = !floatIsland.element.hidden && floatIsland.element.dataset.morphing !== 'close';
     if (quoteActive) quoteSavedStep = S.step;
     const wasProcess = siteHeader.classList.contains('is-process');
@@ -4111,7 +4231,9 @@
     siteHeader.classList.toggle('is-process', showProcessHeader);
     floatIsland.setWidth(trackActive ? (S.tr?.form && S.tr.form !== 'dir' && !campos(S.tr.form).some(f => f[0] === 'dd' && /punto inter/i.test(f[1])) ? 496 : 656) : 560);
     floatIsland.setLabel(trackActive ? (S.tr?.form ? 'Cambio de envío' : 'Seguimiento de envío') : 'Cotización de envío');
-    floatIsland.setOpen(islandShouldOpen);
+    if (islandShouldOpen && trackDock) closePanel(false);
+    if (islandShouldOpen) trackLeaving?.();
+    if (!trackDock && !trackLeaving) floatIsland.setOpen(islandShouldOpen);
     // Cotización y cambios viven en el input: barra mínima que se despliega y se cierra.
     // Excepción: el seguimiento de envío se muestra en el chat, no en el input.
     // Sin artifact acoplado al input: cotización, seguimiento y cambios se muestran en el chat.
@@ -4139,7 +4261,7 @@
     // Cada artifact nuevo (otra cotización, otra guía, un cambio) entra animado y deja el badge hasta que lo visitas.
     const artifactKey = trackActive || quoteReady ? (trackActive ? `${S.tr?.modifying ? 'change' : 'track'}:${S.tr?.guia}` : `quote:${S.quote?.svc?.name ? 'r' : ''}${quoteSerial}`) : '';
     const inChat = home.classList.contains('is-chat');
-    headerArtifact.hidden = !inChat || !(trackActive || quoteRecs.length || conv.querySelector('.float-island.is-kept') || quoteInProgressCard());
+    headerArtifact.hidden = !inChat || !(trackActive || quoteRecs.length || trackRecs.length || conv.querySelector('.float-island.is-kept') || quoteInProgressCard());
     if (inChat) {
       if (artifactKey && artifactKey !== lastArtifactKey) {
         headerArtifact.classList.remove('is-new');
@@ -4220,8 +4342,8 @@
     unmountRouteDock(false); unmountParcelDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false);
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
     quoteIslandOpen = false; quoteAutoOpened = false;
-    closeQuote(false);
-    if (!conv.children.length) quoteRecs = [];
+    closePanel(false);
+    if (!conv.children.length) { quoteRecs = []; trackRecs = []; }
     PROCESS_REFS.quote = PROCESS_REFS.tracking = PROCESS_REFS.change = PROCESS_REFS.trackingGuide = PROCESS_REFS.changeGuide = null;
     closeProcessMenu(); processMenu.innerHTML = '';
     document.body.classList.remove('af-vivo-on'); pinEl.classList.remove('visible');
@@ -4252,6 +4374,7 @@
   function syncChatSpacing() {
     if (!home.classList.contains('is-chat')) return;
     fitQuote();
+    if (trackDock) fitTrackIsland();
     placePin();
     setBottomSpace();
     if (artifactHeld) followArtifact(500);
@@ -4298,9 +4421,9 @@
   artifactMenu.setAttribute('aria-label', 'Ir a un artifact del chat');
   headerArtifact?.after(artifactMenu);
   const closeArtifactMenu = () => { artifactMenu.classList.remove('is-open'); headerArtifact?.setAttribute('aria-expanded', 'false'); };
-  function goToArtifact({el, rec}) {
+  function goToArtifact({el, rec, track}) {
     closeArtifactMenu();
-    if (rec) { if (!S.busy) openQuote(rec); return; }
+    if (rec) { if (!S.busy) (track ? openTrack : openQuote)(rec); return; }
     if (el === followEl()) return followArtifact();
     markProgramScroll(1200);
     el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
@@ -4391,6 +4514,8 @@
     syncKeyboard();
     paintIsland();
     syncChatSpacing();
+    // De vuelta en el chat, la distancia al input se ajusta a los 24 px exactos.
+    if (home.classList.contains('is-chat') && !artifactHeld && atChatEnd()) followArtifact(300);
   })
     .observe(home, {attributes: true, attributeFilter: ['class']});
   new MutationObserver(() => { if (!conv.children.length) sinVivo(); }).observe(conv, {childList: true});
@@ -4434,7 +4559,7 @@
   form.addEventListener('submit', () => {
     if (!pending) return;
     const text = pending; pending = null;
-    closeQuote();
+    closePanel();
     setTimeout(() => handle(text), 0);
   });
   form.addEventListener('genui:voice-submit', () => { S.voicePending = true; });
