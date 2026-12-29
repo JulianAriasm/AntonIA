@@ -1176,16 +1176,21 @@
     me.fit = fitMenu;
 
     inputs.o.value = routeDraft.o; inputs.d.value = routeDraft.d;
+    addClose(el, () => { unmountRouteDock(); updateComposerLabel(); syncChatSpacing(); followArtifact(1400, true); });
     routeDock = me;
     const alive = () => routeDock === me;
+    let narrowing = null;
+    const narrow = () => { narrowing = resizeComposer(false, 0, frameInner(false)); return wait(narrowing ? 260 : 0); };
     // El input pasa a ser la tarjeta: crece desde su alto con el mismo borde activo y su campo se divide en dos.
     const transform = async () => {
       const from = document.querySelector('#message-field').offsetHeight, first = inputs[routeDraft.o ? 'd' : 'o'], typed = input.value;
+      narrowing?.cancel();
       host.append(el);
       if (typed) { first.value = typed; input.value = ''; input.dispatchEvent(new Event('input', {bubbles: true})); }
       // El foco pasa antes de ocultar el input: así el teclado no se cierra.
       first.focus({preventScroll: true});
       home.classList.add('is-route-entry');
+      frameIn(el);
       if (!calm()) {
         const to = card.offsetHeight, ease = 'cubic-bezier(.32, .72, 0, 1)';
         card.style.overflow = 'hidden';
@@ -1201,10 +1206,10 @@
       else first.focus({preventScroll: true});
     };
     // Web: sin teclado en pantalla, el input se transforma en cuanto el mensaje entró.
-    if (!routeMobile.matches) { wait(calm() ? 0 : 260).then(() => { if (alive()) transform(); }); return true; }
+    if (!routeMobile.matches) { narrow().then(() => { if (alive()) transform(); else narrowing?.cancel(); }); return true; }
     // Primero el teclado, con el input en su lugar; después la transformación.
     if (!isIOS && !keyboardOpen()) input.focus({preventScroll: true});
-    keyboardSettled(alive).then(open => { if (open && alive()) transform(); });
+    keyboardSettled(alive).then(async open => { if (!open || !alive()) return; await narrow(); if (alive()) transform(); else narrowing?.cancel(); });
     return true;
   }
   // Devuelve la tarjeta a la conversación y el input del chat a su lugar.
@@ -1351,13 +1356,48 @@
   let fieldDock = null;
   // Focus del input de los cambios: el morado recorre el borde del input (js/otp-morph.js). Sin ese módulo, se enciende de una vez.
   // En web el input tiene dos anchos (antonia-flujos.css, --input-compact): completo para escribir y angosto para lo corto
-  // (código, chips y términos). El input del chat se recoge al ancho angosto o se abre desde él, sin saltos.
+  // (código, chips y términos). El input del chat se recoge al ancho de la pieza que lo reemplaza o se abre desde él, sin saltos.
   const compactWidth = () => routeMobile.matches ? 0 : parseFloat(getComputedStyle(home).getPropertyValue('--input-compact')) || 0;
-  function resizeComposer(open, delay = 0) {
-    const compact = compactWidth(), full = composerField.parentElement.offsetWidth;
-    if (!compact || full <= compact || calm()) return null;
-    const keys = [{maxWidth: `${full}px`}, {maxWidth: `${compact}px`}];
+  function resizeComposer(open, delay = 0, width = 0) {
+    const full = composerField.parentElement.offsetWidth;
+    if (!width || full - width < 1 || calm()) return null;
+    const keys = [{maxWidth: `${full}px`}, {maxWidth: `${width}px`}];
     return composerField.animate(open ? keys.reverse() : keys, {duration: open ? 460 : 260, delay, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: open ? 'backwards' : 'forwards'});
+  }
+  /* ======== Contenedor de los inputs · Figma 5351:24131 ========
+     El código, las ciudades y los datos de los cambios van en un contenedor con una muesca donde queda el botón de cierre.
+     El contenedor no lleva focus: lo conserva la pieza de adentro. Al cerrar vuelve el input del chat, con el suyo. */
+  const framePad = () => { const css = getComputedStyle(home), px = name => parseFloat(css.getPropertyValue(name)) || 0; return {y: px('--dock-y'), l: px('--dock-l'), r: px('--dock-r')}; };
+  // Ancho útil de la pieza dentro del contenedor.
+  const frameInner = compact => { const {l, r} = framePad(); return (compact && compactWidth()) || composerField.parentElement.offsetWidth - l - r; };
+  function addClose(el, close) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'af-dock-close'; button.setAttribute('aria-label', 'Cerrar y volver al input del chat');
+    button.innerHTML = '<img src="assets/input-close.svg" width="16" height="16" alt="">';
+    // El teclado sigue abierto si ya lo estaba: el foco pasa del dato al input del chat dentro del mismo toque.
+    button.addEventListener('mousedown', event => event.preventDefault());
+    button.addEventListener('click', event => {
+      event.preventDefault(); event.stopPropagation();
+      if (S.busy || el.inert) return;
+      const typing = el.contains(document.activeElement) && document.activeElement !== button;
+      close();
+      if (!input.disabled && (!routeMobile.matches || typing)) input.focus({preventScroll: true});
+      // El morado recorre el borde del input cuando ya está de vuelta; después queda el focus normal.
+      wait(calm() ? 0 : 300).then(() => {
+        if (fieldDock || otpDock || routeDock) return;
+        lightField(composerField);
+        wait(1200).then(() => { if (!valueDock && !guideEntry()) unlightField(composerField); });
+      });
+    });
+    el.append(button);
+  }
+  // El contenedor crece alrededor de la pieza, que arranca justo donde estaba el input del chat.
+  function frameIn(el) {
+    if (calm()) return;
+    const {y, l, r} = framePad(), timing = {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'};
+    el.animate([{padding: `0 ${l + r}px 0 0`}, {padding: `${y}px ${r}px ${y}px ${l}px`}], timing);
+    el.animate([{opacity: 0}, {opacity: 1}], {duration: 260, easing: 'ease-out', pseudoElement: '::before'});
+    el.querySelector('.af-dock-close').animate([{opacity: 0, transform: 'scale(.6)'}, {opacity: 1, transform: 'none'}], {duration: 260, delay: 220, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
   }
   const lightField = field => { if (window.AntoniaOtp?.light) window.AntoniaOtp.light(field); else field.classList.add('is-lit'); };
   const unlightField = field => { if (window.AntoniaOtp?.unlight) window.AntoniaOtp.unlight(field); else field.classList.remove('is-lit'); };
@@ -1438,10 +1478,10 @@
   function mountFieldDock() {
     const el = document.createElement('form');
     el.className = 'af-field-dock is-plain'; el.noValidate = true;
-    el.innerHTML = `<div class="af-field-menu" hidden><div class="af-city-list" id="af-field-list" role="listbox"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-field-box"><div class="af-field-copy"><label for="af-field-input" aria-live="polite"></label><input id="af-field-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="af-field-error"></div><div class="af-field-opts" role="group" hidden></div><button type="button" class="af-field-skip" hidden>Omitir</button><button type="submit" class="af-field-send" aria-label="Guardar dato" hidden><img src="assets/send.svg" width="16" height="16" alt=""></button></div><p class="af-field-error" id="af-field-error" role="alert" hidden></p><div class="af-field-confirm" hidden><div class="af-field-terms"><label class="af-island-tyc af-field-tyc"><input type="checkbox"><span>Acepto términos y condiciones</span></label><button type="button" class="af-field-cancel">Cancelar</button></div><button type="submit" class="af-field-cta"><span>Modificar envío</span></button></div>`;
+    el.innerHTML = `<div class="af-field-menu" hidden><div class="af-city-list" id="af-field-list" role="listbox"></div><div class="af-city-scroll" aria-hidden="true"><div class="af-city-thumb"></div></div></div><div class="af-field-box"><div class="af-field-copy"><label for="af-field-input" aria-live="polite"></label><input id="af-field-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="af-field-error"></div><div class="af-field-opts" role="group" hidden></div><button type="button" class="af-field-skip" hidden>Omitir</button><button type="submit" class="af-field-send" aria-label="Guardar dato" hidden><img src="assets/send.svg" width="16" height="16" alt=""></button></div><p class="af-field-error" id="af-field-error" role="alert" hidden></p><div class="af-field-confirm" hidden><div class="af-field-terms"><label class="af-island-tyc af-field-tyc"><input type="checkbox"><span>Acepto términos y condiciones</span></label></div><button type="submit" class="af-field-cta"><span>Modificar envío</span></button></div>`;
     const $ = selector => el.querySelector(selector);
     const box = $('.af-field-box'), copy = $('.af-field-copy'), label = $('label'), field = $('input'), skip = $('.af-field-skip'), send = $('.af-field-send'), errorEl = $('.af-field-error');
-    const optsEl = $('.af-field-opts'), confirmEl = $('.af-field-confirm'), tycLabel = $('.af-field-tyc'), tycInput = tycLabel.querySelector('input'), cancel = $('.af-field-cancel'), cta = $('.af-field-cta');
+    const optsEl = $('.af-field-opts'), confirmEl = $('.af-field-confirm'), tycLabel = $('.af-field-tyc'), tycInput = tycLabel.querySelector('input'), cta = $('.af-field-cta');
     const menu = $('.af-field-menu'), list = $('.af-city-list'), track = $('.af-city-scroll'), thumb = $('.af-city-thumb');
     const me = fieldDock = {el, menu, input: field, x: null, vals: null, picking: 0, seq: 0};
     const alive = () => fieldDock === me;
@@ -1631,7 +1671,6 @@
       box.hidden = true; confirmEl.hidden = false;
       const lit = box.classList.contains('is-lit');
       unlightField(box);
-      cancel.hidden = S.tr?.form === 'dir';
       tycInput.checked = !!S.tr?.vals?.tyc;
       tycLabel.classList.toggle('is-missing', !!S.tr?.submitTried && !tycInput.checked);
       if (!fromH || calm()) return;
@@ -1648,7 +1687,6 @@
       tycLabel.classList.remove('is-missing');
       setError();
     });
-    cancel.addEventListener('click', () => { if (!S.busy) cancelChangeForm(); });
     // Cambia el input al dato x. Primero el foco (dentro del toque, para que el teclado se abra), luego la transformación:
     // los chips se unen, la caja crece o se recoge y el dato nuevo entra; el focus pasa por el borde en cada cambio.
     me.show = (x, {focus, entering, force}) => {
@@ -1656,7 +1694,9 @@
       // El mismo dato conserva lo que la persona lleva escrito.
       if (!force && me.vals === t.vals && me.x?.i === x.i && me.x.kind === x.kind) return;
       clearTimeout(me.picking); me.picking = 0;
-      const seq = ++me.seq, current = () => alive() && me.seq === seq;
+      const seq = ++me.seq, current = () => alive() && me.seq === seq, frameW = entering ? composerField.offsetWidth : el.offsetWidth;
+      // El contenedor pasa de un ancho al otro a la par de su pieza.
+      const growFrame = duration => { if (!calm() && Math.abs(el.offsetWidth - frameW) > 1) el.animate([{width: `${frameW}px`}, {width: `${el.offsetWidth}px`}], {duration, easing: 'cubic-bezier(.32, .72, 0, 1)'}); };
       const fromH = box.hidden ? 0 : box.offsetHeight, fromW = box.hidden ? 0 : box.offsetWidth, fromCta = !confirmEl.hidden, ctaH = confirmEl.offsetHeight, ctaW = cta.offsetWidth, leaving = !optsEl.hidden && !optsEl.inert;
       const typing = el.contains(document.activeElement), typed = !x.confirm && !x.chips;
       me.x = x; me.vals = t.vals;
@@ -1692,15 +1732,16 @@
           followArtifact(500);
         };
         // Se mide con la caja ya en su alto final (crece o se recoge entre texto, chips y términos).
-        const growing = [...box.getAnimations(), ...confirmEl.getAnimations()];
+        const growing = [...el.getAnimations(), ...box.getAnimations(), ...confirmEl.getAnimations()];
         if (growing.length) Promise.all(growing.map(animation => animation.finished.catch(() => {}))).then(run); else run();
       });
       const enter = () => {
         if (!current()) return;
         copy.classList.remove('is-behind');
+        el.classList.toggle('is-compact', !!(x.confirm || x.chips));
         if (x.confirm) {
           optsEl.hidden = true; box.classList.remove('is-opts');
-          syncActions(); showConfirm(fromH, fromW);
+          syncActions(); showConfirm(fromH, fromW); growFrame(460);
           return settle();
         }
         confirmEl.hidden = true; box.hidden = false;
@@ -1710,14 +1751,17 @@
         syncActions();
         setError(t.errors?.[x.i] ? FIELD_ERROR[x.kind] || t.errors[x.i] : '');
         if (entering) {
-          const from = composerField.offsetHeight, wide = composerField.offsetWidth;
+          const from = composerField.offsetHeight, wide = frameW;
           // Si el input del chat ya se encendió al elegir el cambio, este llega encendido.
           const wasLit = composerField.classList.contains('is-lit');
           home.classList.add('is-field-entry');
           unlightField(composerField);
           if (wasLit) box.classList.add('is-lit');
           if (x.chips) showOpts(x, true);
-          if (from && !calm()) box.animate([{height: `${from}px`, width: `${wide}px`}, {height: `${box.offsetHeight}px`, width: `${box.offsetWidth}px`}], {duration: x.chips ? 420 : 240, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+          if (from && !calm()) {
+            box.animate([{height: `${from}px`, width: `${wide}px`, maxWidth: 'none'}, {height: `${box.offsetHeight}px`, width: `${box.offsetWidth}px`, maxWidth: 'none'}], {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'});
+            growFrame(460); frameIn(el);
+          }
         } else if (x.chips) showOpts(x, true);
         if (typed && !calm()) copy.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: entering ? 60 : 0, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'});
         if (x.chips && typing && !routeMobile.matches) (optsEl.querySelector('[aria-pressed="true"]') || optsEl.querySelector('button')).focus({preventScroll: true});
@@ -1725,6 +1769,7 @@
           // Desde los términos, el botón blanco vuelve a ser el input.
           const start = fromH || (fromCta ? ctaH : 0);
           if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1 || Math.abs(box.offsetWidth - fromW) > 1)) growDock(box, start, 420, fromCta ? [{backgroundColor: '#fefefe'}, {backgroundColor: '#0c0c0d'}] : undefined, fromCta ? ctaW : fromW);
+          growFrame(420);
         }
         // La lista de ciudades se abre sola.
         if (x.city) openMenu();
@@ -1812,6 +1857,7 @@
       field.value = fieldValue(me.x.i); closeMenu();
     };
     document.addEventListener('pointerdown', me.outside, true);
+    addClose(el, () => cancelChangeForm());
     document.querySelector('.interaction').append(el);
   }
   // Formato mientras se escribe, sin mover el cursor de su lugar.
@@ -1833,7 +1879,7 @@
   // Al enviar o cancelar el cambio vuelve el input del chat.
   function unmountFieldDock(animate = true) {
     if (!fieldDock) return;
-    const {el, outside, picking} = fieldDock, compact = !!el.querySelector('.af-field-confirm:not([hidden]), .af-field-box.is-opts:not([hidden])');
+    const {el, outside, picking} = fieldDock, width = el.offsetWidth;
     clearTimeout(picking);
     document.removeEventListener('pointerdown', outside, true);
     fieldDock = null;
@@ -1844,7 +1890,7 @@
       el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
       // Nunca se ven dos inputs: el del chat entra cuando este ya salió.
       rise([form], 260);
-      if (compact) resizeComposer(true, 260);
+      resizeComposer(true, 260, width);
     }
     if (animate && !routeMobile.matches && !input.disabled) input.focus({preventScroll: true});
   }
@@ -2573,8 +2619,9 @@
     el.append(source.querySelector('[data-otp-form]'));
     source.remove();
     const me = otpDock = {el};
+    addClose(el, cancelOtp);
     // Primero entra el mensaje; mientras tanto, en web, el input se recoge al ancho de las casillas. Después se transforma.
-    const narrowing = resizeComposer(false);
+    const narrowing = resizeComposer(false, 0, frameInner(true));
     wait(calm() ? 0 : 260).then(() => {
       narrowing?.cancel();
       if (otpDock !== me) return;
@@ -2582,6 +2629,7 @@
       // El foco pasa antes de ocultar el input: así el teclado no se cierra.
       el.querySelector('[data-otp-digit]').focus({preventScroll: true});
       home.classList.add('is-otp-dock');
+      frameIn(el);
       window.AntoniaOtp?.split(el.firstElementChild);
       syncChatSpacing();
     });
@@ -2589,7 +2637,7 @@
   }
   function unmountOtpDock(animate = true) {
     if (!otpDock) return;
-    const {el} = otpDock;
+    const {el} = otpDock, width = el.offsetWidth;
     otpDock = null;
     home.classList.remove('is-otp-dock');
     if (!el.isConnected) return;
@@ -2597,7 +2645,7 @@
     el.inert = true; el.classList.add('is-leaving');
     el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
     rise([form], 200);
-    resizeComposer(true, 200);
+    resizeComposer(true, 200, width);
   }
   // Mismo aviso del input del chat: ícono, texto y borde de error. Sin texto, se limpia.
   function otpAlert(form, text = '') {
@@ -2687,12 +2735,23 @@
     }
     doneChange();
   }
+  // Cerrar el código: la verificación queda sin hacer y se puede retomar desde el envío o escribiéndolo.
+  function cancelOtp() {
+    const t = S.tr;
+    if (t?.auth !== 'otp') return;
+    const info = t.want === 'vermas';
+    t.auth = 'none'; t.want = null; t.wantText = null;
+    userBubble('Cancelar verificación');
+    paintIsland();
+    agent(info ? 'Cancelaste la verificación. Cuando quieras ver los datos completos, pide el código de nuevo desde tu envío.' : 'Cancelaste la verificación. Para retomarla, escribe <b>modificar envío</b>.');
+  }
   function cancelChangeForm(bubble = true) {
     const t = S.tr;
     if (!t?.form) return;
     if (bubble) userBubble('Cancelar cambio');
     t.form = null; t.vals = null; t.skip = null; t.errors = null; t.picking = true;
-    quoteIslandOpen = true;
+    // El artifact del cambio se cierra: lo último a la vista son las opciones para elegir otro.
+    quoteIslandOpen = false;
     paintIsland();
     agent('Cancelaste este cambio. Puedes elegir otra opción para tu envío.', [], [{t: 'opts'}]);
   }

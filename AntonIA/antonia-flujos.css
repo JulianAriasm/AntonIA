@@ -1841,6 +1841,18 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
   #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
 }
 
+/* Contenedor de los inputs que reemplazan al del chat · Figma 5351:24131: borde #2e3033 con una muesca arriba a la derecha y el
+   botón de cierre en ella. Sin focus: el focus es de la pieza de adentro. La muesca conserva su tamaño con cualquier ancho o alto. */
+#home { --dock-y: 16px; --dock-l: 16px; --dock-r: 44px; }
+#home.is-chat > .interaction > :is(.af-route-dock, .af-otp-dock, .af-field-dock) { box-sizing: border-box; padding: var(--dock-y) var(--dock-r) var(--dock-y) var(--dock-l); }
+:is(.af-route-dock, .af-otp-dock, .af-field-dock)::before { content: ''; position: absolute; z-index: -1; inset: 0; box-sizing: border-box; border: 0 solid transparent; border-width: 60px 60px 24px 24px; border-image: url("assets/input-frame.svg") 180 180 72 72 fill stretch; pointer-events: none; }
+:is(.af-route-dock, .af-otp-dock, .af-field-dock) { isolation: isolate; }
+.af-dock-close { position: absolute; z-index: 2; top: 0; right: 0; display: grid; place-items: center; box-sizing: border-box; width: 32px; height: 32px; margin: 0; padding: 0; border: 1px solid #2e3033; border-radius: 48px; background: #0a0a0a; cursor: pointer; transition: border-color .24s var(--ease-out), background-color .24s var(--ease-out); }
+/* Área táctil de 44 px sin agrandar el botón. */
+.af-dock-close::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+.af-dock-close:hover { border-color: #5d5f67; background: #1b1b1d; }
+.af-dock-close:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
+
 /* Celular y web · código OTP en el lugar del input: las seis casillas ocupan todo su ancho y el aviso va debajo. */
 .af-otp-dock { display: none; }
 #home.is-chat.is-otp-dock > .interaction > :not(.af-otp-dock) { display: none; }
@@ -1870,6 +1882,16 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
 .af-route-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; display: flex; gap: 8px; max-height: 274px; padding: 8px; border: 1px solid #28292c; border-radius: 12px; background: #0c0c0d; transform-origin: 50% 100%; overflow: hidden; }
 .af-route-menu[hidden] { display: none; }
 .af-route-menu .af-city-list { gap: 4px; }
+/* Dentro del contenedor hay menos ancho: los dos nombres deben leerse completos. */
+@media (max-width: 760px) {
+  body .af-route-dock .af-route-card .af-route-fields { gap: 6px; }
+  body .af-route-dock .af-route-card .af-route-field { gap: 2px; padding-inline: 10px; }
+  .af-route-dock input.af-route-value::placeholder { font-size: 13px; }
+}
+@media (max-width: 380px) {
+  body .af-route-dock .af-route-card .af-route-field { padding-inline: 8px; }
+  .af-route-dock input.af-route-value::placeholder { font-size: 12px; }
+}
 @media (max-width: 350px) {
   body .af-route-card .af-route-fields { gap: 8px; }
   body .af-route-card .af-route-field { gap: 4px; padding-inline: 8px; }
@@ -2166,14 +2188,11 @@ body :is(.af-field-menu, .af-route-menu) .af-city-option.is-active { background:
 .af-field-opts-row.is-morphing .af-field-opt { background: transparent; box-shadow: none; }
 /* Términos y «Modificar envío» (Figma 5329:12758): enlace 600 16 px con checkbox de CAOS y botón blanco de 48 px, a 16 px. */
 /* Al aparecer crece desde el alto del input: el contenido queda pegado abajo mientras tanto. */
-.af-field-confirm { display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; border-radius: 24px; background: #0a0a0a; box-shadow: 0 0 12px 12px #0a0a0a; }
+.af-field-confirm { display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; border-radius: 24px; }
 /* El aviso va por delante del fondo difuminado de los términos. */
 .af-field-dock.is-plain .af-field-error { position: relative; z-index: 1; }
 .af-field-confirm > * { flex: none; }
 .af-field-terms { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.af-field-cancel { flex: none; min-height: 32px; margin: 0; padding: 0; border: 0; background: transparent; color: #fefefe; font: 500 14px/20px var(--font, "Roboto", sans-serif); text-decoration: underline; text-decoration-color: #7e8187; text-underline-offset: 4px; cursor: pointer; }
-.af-field-cancel:hover { text-decoration-color: #fefefe; }
-.af-field-cancel:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
 body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto", sans-serif); }
 .af-field-cta { display: grid; place-items: center; width: 100%; height: 48px; margin: 0; padding: 8px 24px; border: 0; border-radius: 48px; background: #fefefe; color: #2e3033; font: 600 16px/normal var(--font, "Roboto", sans-serif); cursor: pointer; }
 .af-field-cta:focus-visible { outline: 2px solid var(--field-active, #7e4fff); outline-offset: 2px; }
@@ -2184,7 +2203,9 @@ body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto
   .af-field-dock.is-plain .af-field-box:not(.is-opts) { padding-left: 21px; }
   /* Dos anchos de input en web: completo para escribir y angosto, como en celular, para lo corto: código, chips y términos. */
   #home { --input-compact: 440px; }
+  #home { --dock-y: 24px; --dock-l: 24px; --dock-r: 52px; }
   .af-otp-dock .af-otp, .af-field-dock.is-plain .af-field-box.is-opts, .af-field-dock .af-field-confirm { width: var(--input-compact); max-width: 100%; }
+  #home.is-chat > .interaction > :is(.af-otp-dock, .af-field-dock.is-compact) { width: calc(var(--input-compact) + var(--dock-l) + var(--dock-r)); max-width: 100%; }
   .af-field-dock.is-plain .af-field-copy input::placeholder, .af-route-dock input.af-route-value::placeholder { font-size: 16px; }
 }
 /* Los datos del resumen se tocan para corregirlos en el input. */
