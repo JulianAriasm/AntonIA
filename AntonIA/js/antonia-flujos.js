@@ -1002,25 +1002,10 @@
     return !(S.step < 5 && S.d.route) && !parseRoute(text);
   }
   // El borde accent viaja del campo que se deja al que se activa (js/otp-morph.js).
-  const passAccent = (row, from, to, menu) => {
+  const passAccent = (row, from, to) => {
     if (from === to) return;
     window.AntoniaOtp?.pass(row, from === 'o' ? 0 : 1, to === 'o' ? 0 : 1);
-    if (menu) dipMenu(menu, row);
   };
-  // Mientras el accent viaja (640 ms, lo mismo que la transición líquida), la lista se recoge hacia los campos en la
-  // primera mitad y vuelve a salir en la segunda, ya con las ciudades del campo que sigue.
-  const PASS_MS = 640;
-  function dipMenu(menu, row) {
-    if (calm() || menu.hidden || !menu.animate) return;
-    const below = menu.getBoundingClientRect().top >= row.getBoundingClientRect().bottom;
-    const shut = below ? 'inset(0 0 100% 0 round 12px)' : 'inset(100% 0 0 0 round 12px)', open = 'inset(0 0 0 0 round 12px)', shift = below ? '-16px' : '16px';
-    menu.getAnimations?.().forEach(animation => { if (animation.id === 'af-dip') animation.cancel(); });
-    menu.animate([
-      {opacity: 1, transform: 'none', clipPath: open, easing: 'cubic-bezier(.4, 0, .6, 1)'},
-      {opacity: 0, transform: `translateY(${shift})`, clipPath: shut, offset: .5, easing: 'cubic-bezier(.32, .72, 0, 1)'},
-      {opacity: 1, transform: 'none', clipPath: open}
-    ], {duration: PASS_MS, id: 'af-dip'});
-  }
   function mountRouteDock(block) {
     const source = block.querySelector('.af-route-card'), host = document.querySelector('.interaction');
     // Con la voz activa el input se queda: ahí están sus controles.
@@ -1083,6 +1068,7 @@
       const entering = menu.hidden || closing;
       closing?.cancel(); closing = null;
       menu.hidden = false; me.open = true;
+      for (const [name, node] of Object.entries(inputs)) node.setAttribute('aria-expanded', String(name === me.key));
       render(text); fitMenu();
       followArtifact(700, entering);
       requestAnimationFrame(() => { if (routeDock === me) { syncChatSpacing(); fitMenu(); } });
@@ -1094,8 +1080,12 @@
     };
     const closeMenu = () => {
       me.key = null;
-      if (me.open) { me.open = false; followArtifact(700, true); }
       el.querySelectorAll('.is-open').forEach(node => node.classList.remove('is-open'));
+      hideMenu();
+    };
+    // Recoge la lista sin soltar el campo: el focus sigue y la lista vuelve al digitar.
+    const hideMenu = () => {
+      if (me.open) { me.open = false; followArtifact(700, true); }
       Object.values(inputs).forEach(node => node.setAttribute('aria-expanded', 'false'));
       if (menu.hidden || closing) return;
       if (calm()) { menu.hidden = true; return; }
@@ -1124,7 +1114,7 @@
       me.holding = setTimeout(() => {
         me.holding = 0;
         if (routeDock !== me) return;
-        if (next) { render(); return; }
+        if (next) return hideMenu();
         finish({...routeDraft});
       }, calm() ? 0 : PICKED_MS);
       if (next) { paintVivo(); inputs[next].focus({preventScroll: true}); }
@@ -1140,12 +1130,13 @@
       me.key = key;
       for (const [name, node] of Object.entries(inputs)) {
         node.closest('.af-route-field').classList.toggle('is-open', name === key);
-        node.setAttribute('aria-expanded', String(name === key));
         if (name !== key || !typed) node.value = routeDraft[name];
       }
-      if (before && before !== key) passAccent($('.af-route-fields'), before, key, menu);
-      if (!typed) inputs[key].select();
-      openMenu(typed);
+      if (before && before !== key) passAccent($('.af-route-fields'), before, key);
+      // La lista solo sale al digitar. Recién elegida una ciudad, se recoge después de mostrarla encendida.
+      if (typed) return openMenu(typed);
+      inputs[key].select();
+      if (!me.holding) hideMenu();
     };
     el.addEventListener('focusin', event => {
       const key = event.target.dataset.dockCity;
@@ -1155,18 +1146,20 @@
       if (!me.ready || !event.target.dataset.dockCity) return;
       // Si ya se está escribiendo la ciudad que falta, la lista responde de una vez.
       if (me.holding && !(routeDraft.o && routeDraft.d)) { clearTimeout(me.holding); me.holding = 0; }
-      render(event.target.value);
+      if (event.target.value.trim()) openMenu(event.target.value); else if (!me.holding) hideMenu();
     });
     el.addEventListener('keydown', event => {
       if (!event.target.dataset.dockCity) return;
       if (event.key === 'Escape') { event.target.blur(); return; }
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActive(event.key === 'ArrowDown' ? active + 1 : Math.max(0, active - 1)); return; }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); if (me.open) setActive(event.key === 'ArrowDown' ? active + 1 : Math.max(0, active - 1)); return; }
       if (event.key !== 'Enter' || event.isComposing) return;
       event.preventDefault();
-      const options = list.querySelectorAll('button'), text = event.target.value.trim(), option = options[active] || (text ? options[0] : null);
+      const key = event.target.dataset.dockCity, options = me.open ? list.querySelectorAll('button') : [], text = event.target.value.trim(), option = options[active] || (text ? options[0] : null);
       if (option) return pick(option);
+      // La ciudad que ya estaba elegida: sigue el otro campo.
+      if (text && text === routeDraft[key]) return inputs[key === 'o' ? 'd' : 'o'].focus({preventScroll: true});
       // Una frase que no es ciudad («mejor quiero rastrear mi envío») sigue siendo un mensaje para el agente.
-      if (!S.busy && text.split(/\s+/).length > 1) { unmountRouteDock(false); putInput(text); form.requestSubmit(); }
+      if (!S.busy && text.split(/\s+/).length > 1) { unmountRouteDock(false, false); putInput(text); form.requestSubmit(); }
     });
     el.addEventListener('focusout', () => setTimeout(() => {
       if (routeDock !== me || el.contains(document.activeElement) || !document.hasFocus()) return;
@@ -1176,7 +1169,8 @@
     me.fit = fitMenu;
 
     inputs.o.value = routeDraft.o; inputs.d.value = routeDraft.d;
-    addClose(el, () => { unmountRouteDock(); updateComposerLabel(); syncChatSpacing(); followArtifact(1400, true); });
+    // Al cerrar queda solo el input del chat: ni la tarjeta de origen y destino ni la ciudad que se alcanzó a elegir.
+    addClose(el, () => { unmountRouteDock(true, false); routeDraft = {o: '', d: ''}; paintVivo(); updateComposerLabel(); syncChatSpacing(); followArtifact(1400, true); });
     routeDock = me;
     const alive = () => routeDock === me;
     let narrowing = null;
@@ -1212,14 +1206,15 @@
     keyboardSettled(alive).then(async open => { if (!open || !alive()) return; await narrow(); if (alive()) transform(); else narrowing?.cancel(); });
     return true;
   }
-  // Devuelve la tarjeta a la conversación y el input del chat a su lugar.
-  function unmountRouteDock(animate = true) {
+  // Devuelve el input del chat a su lugar y, con keep, la tarjeta a la conversación.
+  function unmountRouteDock(animate = true, keep = true) {
     if (!routeDock) return;
     const {el, marker} = routeDock;
     const shown = el.isConnected;
     routeDock = null;
     home.classList.remove('is-route-entry');
-    if (marker.isConnected) {
+    if (!keep) marker.remove();
+    else if (marker.isConnected) {
       const holder = document.createElement('div'); holder.innerHTML = routeCard(null);
       const card = holder.firstElementChild;
       marker.replaceWith(card);
@@ -1708,7 +1703,7 @@
         const [, , , , mode] = x.f;
         label.textContent = `${name}${x.opt ? ' (opcional)' : ''}`;
         field.value = fieldValue(x.i);
-        field.placeholder = x.city ? 'Escribe o elige la ciudad' : `Escribe ${articulo(name)} ${low(name)}`;
+        field.placeholder = x.city ? 'Escribe la ciudad' : `Escribe ${articulo(name)} ${low(name)}`;
         field.inputMode = x.kind === 'passport' || !mode ? 'text' : mode;
         field.autocapitalize = x.kind === 'name' ? 'words' : ['email', 'passport'].includes(x.kind) ? 'none' : 'sentences';
         field.maxLength = x.f[0] === 'ta' ? 160 : 120;
@@ -1771,8 +1766,6 @@
           if (start && (fromCta || Math.abs(box.offsetHeight - start) > 1 || Math.abs(box.offsetWidth - fromW) > 1)) growDock(box, start, 420, fromCta ? [{backgroundColor: '#fefefe'}, {backgroundColor: '#0c0c0d'}] : undefined, fromCta ? ctaW : fromW);
           growFrame(420);
         }
-        // La lista de ciudades se abre sola.
-        if (x.city) openMenu();
         // Mientras pide un dato (también en los chips), la caja se ve con el focus: es el input activo.
         lightField(box);
         settle();
@@ -1811,8 +1804,8 @@
       const text = field.value;
       if (/^cancelar(\s+cambio)?$/i.test(text.trim())) return cancelChangeForm();
       if (me.x.city) {
-        if (menu.hidden) openMenu(text);
-        const options = list.querySelectorAll('[data-value]'), option = options[active] || (text.trim() ? options[0] : null);
+        if (menu.hidden && text.trim()) openMenu(text);
+        const options = list.querySelectorAll('[data-value]'), option = text.trim() ? options[active] || options[0] : null;
         return option ? pick(option) : me.fail(text.trim() ? 'No encontramos esa ciudad. Revisa cómo está escrita.' : 'Elige la ciudad para continuar.');
       }
       // Varios datos pegados en un solo mensaje se reparten en sus campos.
@@ -1836,11 +1829,11 @@
     box.addEventListener('click', event => {
       if (event.target.closest('button') || copy.hidden) return;
       field.focus({preventScroll: true});
-      if (me.x?.city && (menu.hidden || closing)) { field.select(); openMenu(); }
+      if (me.x?.city && (menu.hidden || closing)) field.select();
     });
     field.addEventListener('input', event => {
       setError();
-      if (me.x.city) openMenu(field.value); else if (!event.isComposing) formatField(field, me.x.kind);
+      if (me.x.city) { if (field.value.trim()) openMenu(field.value); else closeMenu(); } else if (!event.isComposing) formatField(field, me.x.kind);
       syncActions();
     });
     field.addEventListener('keydown', event => {
@@ -1848,7 +1841,7 @@
       if (event.key === 'Escape') { event.preventDefault(); field.value = fieldValue(me.x.i); closeMenu(); return; }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
-      if (menu.hidden || closing) openMenu();
+      if (menu.hidden || closing) return;
       setActive(event.key === 'ArrowDown' ? active + 1 : Math.max(0, active - 1));
     });
     // Tocar fuera cierra la lista y conserva el valor guardado.

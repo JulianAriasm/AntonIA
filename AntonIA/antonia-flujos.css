@@ -1874,7 +1874,8 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
 .af-route-dock .af-route-fields.is-morphing input { caret-color: transparent; }
 .af-route-dock .af-route-field { cursor: text; }
 .af-route-dock .af-route-field.is-open { border-color: var(--field-active, #7e4fff); box-shadow: 0 0 0 3px rgb(126 79 255 / .18); }
-.af-route-dock .af-route-field.is-open img { transform: rotate(180deg); }
+.af-route-dock .af-route-field:has([aria-expanded="true"]) img { transform: rotate(180deg); }
+.af-route-dock .af-route-field.is-open:has([aria-expanded="false"]) img { transform: none; }
 /* 16 px al escribir: con menos, iOS hace zoom al enfocar. El placeholder conserva los 14 px del diseño. */
 .af-route-dock input.af-route-value { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; text-overflow: ellipsis; color: var(--color-ds-text-neutral-white, #fefefe); font: 400 16px/20px var(--font, "Roboto", sans-serif); }
 .af-route-dock input.af-route-value::placeholder { color: var(--color-ds-text-field-label, #e4e7ea); font-size: 14px; opacity: 1; transition: color .24s var(--ease-out); }
