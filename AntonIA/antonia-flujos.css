@@ -1911,6 +1911,8 @@ body .af-parcel-card :is(.af-parcel-row, .af-service-row) { flex: none; height: 
 .af-parcel-info span { color: #adb0b4; font: 400 12px/16px "Roboto", Arial, sans-serif; letter-spacing: -.016em; }
 body .af-parcel-card .af-parcel-weight { flex: none; padding: 5px 10px; border: 1px solid rgb(214 204 255 / .12); border-radius: 48px; background: rgb(126 79 255 / .1); color: #d6ccff; font: 500 13px/16px "Roboto", Arial, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .af-parcel-card :is(.af-parcel-row, .af-service-row)[aria-pressed="true"]::after { opacity: 1; }
+/* La opción elegida se ve igual con el cursor encima: ya está marcada y no hay nada que señalar. */
+body .af-parcel-card :is(.af-parcel-row, .af-service-row)[aria-pressed="true"] { background: rgba(254, 254, 254, .02); opacity: 1; cursor: default; }
 
 /* Aire del chat: 24 px entre los mensajes y los componentes, igual en todos los pasos (mínimo pedido: 16 px).
    Los artifacts no suman margen propio: la separación la da la conversación. */
@@ -2250,7 +2252,10 @@ body .af-field-dock .af-field-tyc span { font: 600 16px/16px var(--font, "Roboto
 .af-step-value-form .af-field-send { width: 32px; height: 32px; }
 .af-step-value-form .af-field-error[hidden] { display: none; }
 #conversation .af-step .af-pick[aria-pressed="true"] { border-color: transparent; background: rgb(77 43 214 / .2); color: #fefefe; }
-#conversation .af-step .af-chg-card[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--field-active, #7e4fff); }
+#conversation .af-step .af-chg-card[aria-pressed="true"] { background: #1b1c1e; box-shadow: inset 0 0 0 1px var(--field-active, #7e4fff); }
+/* Lo ya elegido no reacciona al cursor. */
+#conversation .af-step .af-chg-card[aria-pressed="true"]::after { opacity: 0; }
+#conversation .af-step :is(.af-chg-card, .af-pick)[aria-pressed="true"] { opacity: 1; cursor: default; }
 @media (max-width: 760px) {
   .af-step-head { padding-inline: 16px; gap: 10px; }
   #conversation .af-step .af-card.af-quote-card.af-quote-card, .af-step-value-form { margin-inline: 16px; }
