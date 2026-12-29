@@ -1,5 +1,5 @@
-// El input crece con el texto (hasta 80 px sobre su alto) y vuelve al de reposo al vaciarse: 58 px en el chat, en celular y web,
-// y 118 px en el home del celular. El home web conserva su alto fijo.
+// El input crece con el texto (hasta 80 px sobre su alto) y vuelve al de reposo al vaciarse: 118 px en el home y en el chat web,
+// y 58 px en el chat del celular. El home web conserva su alto fijo.
 (() => {
   'use strict';
   const field = document.querySelector('#message-field'), input = document.querySelector('#message');

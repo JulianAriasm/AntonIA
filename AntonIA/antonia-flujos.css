@@ -1809,25 +1809,11 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
   #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
 }
 
-/* Web · input del chat. En el home conserva sus dos filas; al comenzar la conversación se recoge a una sola fila de 58 px,
-   como en celular, para que al transformarse (ciudades, datos, términos) casi no cambie de alto. Crece si el texto lo pide. */
+/* Web · el input del chat conserva la altura y las dos filas del home: el texto arriba y los accionables abajo a la derecha.
+   Crece si el texto lo pide. */
 @media (min-width: 761px) {
-  #home.is-chat .field { transition: border-color var(--transition), background var(--transition), height .5s cubic-bezier(.32, .72, 0, 1), border-radius .5s cubic-bezier(.32, .72, 0, 1); }
-  #home.is-chat .field:not(.is-dictating) { --field-rest: 58px; --field-actions: 92px; height: var(--field-h, var(--field-rest)); border-radius: 24px; }
-  #home.is-chat .field:not(.is-dictating):has(> .input-artifact:not([hidden])) { --field-actions: 132px; }
-  #home.is-chat .field:not(.is-dictating)::before, #home.is-chat .field:not(.is-dictating)::after { border-radius: 23px; }
-  #home.is-chat .field:not(.is-dictating) label,
-  #home.is-chat .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) label { top: 18px; right: var(--field-actions); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #home.is-chat .field:not(.is-dictating) textarea,
-  #home.is-chat .field:not(.is-dictating):is(.filled, .invalid, :focus-within):not(:has(textarea:disabled)) textarea { padding: 18px var(--field-actions) 18px 22px; scrollbar-width: none; }
-  #home.is-chat .field:not(.is-dictating) > :is(.send, .expand) { right: 12px; bottom: 12px; width: 32px; height: 32px; padding: 8px; }
-  #home.is-chat .field:not(.is-dictating) > .send { display: grid; place-items: center; }
-  #home.is-chat .field:not(.is-dictating) > .send img { width: 16px; height: 16px; }
-  #home.is-chat .field:not(.is-dictating) > .input-add { right: 52px; bottom: 12px; }
-  #home.is-chat .field:not(.is-dictating) > .input-artifact:not([hidden]) { right: 92px; bottom: 12px; }
-  #home.is-chat .field:not(.is-dictating) > .attachment-menu { bottom: 11px; }
-  /* Con el menú de adjuntos abierto, el texto cede el espacio a las opciones. */
-  #home.is-chat .field.is-attaching:not(.is-dictating) > :is(label, textarea) { opacity: 0; }
+  #home.is-chat .field { transition: border-color var(--transition), background var(--transition), height .5s cubic-bezier(.32, .72, 0, 1); }
+  #home.is-chat .field:not(.is-dictating) { --field-rest: 118px; height: var(--field-h, var(--field-rest)); }
 }
 
 /* Contenedor de los inputs que reemplazan al del chat · Figma 5351:24131: borde #2e3033 con una muesca arriba a la derecha y el
@@ -2309,9 +2295,15 @@ body .af-parcel-panel .af-parcel-row { align-items: center; gap: 12px; min-heigh
 .af-quote-dock { position: absolute; z-index: -1; bottom: calc(100% - 24px); left: 2.5%; width: 95%; clip-path: inset(-120px -48px 0); font-family: "Roboto", Arial, sans-serif; pointer-events: auto; }
 #home:not(.is-chat) .af-quote-dock { display: none; }
 .af-quote-dock.is-leaving { pointer-events: none; }
-/* Al desplazarse, el chat se desvanece al llegar al panel: no asoma por los lados. */
-.af-quote-dock::before { content: ''; position: absolute; z-index: -1; inset: -16px -2.6316% 0; background: linear-gradient(rgb(10 10 10 / 0), #0a0a0a 40px); pointer-events: none; transition: opacity .3s var(--ease-out); }
-.af-quote-dock:is(.is-leaving, .is-away)::before { opacity: 0; }
+/* Al desplazarse, el chat mismo se desvanece al llegar al panel: no asoma por los lados y detrás no hay ningún fondo.
+   --chat-bottom-space llega 24 px por encima del borde del panel. */
+@property --chat-under { syntax: '<number>'; inherits: false; initial-value: 1; }
+#home.is-chat > .conversation { --chat-under: 1; transition: --chat-under .3s var(--ease-out); }
+#home.is-chat:has(> .interaction > .af-quote-dock:not(.is-leaving, .is-away)) > .conversation {
+  --chat-under: 0;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--chat-bottom-space, 158px) + 4px), rgb(0 0 0 / var(--chat-under)) calc(100% - var(--chat-bottom-space, 158px) + 24px));
+  mask-image: linear-gradient(#000 calc(100% - var(--chat-bottom-space, 158px) + 4px), rgb(0 0 0 / var(--chat-under)) calc(100% - var(--chat-bottom-space, 158px) + 24px));
+}
 /* Mismo contenedor con muesca de ciudades, sin borde inferior a la vista: queda detrás del input. */
 .af-qd-card { position: relative; isolation: isolate; transition: transform .42s cubic-bezier(.32, .72, 0, 1); }
 .af-quote-dock.is-away .af-qd-card { transform: translateY(100%); }
