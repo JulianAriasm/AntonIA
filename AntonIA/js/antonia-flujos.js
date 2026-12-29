@@ -432,7 +432,7 @@
     return '<span class="af-qcard-summary"></span><button type="button" class="af-qcard-toggle" data-toggle-card aria-expanded="true" aria-label="Desplegar o contraer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 10l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   }
   function roleCardHTML() {
-    return `<div class="af-card af-quote-card" data-track-card="role"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Tipo de usuario</p><div class="af-chips" role="group" aria-label="Selecciona tu rol"><button type="button" class="af-pick" data-role="remitente">Remitente</button><button type="button" class="af-pick" data-role="destinatario">Destinatario</button></div></div></div>`;
+    return `<div class="af-card af-quote-card" data-track-card="role"><div class="af-qcard-head"><strong>Medellín → Abejorral</strong>${changesTagHTML('Cambios')}${cardChevronButton()}</div><div class="af-qcard-body"><p class="af-track-card-title">Tipo de usuario</p><div class="af-chips" role="group" aria-label="Selecciona tu rol"><button type="button" class="af-field-opt" data-role="remitente">Remitente</button><button type="button" class="af-field-opt" data-role="destinatario">Destinatario</button></div></div></div>`;
   }
   function otpCardHTML() {
     const digits = Array.from({length: 6}, (_, i) => `<input class="af-otp-digit" type="text" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" aria-label="Dígito ${i + 1} de 6" data-otp-digit>`).join('');
@@ -1534,7 +1534,7 @@
       if (!input.disabled && (!routeMobile.matches || typing)) input.focus({preventScroll: true});
       // El morado recorre el borde del input cuando ya está de vuelta; después queda el focus normal.
       wait(calm() ? 0 : 300).then(() => {
-        if (fieldDock || otpDock || routeDock || parcelDock) return;
+        if (fieldDock || otpDock || routeDock || parcelDock || roleDock) return;
         lightField(composerField);
         wait(1200).then(() => { if (!valueDock && !guideEntry()) unlightField(composerField); });
       });
@@ -1624,6 +1624,79 @@
     const error = saveField(me.x, me.input.value);
     if (error) { me.fail(error); return false; }
     return true;
+  }
+  // Corte líquido de los chips dentro del input: una píldora por fila que se separa entre chip y chip.
+  const OPT_SHAPE = {gap: 4, neck: 10, stroke: .5, line: [93, 95, 103], beam: 140, sweep: 220, cut: 340, rest: 60, glow: true};
+  const optShape = row => {
+    const chips = [...row.children].filter(node => node.matches('button'));
+    return {...OPT_SHAPE, n: chips.length, r: chips[0].offsetHeight / 2, at: chips.slice(0, -1).map(chip => chip.offsetLeft + chip.offsetWidth + OPT_SHAPE.gap / 2)};
+  };
+  function splitOpts(row, r = 0) {
+    row.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: r * 90, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'});
+    window.AntoniaOtp?.split(row, {...optShape(row), beam: OPT_SHAPE.beam + r * 90}, 'pointerdown', cuts => {
+      [...row.children].filter(node => node.matches('button')).forEach((chip, i) => chip.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 300, delay: (cuts[Math.max(0, i - 1)] || 120) + 40, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
+    });
+  }
+  /* ======== Tipo de usuario en el input ========
+     Remitente o destinatario se elige con los mismos chips de tipo de documento o de vivienda. La tarjeta queda para el resumen
+     (y para la voz, que conserva sus controles en el input). */
+  let roleDock = null, roleMark = null;
+  function mountRoleDock(block) {
+    const card = block.querySelector('[data-track-card="role"]');
+    if (!card || dictating()) return false;
+    const marker = document.createComment('tipo de usuario'), el = document.createElement('div');
+    card.replaceWith(marker);
+    roleMark = {marker, card};
+    el.className = 'af-field-dock is-plain is-compact';
+    el.innerHTML = '<div class="af-field-box is-opts"><div class="af-field-opts is-rows" role="group" aria-label="Tipo de usuario"><div class="af-field-opts-row"><button type="button" class="af-field-opt" data-role="remitente" aria-pressed="false"><span>Remitente</span></button><button type="button" class="af-field-opt" data-role="destinatario" aria-pressed="false"><span>Destinatario</span></button></div></div></div>';
+    const box = el.firstElementChild, row = el.querySelector('.af-field-opts-row'), chips = [...row.children];
+    const from = composerField.offsetHeight, wide = composerField.offsetWidth, typing = form.contains(document.activeElement);
+    roleDock = {el};
+    addClose(el, cancelOtp);
+    el.addEventListener('click', event => {
+      const chip = event.target.closest('[data-role]');
+      if (!chip || S.busy || el.inert || S.tr?.auth !== 'role') return;
+      chip.setAttribute('aria-pressed', 'true');
+      unmountRoleDock();
+      pickRole(chip.dataset.role);
+    });
+    row.addEventListener('keydown', event => {
+      const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+      if (!step) return;
+      event.preventDefault();
+      chips[(chips.indexOf(document.activeElement) + step + chips.length) % chips.length].focus({preventScroll: true});
+    });
+    // Se elige tocando: el teclado se cierra. En web el foco pasa a los chips.
+    if (routeMobile.matches) document.activeElement?.blur?.();
+    interaction.append(el);
+    home.classList.add('is-field-entry');
+    unlightField(composerField);
+    if (!calm() && from) {
+      const timing = {duration: 460, easing: 'cubic-bezier(.32, .72, 0, 1)'};
+      box.animate([{height: `${from}px`, width: `${wide}px`, maxWidth: 'none'}, {height: `${box.offsetHeight}px`, width: `${box.offsetWidth}px`, maxWidth: 'none'}], timing);
+      if (Math.abs(el.offsetWidth - wide) > 1) el.animate([{width: `${wide}px`}, {width: `${el.offsetWidth}px`}], timing);
+      frameIn(el); splitOpts(row);
+    }
+    lightField(box);
+    if (typing && !routeMobile.matches) chips[0].focus({preventScroll: true});
+    return true;
+  }
+  function unmountRoleDock(animate = true) {
+    if (!roleDock) return;
+    const {el} = roleDock, width = el.offsetWidth;
+    roleDock = null;
+    home.classList.remove('is-field-entry');
+    if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
+    el.inert = true; el.classList.add('is-leaving');
+    el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], {duration: 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards'}).onfinish = () => el.remove();
+    rise([form], 260);
+    resizeComposer(true, 260, width);
+  }
+  function pickRole(role) {
+    // El teclado numérico se abre desde el toque: en iPhone solo se puede ahí, y luego pasa a las casillas del código.
+    if (routeMobile.matches) { numericSoon = true; syncKeyboard(); input.focus({preventScroll: true}); }
+    userBubble(role === 'remitente' ? 'Remitente' : 'Destinatario');
+    otpStep(role);
   }
   function mountFieldDock() {
     const el = document.createElement('form');
@@ -1729,12 +1802,7 @@
     /* Listas cortas · Figma 5329:12667: los chips van dentro del mismo input.
        Fluyen en filas según el ancho. Cada fila nace del input con el corte líquido:
        una píldora que se corta entre chip y chip. Tocar un chip lo elige y pasa al dato que sigue. */
-    const OPT_SHAPE = {gap: 4, neck: 10, stroke: .5, line: [93, 95, 103], beam: 140, sweep: 220, cut: 340, rest: 60, glow: true};
     const optRows = () => [...optsEl.querySelectorAll('.af-field-opts-row')];
-    const optShape = row => {
-      const chips = [...row.children].filter(node => node.matches('button'));
-      return {...OPT_SHAPE, n: chips.length, r: chips[0].offsetHeight / 2, at: chips.slice(0, -1).map(chip => chip.offsetLeft + chip.offsetWidth + OPT_SHAPE.gap / 2)};
-    };
     // Las filas se arman con lo que cabe en el ancho del input; se rehacen si el ancho cambia.
     function layoutOpts() {
       const chips = [...optsEl.querySelectorAll('[data-choice]')], focused = chips.find(chip => chip === document.activeElement);
@@ -1764,12 +1832,7 @@
       }));
       layoutOpts();
       if (!animate || calm()) return;
-      optRows().forEach((row, r) => {
-        row.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: r * 90, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards'});
-        window.AntoniaOtp?.split(row, {...optShape(row), beam: OPT_SHAPE.beam + r * 90}, 'pointerdown', cuts => {
-          [...row.children].filter(node => node.matches('button')).forEach((chip, i) => chip.firstElementChild.animate([{opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)'}, {opacity: 1, filter: 'blur(0)', transform: 'none'}], {duration: 300, delay: (cuts[Math.max(0, i - 1)] || 120) + 40, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards'}));
-        });
-      });
+      optRows().forEach(splitOpts);
     };
     // Al elegir, el chip queda encendido un momento y luego todos se vuelven a unir con el mismo cuello líquido.
     const joinOpts = async () => {
@@ -2578,7 +2641,7 @@
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
-  const inputTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : parcelDock?.el.isConnected ? parcelDock.el : form).getBoundingClientRect().top;
+  const inputTopY = () => (roleDock?.el.isConnected ? roleDock.el : fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : parcelDock?.el.isConnected ? parcelDock.el : form).getBoundingClientRect().top;
   // Con la cotización abierta sobre el input, el chat termina donde empieza ella.
   const composerTopY = () => inputTopY() - quoteHeight();
   let trackPanelH = null;
@@ -2692,7 +2755,7 @@
 
   function agent(html, pre = [], extra = []) {
     closePanel();
-    unmountRouteDock(); unmountParcelDock(); unmountValueDock(); unmountOtpDock();
+    unmountRouteDock(); unmountParcelDock(); unmountValueDock(); unmountOtpDock(); unmountRoleDock();
     updateComposerLabel();
     spinEl?.remove(); spinEl = null;
     freeze();
@@ -2702,7 +2765,7 @@
     block.innerHTML = [...pre, {t: 'agent', html}, ...extra].map(itemHTML).join('');
     markProgramScroll(1200);
     conv.append(block); reveal();
-    const docked = mountRouteDock(block) || mountParcelDock(block) || mountOtpDock(block);
+    const docked = mountRouteDock(block) || mountParcelDock(block) || mountRoleDock(block) || mountOtpDock(block);
     mountValueDock(block);
     settleKeyboard();
     syncFieldDock();
@@ -3090,6 +3153,7 @@
       if (!/remit|destinat/i.test(text)) return agent('Necesito saber si eres <b>remitente</b> o <b>destinatario</b> para continuar.', [], [{t: 'role-chips'}, {t: 'alert', html: 'Por seguridad, solo quien envía o recibe el paquete puede solicitar cambios.'}]);
       conv.querySelectorAll('[data-role]').forEach(button => { if (!button.closest('.af-step')) button.disabled = true; });
       t.role = /remit/i.test(text) ? 'remitente' : 'destinatario';
+      if (roleMark) { foldStep('role', roleMark.marker, roleMark.card); roleMark = null; }
       conv.querySelectorAll('[data-track-card="role"]').forEach(card => foldStep('role', card));
       t.auth = 'otp'; t.tries = 3;
       quoteIslandOpen = t.want !== 'vermas' && !t.quiet;
@@ -3164,12 +3228,12 @@
   // Cerrar el código: la verificación queda sin hacer y se puede retomar desde el envío o escribiéndolo.
   function cancelOtp() {
     const t = S.tr;
-    if (t?.auth !== 'otp') return;
+    if (!['role', 'otp'].includes(t?.auth)) return;
     const info = t.want === 'vermas';
     t.auth = 'none'; t.want = null; t.wantText = null;
     userBubble('Cancelar verificación');
     paintIsland();
-    agent(info ? 'Cancelaste la verificación. Cuando quieras ver los datos completos, pide el código de nuevo desde tu envío.' : 'Cancelaste la verificación. Para retomarla, escribe <b>modificar envío</b>.');
+    agent(info ? 'Cancelaste la verificación. Cuando quieras ver los datos completos, pídelos de nuevo desde tu envío.' : 'Cancelaste la verificación. Para retomarla, escribe <b>modificar envío</b>.');
   }
   function cancelChangeForm(bubble = true) {
     const t = S.tr;
@@ -4339,7 +4403,7 @@
     placePin();
   }
   function sinVivo() {
-    unmountRouteDock(false); unmountParcelDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false);
+    unmountRouteDock(false); unmountParcelDock(false); unmountValueDock(false); unmountFieldDock(false); unmountOtpDock(false); unmountRoleDock(false);
     VIVO.tipo = null; VIVO.card = null; VIVO.obs?.disconnect();
     quoteIslandOpen = false; quoteAutoOpened = false;
     closePanel(false);
@@ -4616,13 +4680,7 @@
     const routeCity = e.target.closest('[data-route-city]');
     if (routeCity) return openCityPicker(routeCity);
     const role = e.target.closest('[data-role]');
-    if (role && !role.disabled && S.tr?.auth === 'role' && !S.busy) {
-      // El teclado numérico se abre desde el toque: en iPhone solo se puede ahí, y luego pasa a las casillas del código.
-      if (routeMobile.matches) { numericSoon = true; syncKeyboard(); input.focus({preventScroll: true}); }
-      userBubble(role.dataset.role === 'remitente' ? 'Remitente' : 'Destinatario');
-      otpStep(role.dataset.role);
-      return;
-    }
+    if (role && !role.disabled && S.tr?.auth === 'role' && !S.busy) return pickRole(role.dataset.role);
     const next = e.target.closest('[data-quote-continue]');
     if (next && !next.disabled && S.step === 3) { const card = next.closest('.af-quote-controls'); return confirmQuoteDetails(Number(card.querySelector('[data-quote-range]').value), !!S.d.cod, card); }
     const feesToggle = e.target.closest('[data-toggle-fees="chat"]');
