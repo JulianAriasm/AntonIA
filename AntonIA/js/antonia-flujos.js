@@ -2212,7 +2212,7 @@
      depende de ella y lo cierra de nuevo. Los de una cotización o verificación anterior quedan solo como registro. */
   const STEP_NAMES = {route: 'Origen y destino', parcel: 'Tipo de envío', value: 'Valor declarado', role: 'Tipo de usuario', opts: 'Cambio'};
   let stepCount = 0;
-  const allSteps = () => [...conv.querySelectorAll('.af-step:not([data-step="quote"])')];
+  const allSteps = () => [...conv.querySelectorAll('.af-step')];
   const optName = id => id === 'info' ? 'Información del envío' : CAMBIOS[id];
   function stepValue(el) {
     const d = S.d;
@@ -2309,7 +2309,6 @@
   }
   function stepClick(event, el) {
     const target = event.target;
-    if (el.dataset.step === 'quote') return toggleQuote(el);
     if (target.closest('[data-step-toggle]')) { if (!S.busy) setStep(el, !el.classList.contains('is-open')); return; }
     if (S.busy || !stepLive(el)) return;
     const choice = target.closest('[data-parcel-size], [data-role], [data-opt]');
@@ -3327,7 +3326,7 @@
   }
   /* ======== Resumen de la cotización ========
      Se despliega desde detrás del input y queda pegado a él, al 95 % de su ancho, mientras el chat se desplaza por detrás. Al
-     cerrarlo (con la ✕ o al escribir otra cosa) queda el input solo y, en el chat, una línea que lo vuelve a abrir. */
+     cerrarlo (con la ✕ o al escribir otra cosa) queda el input solo; su botón de artifacts lo vuelve a abrir. */
   const QUOTE_TUCK = 24; // Lo que se esconde detrás del input.
   // Una entrada por cotización: conserva sus datos aunque después se empiece otra.
   let quoteRecs = [], quoteDock = null;
@@ -3344,7 +3343,6 @@
     let rec = quoteRecs.find(entry => entry.d === S.d);
     if (!rec) quoteRecs.push(rec = {d: S.d, fees: false});
     rec.quote = S.quote;
-    rec.line?.remove(); rec.line = null;
     rec.turn = [...conv.querySelectorAll('.af-turn')].at(-1);
     openQuote(rec);
     syncQuotes();
@@ -3365,8 +3363,6 @@
     interaction.append(el);
     quoteDock = {el, card, rec, size};
     size?.observe(el);
-    rec.line?.classList.add('is-open');
-    rec.line?.querySelector('.af-step-head').setAttribute('aria-expanded', 'true');
     el.addEventListener('click', event => quoteClick(event, rec));
     el.addEventListener('change', event => {
       if (!event.target.matches('[data-quote-cod]')) return;
@@ -3382,31 +3378,16 @@
     }
     syncChatSpacing(); followArtifact(1400, true);
   }
-  // Se guarda detrás del input y deja su línea en el chat.
+  // Se guarda detrás del input.
   function closeQuote(animate = true) {
     if (!quoteDock) return;
-    const {el, card, rec, size} = quoteDock;
+    const {el, card, size} = quoteDock;
     quoteDock = null;
     size?.disconnect();
-    if (!rec.line && rec.turn?.isConnected) {
-      const line = rec.line = document.createElement('section');
-      line.className = 'af-step'; line.dataset.step = 'quote';
-      line.innerHTML = `<button type="button" class="af-step-head" aria-expanded="false"><span class="af-step-name">Cotización</span><strong class="af-step-value"></strong><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-      rec.turn.append(line);
-      if (animate) rise([line], 80);
-    }
-    rec.line?.classList.remove('is-open');
-    rec.line?.querySelector('.af-step-head').setAttribute('aria-expanded', 'false');
-    syncQuotes();
     syncChatSpacing(); followArtifact(900, true);
     if (!animate || calm() || !home.classList.contains('is-chat')) { el.remove(); return; }
     el.inert = true; el.classList.add('is-leaving');
     card.animate([{transform: 'none'}, {transform: 'translateY(100%)'}], {duration: 380, easing: 'cubic-bezier(.5, 0, .75, .4)', fill: 'forwards'}).onfinish = () => el.remove();
-  }
-  function toggleQuote(line) {
-    const rec = quoteRecs.find(entry => entry.line === line);
-    if (!rec || S.busy) return;
-    if (quoteDock?.rec === rec) closeQuote(); else openQuote(rec);
   }
   function priceQuote(rec, svc) {
     rec.quote = {svc, p: price(svc, rec.d)};
@@ -3430,12 +3411,9 @@
     priceQuote(rec, SERVICES[rec.d.serviceIndex]);
     showActiveChip(true);
   }
-  // Panel y línea muestran siempre lo último: al cambiar un dato en el chat, el precio se actualiza sin repintar la tarjeta.
+  // El panel muestra siempre lo último: al cambiar un dato en el chat, el precio se actualiza sin repintar la tarjeta.
   function syncQuotes() {
-    quoteRecs.forEach(rec => {
-      if (rec.d === S.d && S.quote) rec.quote = S.quote;
-      if (rec.line) rec.line.querySelector('.af-step-value').textContent = fmt(rec.quote.p.total);
-    });
+    quoteRecs.forEach(rec => { if (rec.d === S.d && S.quote) rec.quote = S.quote; });
     if (!quoteDock) return;
     const {el, rec: {d, quote: {svc, p}}} = quoteDock;
     const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
@@ -3452,7 +3430,7 @@
     const {el} = quoteDock, box = el.querySelector('.af-qd-scroll'), inner = box.firstElementChild, fold = el.querySelector('.af-qd-fold');
     const free = Math.round(inputTopY() - (siteHeader ? siteHeader.getBoundingClientRect().bottom : 0) - 12), pad = getComputedStyle(box);
     const full = inner.offsetHeight - fold.offsetHeight + fold.firstElementChild.scrollHeight + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom) - QUOTE_TUCK;
-    const step = conv.querySelector('.af-step.is-open:not([data-step="quote"])');
+    const step = conv.querySelector('.af-step.is-open');
     const need = step ? step.querySelector('.af-step-head').offsetHeight + step.querySelector('.af-step-in').scrollHeight + 2 * ARTIFACT_GAP : routeMobile.matches && keyboardOpen() ? 140 : 0;
     const compact = need > 0 && free - full < need;
     // En un celular pequeño con el teclado abierto ni recogida cabe junto al dato que se corrige: se guarda mientras tanto.
@@ -4102,7 +4080,7 @@
   function chatArtifacts() {
     const list = [...conv.querySelectorAll('.float-island.is-kept')].map(el => ({el, label: el.dataset.artifactLabel}));
     if (!floatIsland.element.hidden && floatIsland.element.isConnected && liveArtifactKey) list.push({el: floatIsland.element, label: liveArtifactLabel});
-    quoteRecs.forEach(rec => { if (rec.turn?.isConnected) list.push({el: rec.line || rec.turn, rec, label: `Cotización · ${rec.d.route.o} → ${rec.d.route.d}`}); });
+    quoteRecs.forEach(rec => { if (rec.turn?.isConnected) list.push({el: rec.turn, rec, label: `Cotización · ${rec.d.route.o} → ${rec.d.route.d}`}); });
     // La cotización en construcción también cuenta: lleva a su tarjeta más reciente en el chat.
     const building = quoteInProgressCard();
     if (building) list.push({el: building.closest('.af-turn') || building, label: `Cotización · ${S.d.route ? `${S.d.route.o} → ${S.d.route.d}` : routeDraft.o || routeDraft.d ? `${routeDraft.o || 'Origen'} → ${routeDraft.d || 'Destino'}` : 'En curso'} · en curso`});
