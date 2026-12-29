@@ -380,16 +380,60 @@
     const dots = cards.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('');
     return `<div class="af-card af-quote-card af-chg-carousel" data-track-card="opts"><div class="af-chg-head"><strong>¿Qué quieres modificar?</strong>${changesTagHTML(roleLabel, true)}</div><p class="af-chg-ask">${esc(guideInfo(S.tr?.guia).route)}</p><div class="af-chg-row" role="list" aria-label="Cambios disponibles">${cards.join('')}</div><div class="af-chg-dots" aria-hidden="true">${dots}</div></div>`;
   }
+  /* Puntos de avance líquidos, para todos los carruseles. El punto activo es una gota: su frente sale hacia el punto que sigue,
+     la cola se queda pegada y las une un cuello que se adelgaza hasta que la cola la alcanza. Al pasar, los puntos grises se
+     hinchan y la gota se los traga. Frente y cola son dos resortes, así que un salto largo o un cambio de sentido se funden igual.
+     Devuelve go(i), que lleva la gota al punto i. */
+  const DOT = {gap: 10, r: 2, on: 3, pad: 5, front: 24, back: 11};
+  function liquidDots(host) {
+    const n = host.children.length, NS = 'http://www.w3.org/2000/svg', c = DOT.pad;
+    const W = (n - 1) * DOT.gap + 2 * c, H = 2 * c, make = (name, attrs, parent) => { const node = document.createElementNS(NS, name); for (const key in attrs) node.setAttribute(key, attrs[key]); parent?.append(node); return node; };
+    const svg = make('svg', {class: 'af-liquid-dots', width: W, height: H, viewBox: `0 0 ${W} ${H}`});
+    const rest = Array.from({length: n}, (_, i) => make('circle', {cx: c + i * DOT.gap, cy: c, r: DOT.r}, svg)), drop = make('path', {}, svg);
+    host.replaceChildren(svg);
+    // x: posición en puntos; v: velocidad. Resortes con amortiguación crítica: llegan sin rebotar.
+    const front = {x: 0, v: 0, w: DOT.front}, back = {x: 0, v: 0, w: DOT.back};
+    let target = 0, raf = 0, last = 0;
+    const draw = () => {
+      const a = back.x < front.x ? back : front, b = a === back ? front : back, f = v => v.toFixed(2);
+      const d = (b.x - a.x) * DOT.gap, s = Math.min(1, d / DOT.gap);
+      // La gota conserva su masa: al estirarse, la cola se afina más que el frente.
+      const ra = DOT.on - s * (a === back ? 1.2 : .5), rb = DOT.on - s * (b === back ? 1.2 : .5), neck = Math.min(ra, rb) * (1 - .68 * s);
+      const x1 = c + a.x * DOT.gap, x2 = x1 + d, m = (x1 + x2) / 2;
+      drop.setAttribute('d', `M${f(x1)} ${f(c - ra)}C${f(x1 + d * .3)} ${f(c - ra)} ${f(m - d * .2)} ${f(c - neck)} ${f(m)} ${f(c - neck)}C${f(m + d * .2)} ${f(c - neck)} ${f(x2 - d * .3)} ${f(c - rb)} ${f(x2)} ${f(c - rb)}A${f(rb)} ${f(rb)} 0 0 1 ${f(x2)} ${f(c + rb)}C${f(x2 - d * .3)} ${f(c + rb)} ${f(m + d * .2)} ${f(c + neck)} ${f(m)} ${f(c + neck)}C${f(m - d * .2)} ${f(c + neck)} ${f(x1 + d * .3)} ${f(c + ra)} ${f(x1)} ${f(c + ra)}A${f(ra)} ${f(ra)} 0 0 1 ${f(x1)} ${f(c - ra)}Z`);
+      rest.forEach((dot, i) => {
+        const away = Math.max(a.x - i, i - b.x, 0), inside = Math.max(0, Math.min(i - a.x, b.x - i));
+        dot.setAttribute('r', f((DOT.r + .8 * Math.max(0, 1 - away)) * (1 - Math.min(1, inside / .3))));
+      });
+    };
+    const tick = now => {
+      const dt = Math.min(.034, (now - last) / 1000 || .016); last = now;
+      for (const p of [front, back]) {
+        const gap = p.x - target, k = (p.v + p.w * gap) * dt, decay = Math.exp(-p.w * dt);
+        p.x = target + (gap + k) * decay; p.v = (p.v - p.w * k) * decay;
+      }
+      const done = Math.abs(back.x - target) < .004 && Math.abs(front.x - target) < .004;
+      if (done || !svg.isConnected) { front.x = back.x = target; front.v = back.v = 0; raf = 0; } else raf = requestAnimationFrame(tick);
+      draw();
+    };
+    draw();
+    return i => {
+      if (i === target) return;
+      target = i;
+      if (calm()) { cancelAnimationFrame(raf); raf = 0; front.x = back.x = i; front.v = back.v = 0; return draw(); }
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    };
+  }
   // Los puntos siguen a la primera tarjeta visible; al final del recorrido se enciende el último.
   function setupChangeCarousel(row) {
-    const dots = [...row.parentElement.querySelectorAll('.af-chg-dots i')];
+    const host = row.parentElement.querySelector('.af-chg-dots'), last = host.children.length - 1, go = liquidDots(host);
     const paint = () => {
       const step = (row.firstElementChild?.offsetWidth || 152) + 12, end = row.scrollLeft >= row.scrollWidth - row.clientWidth - 2;
-      const at = end && row.scrollWidth > row.clientWidth ? dots.length - 1 : Math.round(row.scrollLeft / step);
-      dots.forEach((dot, i) => dot.classList.toggle('on', i === at));
+      const at = end && row.scrollWidth > row.clientWidth ? last : Math.min(last, Math.max(0, Math.round(row.scrollLeft / step)));
+      go(at);
     };
     row.addEventListener('scroll', paint, {passive: true});
-    row.parentElement.querySelector('.af-chg-dots').hidden = row.scrollWidth <= row.clientWidth + 2;
+    host.hidden = row.scrollWidth <= row.clientWidth + 2;
   }
   const campos = id => {
     const f = FORMS[id].f.slice();
@@ -2207,11 +2251,11 @@
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   function setupCarousel(car) {
-    const wrap = car.closest('.af-carw'), dots = [...wrap.querySelectorAll('.af-dots i')], label = wrap.querySelector('.af-pager span');
+    const wrap = car.closest('.af-carw'), go = liquidDots(wrap.querySelector('.af-dots')), label = wrap.querySelector('.af-pager span');
     const paint = () => {
       const mid = car.scrollLeft + car.clientWidth / 2; let best = 0, bd = 1e9;
       [...car.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
-      dots.forEach((d, i) => { d.className = i === best ? 'on' : ''; });
+      go(best);
       label.textContent = `${best + 1} de ${car.children.length}`;
       if (!car.classList.contains('af-choices')) [...car.children].forEach((c, i) => { c.style.opacity = i === best ? 1 : .55; });
     };
