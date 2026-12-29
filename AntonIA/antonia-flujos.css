@@ -1857,8 +1857,6 @@ body .af-route-card .af-route-choice:is([aria-expanded="true"], .is-open) { bord
 #home.is-chat.is-route-entry > .interaction > :not(.af-route-dock) { display: none; }
 #home.is-chat > .interaction > .af-route-dock { display: block; position: relative; width: 100%; font-family: var(--font, "Roboto", sans-serif); }
 #home.is-chat > .interaction > .af-route-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
-/* Recorrido extra: el mensaje del agente puede subir hasta el header aunque el teclado esté abierto. */
-#home.is-chat.is-route-entry > .conversation::after { content: ''; flex: none; height: 96px; }
 .af-route-dock .af-card.af-quote-card.af-route-card { box-sizing: border-box; width: 100%; padding: 0; gap: 0; border: 0; border-radius: 12px; background: none; }
 .af-route-dock .af-route-card > * { flex: none; }
 .af-route-dock .af-route-fields.is-morphing input { caret-color: transparent; }

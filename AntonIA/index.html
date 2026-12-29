@@ -410,7 +410,8 @@ body:has(#home.is-chat.is-chat-peeking) .portal-home { display: block; position:
   bottom: var(--chat-viewport-inset, 0px);
   left: 0;
   right: 0;
-  height: calc(120px + env(safe-area-inset-bottom));
+  /* Termina en los 24 px libres sobre el input: no oscurece la última línea del chat. */
+  height: calc(96px + env(safe-area-inset-bottom));
   pointer-events: none;
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
@@ -467,7 +468,8 @@ body #home.is-chat::after { background: linear-gradient(0deg, #0a0a0a 0%, rgba(1
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-behavior: smooth;
-  padding: max(144px, calc(env(safe-area-inset-top) + 128px))
+  transition: none;
+  padding: calc(max(144px, calc(env(safe-area-inset-top) + 128px)) + var(--chat-top-extra, 0px))
     max(16px, calc((100vw - 792px) / 2))
     var(--chat-bottom-space, calc(158px + env(safe-area-inset-bottom)));
 }
@@ -1340,6 +1342,8 @@ dialog p {
     mask-image: linear-gradient(0deg, #000 0%, #000 28%, transparent 100%);
   }
 
+  /* En el chat termina en los 24 px libres sobre el input, como en web. */
+  #home.is-chat::after { height: calc(96px + env(safe-area-inset-bottom)); }
 }
 
 
@@ -3230,7 +3234,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <!-- AntonIA · flujos de conversación (cotizador, Sigue tu envío, cambios). No modifican el home. -->
 <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
     <link rel="stylesheet" href="float-island.css?v=20261214-ease2">
-    <link rel="stylesheet" href="antonia-flujos.css?v=20261229-gota1">
+    <link rel="stylesheet" href="antonia-flujos.css?v=20261229-aire1">
 <script src="assets/vendor/maplibre/maplibre-gl.js"></script>
 
 <style data-source="input-compacto">
@@ -3264,7 +3268,7 @@ document.getElementById('portal-home')?.addEventListener('click', (e) => {
 <script src="assets/municipios-coordenadas.js?v=20261228-1"></script>
 <script src="js/float-island.js?v=20261214-mod1"></script>
 <script src="js/otp-morph.js?v=20261228-pasos1"></script>
-<script src="js/antonia-flujos.js?v=20261229-gota1"></script>
+<script src="js/antonia-flujos.js?v=20261229-aire1"></script>
 <script src="js/input-dock.js?v=20261214-dock1"></script>
 <script src="js/home-typing.js?v=20261218-in1"></script>
 <script src="js/input-autosize.js?v=20261228-web1"></script>

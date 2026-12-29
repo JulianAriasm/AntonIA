@@ -1078,13 +1078,13 @@
       const said = block.querySelector('.af-agent') || block, box = said.getBoundingClientRect();
       menu.style.maxHeight = `${Math.max(126, Math.min(274, Math.round(card.getBoundingClientRect().top - top - box.height - 58)))}px`;
       syncThumb();
-      if (box.bottom > menu.getBoundingClientRect().top - 24) scrollConvTo(conv.scrollTop + box.top - top - 24);
     };
     const openMenu = (text = '') => {
       const entering = menu.hidden || closing;
       closing?.cancel(); closing = null;
-      menu.hidden = false;
+      menu.hidden = false; me.open = true;
       render(text); fitMenu();
+      followArtifact(700, entering);
       requestAnimationFrame(() => { if (routeDock === me) { syncChatSpacing(); fitMenu(); } });
       if (!entering || calm()) return;
       // Se despliega hacia arriba desde la tarjeta y sus filas entran en cascada, de la más cercana a la más lejana.
@@ -1094,6 +1094,7 @@
     };
     const closeMenu = () => {
       me.key = null;
+      if (me.open) { me.open = false; followArtifact(700, true); }
       el.querySelectorAll('.is-open').forEach(node => node.classList.remove('is-open'));
       Object.values(inputs).forEach(node => node.setAttribute('aria-expanded', 'false'));
       if (menu.hidden || closing) return;
@@ -1287,18 +1288,6 @@
     };
     tick();
   }
-  // Con poco alto (teclado abierto), el último mensaje sube lo necesario para quedar a 24 px de la tarjeta.
-  function clearValueDock(top) {
-    const said = [...conv.querySelectorAll('.af-agent')].at(-1);
-    if (!valueDock || !said) return top;
-    // Se mide desde el input: la tarjeta puede estar todavía entrando.
-    const dockTop = form.getBoundingClientRect().top - 10 - valueDock.el.offsetHeight;
-    return Math.max(top, conv.scrollTop + said.getBoundingClientRect().bottom - dockTop + 24);
-  }
-  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => {
-    const top = clearValueDock(conv.scrollTop);
-    if (top > conv.scrollTop + 1) scrollConvTo(top);
-  }));
   function mountValueDock(block) {
     const source = block.querySelector('.af-value-card'), host = document.querySelector('.interaction');
     if (!source || !host) return;
@@ -2085,12 +2074,6 @@
   function markProgramScroll(ms = 1200) {
     programScrollUntil = Math.max(programScrollUntil, performance.now() + ms);
   }
-  function scrollConvTo(top) {
-    const target = Math.max(0, top);
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    markProgramScroll(1200);
-    conv.scrollTo({top: target, behavior});
-  }
   function reveal() { conv.hidden = false; home.classList.add('is-chat'); }
   // Burbuja de usuario con el mismo marcado del home (para acciones con botones).
   function userBubble(text) {
@@ -2098,7 +2081,7 @@
     message.className = 'message-user';
     const p = document.createElement('p'); p.textContent = text;
     message.append(p); conv.append(message); reveal();
-    scrollConvTo(conv.scrollHeight);
+    followArtifact(900, true);
   }
   let spinEl = null;
   function spin(text = 'Revisando tu solicitud') {
@@ -2108,7 +2091,7 @@
     spinEl.className = 'af-spin';
     spinEl.innerHTML = `<img src="${A}spinner-sm.svg" width="16" height="16" alt=""><span>${esc(text)}</span>`;
     conv.append(spinEl); reveal();
-    scrollConvTo(conv.scrollHeight);
+    followArtifact(900, true);
   }
   // Las tarjetas interactivas de turnos anteriores quedan como registro.
   function freeze() {
@@ -2127,53 +2110,78 @@
     syncFieldDock();
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
-      const top = conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset();
-      scrollConvTo(clearValueDock(top));
+      followArtifact(1400, true);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   // El seguimiento debe verse completo debajo de la acción del usuario: si no cabe, el panel de pestañas se acorta.
   const composerTopY = () => (fieldDock?.el.isConnected ? fieldDock.el : otpDock?.el.isConnected ? otpDock.el : routeDock?.el.isConnected ? routeDock.el : form).getBoundingClientRect().top;
   let trackPanelH = null;
-  // El artifact abierto siempre queda a 24 px del input. Mientras el input o la tarjeta cambian de alto, la conversación los
-  // acompaña cuadro a cuadro; si estaba lejos, llega suave. Si la persona se desplaza, se respeta hasta el próximo paso.
+  // Lo último de la conversación (mensaje, tarjeta o artifact) siempre queda a 24 px del input, en todos los pasos. Mientras el
+  // input o el contenido cambian de alto, la conversación los acompaña cuadro a cuadro; lo nuevo llega suave.
+  // Si la persona se desplaza, se respeta hasta el próximo paso o hasta que vuelva al final.
   const ARTIFACT_GAP = 24;
-  let followRun = 0, following = false, artifactHeld = false;
+  let following = false, artifactHeld = false, followEnd = 0, followFresh = false, easeFrom = 0, easeAt = 0, topExtra = 0;
   const artifactEl = () => { const el = floatIsland.element; return el && !el.hidden && el.isConnected && conv.contains(el) && el.offsetHeight ? el : null; };
+  // Mientras un cambio pide sus datos manda su artifact; en lo demás, lo último que se ve en el chat.
+  const followEl = () => (fieldDock && artifactEl()) || [...conv.children].reverse().find(el => el.offsetHeight) || null;
+  // Con la lista de ciudades del cotizador abierta, la distancia se cuenta desde la lista.
+  const contentLimit = () => {
+    const menu = routeDock?.open && routeDock.el.isConnected ? routeDock.el.querySelector('.af-route-menu') : null;
+    return composerTopY() - (menu ? 10 + menu.offsetHeight : 0);
+  };
   // Se mide por posición de layout, no visual: las animaciones de entrada (transform) no cuentan.
   function artifactOffset(el) {
     // offsetTop no descuenta lo desplazado de la conversación cuando su referencia está fuera de ella (o es ella misma).
     const host = el.offsetParent, inside = host !== conv && conv.contains(host);
     const top = host.getBoundingClientRect().top + host.clientTop + el.offsetTop - (inside ? 0 : conv.scrollTop);
-    return top + el.offsetHeight - (composerTopY() - ARTIFACT_GAP);
+    return top + el.offsetHeight - (contentLimit() - ARTIFACT_GAP);
   }
-  function followArtifact(ms = 1200) {
-    const el = artifactEl();
-    if (!el) return;
-    const run = ++followRun, t0 = performance.now();
-    // Si ya estaba en su lugar, no se separa ni un cuadro; si venía de lejos, llega suave.
-    let from = artifactHeld ? 0 : null;
-    artifactHeld = following = true;
-    artifactSize?.observe(el);
+  // El final del recorrido coincide con los 24 px: al desplazarse hasta abajo, la distancia es la misma.
+  function setBottomSpace() {
+    const next = `${Math.max(ARTIFACT_GAP, Math.ceil(conv.getBoundingClientRect().bottom - contentLimit() + ARTIFACT_GAP))}px`;
+    if (conv.style.getPropertyValue('--chat-bottom-space') !== next) conv.style.setProperty('--chat-bottom-space', next);
+  }
+  const atChatEnd = () => conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 2;
+  // fresh: llegó contenido nuevo; se acomoda suave en vez de saltar.
+  function followArtifact(ms = 1200, fresh = false) {
+    if (!followEl()) return;
+    if (fresh || !artifactHeld) followFresh = true;
+    artifactHeld = true;
+    followEnd = Math.max(followEnd, performance.now() + ms);
+    if (following) return;
+    following = true;
+    let seen = null;
     const tick = () => {
-      if (run !== followRun) return;
-      if (artifactEl() !== el) { following = false; return; }
-      const t = performance.now() - t0, off = artifactOffset(el);
+      const el = followEl(), now = performance.now();
+      if (!artifactHeld || !el || !home.classList.contains('is-chat')) { following = false; return; }
+      if (el !== seen) { seen = el; artifactSize?.disconnect(); artifactSize?.observe(el); }
+      setBottomSpace();
+      const off = artifactOffset(el), first = conv.children.length < 2 && !topExtra && !conv.scrollTop;
+      if (followFresh) { followFresh = false; easeFrom = calm() || first ? 0 : off; easeAt = now; }
       // Mientras el mapa se abre o se recoge, la distancia al input no cambia ni un cuadro.
-      if (el.querySelector('.is-switching')) from = 0; else from ??= off;
-      const move = off - (calm() ? 0 : from * (1 - Math.min(1, t / 460)) ** 3);
-      if (Math.abs(move) > .5) { markProgramScroll(200); conv.scrollTo({top: conv.scrollTop + move, behavior: 'instant'}); }
-      if (t < ms) requestAnimationFrame(tick); else following = false;
+      if (el.querySelector('.is-switching')) easeFrom = 0;
+      const move = off - easeFrom * (1 - Math.min(1, (now - easeAt) / 460)) ** 3;
+      if (Math.abs(move) > .5) {
+        // Con poca conversación no hay nada que desplazar: el aire va arriba y el contenido baja hasta el input.
+        const at = conv.scrollTop - topExtra + move;
+        const extra = Math.max(0, Math.round(-at));
+        if (extra !== topExtra) { topExtra = extra; conv.style.setProperty('--chat-top-extra', `${extra}px`); }
+        markProgramScroll(200);
+        conv.scrollTo({top: Math.max(0, at), behavior: 'instant'});
+      }
+      if (now < followEnd) requestAnimationFrame(tick); else following = false;
     };
     requestAnimationFrame(tick);
   }
-  // La tarjeta puede crecer sola (por ejemplo, al abrir el detalle del precio): también conserva la distancia.
+  // Una tarjeta puede crecer sola (por ejemplo, al abrir el detalle del precio): también conserva la distancia.
   const artifactSize = 'ResizeObserver' in window ? new ResizeObserver(() => { if (artifactHeld && !following) followArtifact(500); }) : null;
   for (const type of ['wheel', 'touchmove']) conv.addEventListener(type, event => {
-    if (event.target.closest?.('.af-map, .af-points-map, .af-dir-panel')) return;
-    followRun++; artifactHeld = following = false;
+    if (event.target.closest?.('.af-map, .af-points-map, .af-dir-panel') || (type === 'wheel' && Math.abs(event.deltaX) > Math.abs(event.deltaY))) return;
+    artifactHeld = false; followEnd = 0;
   }, {passive: true});
+  // De vuelta al final de la conversación, la distancia se vuelve a mantener sola.
+  for (const type of ['scroll', 'touchend']) conv.addEventListener(type, () => { if (!artifactHeld && atChatEnd()) artifactHeld = true; }, {passive: true});
   // Sigue tu envío ocupa el ancho del input y todo el alto libre entre el header y el input, en cualquier pantalla.
   // Sin mapa a la vista, la tarjeta mide lo que ocupan sus datos; el mapa conserva su alto para abrirse sin recargar.
   function sizeTrack(trk) {
@@ -2241,12 +2249,8 @@
     S.busy = false;
     requestAnimationFrame(() => {
       syncChatSpacing();
-      const anchor = block.previousElementSibling?.classList.contains('message-user') ? block.previousElementSibling : block;
       fitTrackIsland();
-      // Si el mensaje presenta un artifact, manda su distancia al input; si no, el mensaje se alinea arriba.
-      if (artifactEl() && block.nextElementSibling === floatIsland.element) return followArtifact(1400);
-      artifactHeld = false;
-      scrollConvTo(clearValueDock(conv.scrollTop + anchor.getBoundingClientRect().top - conv.getBoundingClientRect().top - chatTopInset()));
+      followArtifact(1400, true);
     });
     speak(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -3718,32 +3722,11 @@
       processMenu.classList.remove('from-header');
     }
   }
-  function chatObstructionTop() {
-    const interaction = document.querySelector('#home.is-chat > .interaction');
-    if (!interaction) return window.innerHeight;
-    let top = interaction.getBoundingClientRect().top;
-    if (getComputedStyle(pinEl).display !== 'none') top = Math.min(top, pinEl.getBoundingClientRect().top);
-    if (processMenuOpen && processMenuAnchor === 'pin') top = Math.min(top, processMenu.getBoundingClientRect().top);
-    return top;
-  }
-  function chatTopInset() {
-    if (siteHeader) return siteHeader.getBoundingClientRect().bottom + 72;
-    return 152;
-  }
   function syncChatSpacing() {
     if (!home.classList.contains('is-chat')) return;
     placePin();
-    const atBottom = conv.scrollHeight - conv.clientHeight - conv.scrollTop <= 4;
-    const verticalGap = Math.max(40, Math.round(window.innerHeight * .25));
-    const minRunway = conv.children.length ? Math.max(0, Math.ceil(conv.clientHeight - 220), chatTopInset()) : 0;
-    const bottomSpace = Math.max(verticalGap, minRunway, Math.ceil(conv.getBoundingClientRect().bottom - chatObstructionTop() + verticalGap));
-    const next = `${bottomSpace}px`;
-    if (conv.style.getPropertyValue('--chat-bottom-space') === next) return;
-    conv.style.setProperty('--chat-bottom-space', next);
-    if (atBottom && !routeDock && !fieldDock && !otpDock) {
-      markProgramScroll(700);
-      conv.scrollTop = conv.scrollHeight;
-    }
+    setBottomSpace();
+    if (artifactHeld) followArtifact(500);
   }
   function openVSheet() {
     if (!VIVO.tipo) return;
@@ -3789,7 +3772,7 @@
   const closeArtifactMenu = () => { artifactMenu.classList.remove('is-open'); headerArtifact?.setAttribute('aria-expanded', 'false'); };
   function goToArtifact(el) {
     closeArtifactMenu();
-    if (el === artifactEl()) return followArtifact();
+    if (el === followEl()) return followArtifact();
     markProgramScroll(1200);
     el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
   }
