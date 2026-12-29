@@ -29,6 +29,9 @@
     {name: 'Carga económica', days: '6 Días hábiles', icon: 'assets/flujos/service-wallet.svg', base: 7500, kg: 820}
   ];
 
+  // Servicio con el que abre la cotización si la persona no pidió uno; se cambia con los chips del resumen.
+  const DEFAULT_SERVICE = 1;
+
   /* ======== Cambios de envío · portal de cambios + Matriz Cambios Q2-2026 ======== */
   const CAMBIOS = {dir: 'Cambiar dirección', ciudad: 'Cambiar ciudad', reprog: 'Reprogramar entrega', nuevo: 'Nuevo intento de entrega', dest: 'Cambiar destinatario', vecino: 'Entregar a un vecino', punto: 'Recoger en punto Inter', tercero: 'Autorizar recogida en punto Inter', factura: 'Modificar factura electrónica', origen: 'Devolver envío al remitente', pago: 'Hacer pago anticipado', valor: 'Modificar valor a cobrar', retener: 'Retener entrega'};
   const DESC = {valor: 'Ajusta el monto a recaudar', dir: 'Envía el paquete a otro destino', ciudad: 'Envía el paquete a otra ciudad', reprog: 'Elige una nueva fecha', nuevo: 'Pide una nueva visita', dest: 'Cambia datos de quien recibe', vecino: 'Autoriza a alguien cercano', punto: 'Reclámalo en nuestra oficina', tercero: 'Autoriza a alguien a recogerlo', factura: 'Cambia datos de facturación', origen: 'Regresa el paquete al origen', pago: 'Paga en línea antes de recibir', retener: 'Guárdalo hasta que puedas recibirlo'};
@@ -412,13 +415,8 @@
     finishParcel(item);
   }
   const pager = n => `<div class="af-pager"><div class="af-dots">${Array.from({length: n}, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span>1 de ${n}</span></div>`;
-  // Servicios: la misma distribución de tipo y tamaño, una tarjeta con stroke por opción y el precio en la píldora.
-  function servicesHTML() {
-    const rows = SERVICES.map((s, i) => `<button type="button" class="af-service-row" data-svc="${i}" aria-pressed="false"><span class="af-parcel-icon"><img src="${s.icon}" width="18" height="18" alt=""></span><span class="af-parcel-info"><b>${esc(s.days.toLowerCase().replace(/\bdia\b/g, 'día'))}</b><span>${esc(s.name)}</span></span><span class="af-parcel-weight af-service-row-price">${fmt(price(s, S.d).total)}</span></button>`).join('');
-    return `<div class="af-card af-quote-card af-parcel-card af-service-card" data-quote-step="4"><div class="af-qcard-body"><p class="af-qcard-sub">Selecciona el servicio de tu envío.</p><div class="af-service-list" data-service-options role="group" aria-label="Servicios disponibles">${rows}</div></div></div>`;
-  }
   function finalServiceCardsHTML() {
-    const pills = SERVICES.slice(0, 4).map((s, i) => {
+    const pills = SERVICES.map((s, i) => {
       const selected = S.quote?.svc.name === s.name;
       const label = s.days.toLowerCase().replace(/\bdia\b/g, 'día');
       return `<button type="button" class="af-svc-card" data-svc-card="${i}" aria-pressed="${selected}">${esc(label)}</button>`;
@@ -976,7 +974,6 @@
       case 'role-chips': return roleCardHTML();
       case 'otp': return otpCardHTML();
       case 'result': return finalServiceCardsHTML();
-      case 'services': return servicesHTML();
       case 'opts': return optsHTML(v.rest);
       case 'form': return formHTML();
       case 'receipt': return receiptHTML(v.id);
@@ -2214,7 +2211,7 @@
      Cada componente ya respondido (ciudades, tipo de envío, valor, servicio, tipo de usuario y cambio) queda en el chat como un
      resumen cerrado con su respuesta. Al abrirlo vuelve a ser interactivo: elegir otra cosa cambia la decisión, recalcula lo que
      depende de ella y lo cierra de nuevo. Los de una cotización o verificación anterior quedan solo como registro. */
-  const STEP_NAMES = {route: 'Origen y destino', parcel: 'Tipo de envío', value: 'Valor declarado', service: 'Servicio', role: 'Tipo de usuario', opts: 'Cambio'};
+  const STEP_NAMES = {route: 'Origen y destino', parcel: 'Tipo de envío', value: 'Valor declarado', role: 'Tipo de usuario', opts: 'Cambio'};
   let stepCount = 0;
   const allSteps = () => [...conv.querySelectorAll('.af-step')];
   const optName = id => id === 'info' ? 'Información del envío' : CAMBIOS[id];
@@ -2224,7 +2221,6 @@
       case 'route': return d.route ? `${d.route.o} → ${d.route.d}` : '';
       case 'parcel': return d.item ? itemText(d.item) : '';
       case 'value': return d.value != null ? fmt(d.value) : '';
-      case 'service': return S.quote?.svc.name || '';
       case 'role': return S.tr?.role === 'remitente' ? 'Remitente' : 'Destinatario';
       default: return optName(el.dataset.chosen) || '';
     }
@@ -2275,7 +2271,6 @@
       const step = Number(card.dataset.quoteStep);
       if (step === 1 && S.d.route) foldStep('route', card, routeEditor());
       if (step === 2 && S.d.item) foldStep('parcel', card, parcelEditor());
-      if (step === 4 && S.quote) foldStep('service', card);
     });
   }
   function setStep(el, open) {
@@ -2288,7 +2283,6 @@
     el.querySelectorAll('.af-step-in :is(button, input)').forEach(node => { node.disabled = !!node.dataset.opt && node.dataset.opt !== 'info' && agotado(node.dataset.opt); });
     const press = (attr, on) => el.querySelectorAll(`[data-${attr}]`).forEach(node => node.setAttribute('aria-pressed', String(on(node.getAttribute(`data-${attr}`)))));
     press('parcel-size', id => PARCEL_SIZES.find(size => size.id === id)?.label === S.d.item?.name);
-    press('svc', i => SERVICES[i] === S.quote?.svc);
     press('role', role => role === S.tr?.role);
     press('opt', id => id === el.dataset.chosen);
     // El carrusel se abre con el cambio elegido a la vista.
@@ -2317,18 +2311,13 @@
     const target = event.target;
     if (target.closest('[data-step-toggle]')) { if (!S.busy) setStep(el, !el.classList.contains('is-open')); return; }
     if (S.busy || !stepLive(el)) return;
-    const choice = target.closest('[data-parcel-size], [data-svc], [data-role], [data-opt]');
+    const choice = target.closest('[data-parcel-size], [data-role], [data-opt]');
     if (!choice || choice.disabled) return;
     const same = choice.getAttribute('aria-pressed') === 'true';
     choice.parentElement.querySelectorAll('[aria-pressed]').forEach(node => node.setAttribute('aria-pressed', String(node === choice)));
     if (choice.dataset.parcelSize) {
       const size = PARCEL_SIZES.find(entry => entry.id === choice.dataset.parcelSize);
       S.d.item = parcelItem(size);
-      return commitStep(el);
-    }
-    if (choice.dataset.svc) {
-      const i = Number(choice.dataset.svc);
-      S.d.serviceIndex = i; S.quote = {svc: SERVICES[i], p: price(SERVICES[i], S.d)};
       return commitStep(el);
     }
     // Lo mismo que ya estaba elegido: solo se cierra. El cambio se puede volver a empezar si no está en curso.
@@ -2534,7 +2523,6 @@
     else if (S.step === 1) prompt = routeDraft.o ? 'Elige o escribe la ciudad de destino' : 'Escribe origen y destino';
     else if (S.step === 2) prompt = '¿Qué vas a enviar? Indica peso y medidas';
     else if (S.step === 3) prompt = 'Escribe el valor declarado';
-    else if (S.step === 4) prompt = 'Elige un servicio de envío';
     if (composerLabel.textContent !== prompt) {
       composerLabel.textContent = prompt;
       // El input avisa que ahora pide otra cosa: el texto nuevo entra subiendo, como en los datos de los cambios.
@@ -2770,8 +2758,7 @@
   const ask = {
     route: '¡Claro! Dime la ciudad de origen y destino para empezar la cotización.',
     item: 'Cuéntame más sobre tu envío: ¿qué tipo de paquete es y cuánto pesa aproximadamente?',
-    value: '¿Cuánto vale lo que envías? Ese será el monto por el que quedará asegurado. Escríbelo en el chat.',
-    svc: '¿Con qué servicio quieres enviarlo?'
+    value: '¿Cuánto vale lo que envías? Ese será el monto por el que quedará asegurado. Escríbelo en el chat.'
   };
   function trackingIntent(text) {
     const words = norm(text);
@@ -2868,10 +2855,6 @@
       setVivo('rastreo', null);
       return agent('Aquí tienes el seguimiento de tu envío. ¿Necesitas hacer algún cambio?');
     }
-    if (S.step === 4) {
-      const i = parseServiceIndex(text);
-      if (i != null && S.d.route && S.d.item && S.d.value != null) return choose(i, false);
-    }
     spin(); await wait(1300);
     respond(text);
   }
@@ -2883,8 +2866,7 @@
   }
   function confirmQuoteDetails(value) {
     S.d.value = value;
-    S.step = 4;
-    agent(ask.svc, [], [{t: 'services'}]);
+    choose(S.d.serviceIndex ?? DEFAULT_SERVICE, false);
   }
   function respond(text) {
     const isQuoteIntent = /cotiz|env[ií]o|mand|precio|cu[aá]nto cuesta/i.test(text);
@@ -2933,15 +2915,12 @@
       S.step = 3;
       return valueDock ? agentMessage('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.') : agent('El valor declarado debe estar entre $45.000 y $2.000.000. Indica un valor dentro de ese rango.', [], [{t: 'quote-controls'}]);
     }
-    if (S.d.serviceIndex == null) {
-      S.step = 4;
-      return agent(ask.svc, [], [{t: 'services'}]);
-    }
-    // Todo en un mensaje (ruta, peso, valor y servicio): el «Revisando…» de handle sigue activo, así que se libera antes de cotizar.
+    // Con el valor declarado ya se puede cotizar. El «Revisando…» de handle sigue activo, así que se libera antes.
     S.busy = false;
-    return choose(S.d.serviceIndex, false);
+    return choose(S.d.serviceIndex ?? DEFAULT_SERVICE, false);
   }
   async function choose(i, bubble = true) {
+    S.d.serviceIndex = i;
     if (S.busy) return;
     const svc = SERVICES[i], p = price(svc, S.d);
     S.quote = {svc, p};
@@ -4483,11 +4462,6 @@
       if (feesEl) feesEl.hidden = !chatFeesOpen;
       feesToggle.setAttribute('aria-expanded', String(chatFeesOpen));
       return;
-    }
-    const svc = e.target.closest('[data-svc]');
-    if (svc && !svc.disabled) {
-      svc.closest('.af-service-list')?.querySelectorAll('[data-svc]').forEach(btn => { btn.setAttribute('aria-pressed', String(btn === svc)); btn.disabled = true; });
-      return choose(+svc.dataset.svc);
     }
     const opt = e.target.closest('[data-opt]'); if (opt && !opt.disabled && S.tr && S.tr.picking) return chooseOpt(opt.dataset.opt);
     const bubbleDd = e.target.closest('[data-bubble-dd]');
